@@ -1,4 +1,4 @@
-// Lezioni: sei situazioni brevi, una cosa alla volta. Ogni passo illumina un punto e accetta solo la mossa che spiega.
+// Lezioni: sette situazioni brevi, una cosa alla volta. Ogni passo illumina un punto e accetta solo la mossa che spiega.
 let tut = null;
 const passoOra = () => tut && LEZIONI[tut.lezione].passi[tut.passo];
 const cartaDi = (m, id) => D.G.p[0].mano.find(c => c.u === m.h)?.id === id, mia = (m, id) => D.G.p[0].campo.find(c => c?.u === m.u)?.id === id;
@@ -31,6 +31,7 @@ const RUOLI = [
 ];
 const minuscola = t => t.replace(/^./, x => x.toLowerCase());
 function lezioniPer(h) {
+  const C = [['custode', 'sentinella', 'bastione'], ['fante', 'soldatino', 'stendardo'], ['marionetta', 'giocoliere', 'bifronte'], ['lupo', 'lince', 'duelune']][h];
   const R = RUOLI[h], [a, { id: b }] = R.coppia, n = id => DB[id].nome, lontana = (h + 1) % 4, prima = (h + 3) % 4;
   const sua = id => DB[id].casa === lontana ? REGOLE.bonusOra : 0, colpo = x => DB[x].f + sua(x) + vantaggio({ id: x }, { id: R.debole }) - DB[R.debole].t - sua(R.debole); // danni in eccesso della seconda lezione
   return [
@@ -88,8 +89,8 @@ function lezioniPer(h) {
       ricorda: ['Una strategia per turno, nello Schieramento.', `Un’offerta riduce il viaggio di ${REGOLE.offerta} rintocchi.`, 'La creatura offerta va al cimitero.'],
       passi: [
         giocaDaMano(R.strategia, 'strategia', 'Usa la strategia', () => `Le <b>strategie</b> hanno effetto immediato e se ne usa una per turno. ${n(R.strategia)}: ${minuscola(DB[R.strategia].testo)}`),
-        { perche: `${n(R.grande)} ha viaggio ${DB[R.grande].r}: un’attesa lunga. Con un’<b>offerta</b> mandi al cimitero una tua creatura risvegliata e togli fino a ${REGOLE.offerta} rintocchi.`, fai: () => scelto(R.grande) ? `Premi Offri ${n(R.rapida)}` : `Seleziona ${n(R.grande)}`, punta: () => scelto(R.grande) ? '[data-off]' : inMano(R.grande), mossa: m => m.a === 'evoca' && cartaDi(m, R.grande) && !!m.off },
-        leggiPasso(`Niente attesa: ${n(R.grande)} è già risvegliata in prima linea. Offri le creature deboli per far arrivare prima quelle forti.`, () => inCampo(R.grande))
+        { perche: `${n(R.grande)} ha viaggio ${DB[R.grande].r}: ${DB[R.grande].r > 1 ? 'un’attesa lunga' : 'non sarebbe subito in campo'}. Con un’<b>offerta</b> mandi al cimitero una tua creatura risvegliata e togli fino a ${REGOLE.offerta} rintocchi.`, fai: () => scelto(R.grande) ? `Premi Offri ${n(R.rapida)}` : `Seleziona ${n(R.grande)}`, punta: () => scelto(R.grande) ? '[data-off]' : inMano(R.grande), mossa: m => m.a === 'evoca' && cartaDi(m, R.grande) && !!m.off },
+        leggiPasso(`Niente attesa: la creatura è già risvegliata in prima linea. Offri le creature deboli per far arrivare prima quelle forti.`, () => inCampo(R.grande))
       ], rivale: [] },
     { nome: 'Le insidie', riassunto: 'Sorprendere il rivale nel suo turno', ora: lontana,
       io: { mano: [R.insidia], fronte: R.grande, retro: [] }, lui: { fronte: R.elusiva || 'lupo', retro: [] },
@@ -100,7 +101,18 @@ function lezioniPer(h) {
         giocaDaMano(R.insidia, 'prepara', 'Prepara coperta', `${n(R.insidia)}${R.esterna ? ', carta d’esempio fuori dal tuo mazzo' : ''}: ${minuscola(DB[R.insidia].testo)} Brina vedrà solo una carta coperta.`),
         chiudi('Durante l’attacco il gioco ti chiederà se usare l’insidia: tocca la carta per <b>attivarla</b>.'),
         leggiPasso(R.finale, () => inCampo(R.grande))
-      ], rivale: [() => ({ a: 'fase', f: 2 }), d => ({ a: 'attacca', u: d.G.p[1].campo[0].u, tg: R.elusiva ? 'rivale' : d.G.p[0].campo[0].u })] }
+      ], rivale: [() => ({ a: 'fase', f: 2 }), d => ({ a: 'attacca', u: d.G.p[1].campo[0].u, tg: R.elusiva ? 'rivale' : d.G.p[0].campo[0].u })] },
+    { nome: 'Il Firmamento', riassunto: 'Archetipi, Legami e Costellazioni', ora: lontana,
+      io: { mano: [], fronte: C[0], retro: [C[1]], cielo: [C[2]] }, lui: { fronte: R.debole, retro: [] },
+      ricorda: ['Due creature risvegliate dello stesso archetipo attivano il loro Legame.', 'Le Costellazioni non stanno nel mazzo: ne porti fino a tre nel Firmamento.', 'Puoi formarne una per turno, e può attaccare subito.'],
+      passi: [
+        leggiPasso(`${n(C[0])} e ${n(C[1])} appartengono allo stesso <b>archetipo</b>: ${ARCHETIPI[DB[C[2]].arc].nome}. Insieme attivano un <b>Legame</b>, un bonus scritto nel regolamento.`, () => inCampo(C[1])),
+        leggiPasso('La stella è il tuo <b>Firmamento</b>: qui aspettano le <b>Costellazioni</b>, creature molto potenti che non stanno nel mazzo.', '#cielo'),
+        { perche: () => `Unendo ${n(C[0])} e ${n(C[1])} puoi formare <b>${DB[C[2]].nome}</b>. Le due creature andranno al cimitero.`, fai: 'Apri il Firmamento, poi premi Unisci', punta: '#cielo', mossa: m => m.a === 'unisci' },
+        leggiPasso(() => `${DB[C[2]].nome} è arrivata: ${FO(C[2])} Forza e ${TE(C[2])} Vigore. Non viaggia e può <b>attaccare subito</b>.`, () => inCampo(C[2])),
+        passa(2, 'Mettiamola alla prova: passa al Confronto.'),
+        h === 3 ? attaccaCon(C[2], null, `Entrando in campo, ${n(C[2])} ha già distrutto la difesa di Brina: attacca <b>direttamente</b>.`) : attaccaCon(C[2], R.debole, 'Ecco che cosa sa fare una Costellazione.')
+      ], rivale: [] }
   ];
 }
 let LEZIONI = lezioniPer(1);
@@ -109,17 +121,25 @@ const mossaTutorial = d => (LEZIONI[tut.lezione].rivale[tut.rivale++] || (() => 
 function iniziaLezione(n) {
   LEZIONI = lezioniPer(S.base); const L = LEZIONI[n]; let u = 1; const c = id => ({ u: u++, id });
   const sveglia = x => x ? { ...unita(c(x.id || x)), ...(x.id ? x : {}) } : null; // { id, sig, bt } per partire in viaggio o con un potenziamento
-  const p = ({ mano = [], fronte, retro }, mazzo) => ({ vita: REGOLE.vita, campo: [sveglia(fronte), ...retro.map(sveglia), null, null, null].slice(0, 1 + REGOLE.retrovia), mano: mano.map(c), mazzo: mazzo.map(c), insidie: [], cimitero: [], usato: {} });
+  const p = ({ mano = [], fronte, retro, cielo = [] }, mazzo) => ({ vita: REGOLE.vita, campo: [sveglia(fronte), ...retro.map(sveglia), null, null, null].slice(0, 1 + REGOLE.retrovia), mano: mano.map(c), mazzo: mazzo.map(c), insidie: [], cimitero: [], usato: {}, cielo: cielo.map(c) });
   // primo: 0 fa cambiare l'ora nel turno del rivale; nelle lezioni brevi non succede quasi mai
   const G = { turno: 4, attivo: 0, fase: 1, primo: 1, ora: L.ora, vince: null, arena: null, semplice: true, p: [p(L.io, mazzoIniziale(S.base).slice(0, 8)), p(L.lui, ['germoglio', 'balena', 'corvo', 'custode', 'balena', 'corvo'])] }; if (L.arena) G.arena = { ...c(L.arena[0]), i: L.arena[1], i0: L.arena[1] }; if (L.vitaRivale) G.p[1].vita = L.vitaRivale; for (const q of G.p) if (q.campo[0]) q.campo[0].vista = true;
   rivale = RIVALI[0]; livello = 1; D = new Duello(G); D.umano = 0; V = clone(G); tut = { lezione: n, passo: 0, rivale: 0, presi: 0, appena: 0 }; giro++; scelta = null; finito = false; occupato = false; diario = [`Lezione ${n + 1}: ${L.nome}.`];
-  vai('duello');
+  tut.intro = true; vai('duello');
 }
+// La voce del tutorial: chi parla ha un volto
+const MAESTRO = RIVALI.find(r => r.id === 'duccio');
+const INTRO = ['Ti do il benvenuto a Meridiana. Cominciamo dalle creature: le userai in ogni duello.', 'Ora si combatte. Bastano due numeri: la Forza di chi attacca e il Vigore di chi difende.', 'Il sole gira, e con lui la fortuna. Qui impari ad aspettare il momento giusto.', 'Il luogo del duello conta quanto chi combatte. Conquistiamone uno.', 'Non tutto si risolve con la spada: ci sono le strategie, e i sacrifici.', 'Il rivale crede di avere il turno tutto per sé. Prepariamogli una sorpresa.', 'L’ultima lezione è la più alta: guarda il cielo.'];
+const presentaLezione = n => apriFinestra(`<div class="esito lezioneI">${illustra([RUOLI[S.base].rapida, RUOLI[S.base].forte, RUOLI[S.base].coppia[0], RUOLI[S.base].arena, RUOLI[S.base].grande, RUOLI[S.base].insidia, LEZIONI[6].io.cielo[0]][n])}<p class="quale">Lezione ${n + 1} di ${LEZIONI.length}</p><h2>${LEZIONI[n].nome}</h2><div class="parla">${ritratto(MAESTRO)}<p>${INTRO[n]}</p></div><button class="tasto" data-chiudi>Comincia</button></div>`, 'introL');
+// La × non fa perdere la lezione: la mette in pausa
+const pausaLezione = () => apriFinestra(`<div class="guida pausaL"><h2>Lezione in pausa</h2><p>${LEZIONI[tut.lezione].nome}, passo ${Math.min(tut.passo + 1, LEZIONI[tut.lezione].passi.length)} di ${LEZIONI[tut.lezione].passi.length}. I granelli già ottenuti restano tuoi.</p><div class="tasti colonna"><button class="tasto" data-chiudi>Continua la lezione</button><button class="tasto vuoto" data-prossima="${tut.lezione}">Ricomincia la lezione</button><a class="tasto vuoto" href="#lezioni">Esci e vedi tutte le lezioni</a></div></div>`);
+// Chiusa una finestra si riprende dal passo; dopo l'ultimo passo si torna all'elenco delle lezioni
+finestra.addEventListener('close', () => { if (!tut || document.body.dataset.vista !== 'duello') return; if (finito && finestra.classList.contains('fineL')) return vai('lezioni'); mostraPasso() });
 function chiudiTutorial() { if (tut) { tut = null; D = null; giro++; scelta = null; occupato = false } }
 // Granelli del tutorial: ogni passo e ogni lezione si pagano una volta sola
 const PREMIO_PASSO = 5, PREMIO_LEZIONE = 40;
 function premiaPasso() {
-  const n = tut.lezione, tot = LEZIONI[n].passi.length; tut.appena = 0;
+  const n = tut.lezione, tot = LEZIONI[n].passi.length; tut.appena = 0; const l = $('#faro'), q = l && !l.hidden && l.getBoundingClientRect(); if (q) { scoppio(q.x + q.width / 2, q.y + q.height / 2, ['#ffd98a', '#fff3c9', '#e9b64f'], { n: 18, vel: 190 }); anello(q.x + q.width / 2, q.y + q.height / 2, '#ffd98a', Math.min(150, q.width * .8), .5) }
   tut.appena = (tut.passo > S.passi[n] ? PREMIO_PASSO : 0) + (tut.passo === tot && !(S.lezioni >> n & 1) ? PREMIO_LEZIONE : 0); if (!tut.appena) return; tut.presi += tut.appena; S.passi[n] = Math.max(S.passi[n], tut.passo); S.soldi += tut.appena; salva(); soldi();
 }
 function avantiPasso() { tut.passo++; premiaPasso(); scelta = null; suona('carta'); disegnaTavolo(); if (!passoOra()) { finito = true; fineLezione() } }
@@ -127,13 +147,20 @@ function indietroPasso() { tut.passo--; tut.appena = 0; scelta = null; suona('ca
 const vale = x => typeof x === 'function' ? x() : x;
 function mostraPasso() {
   const f = $('#passo'), p = passoOra(); if (!f) return;
-  if (!tut || !p || occupato || V.attivo || V.vince !== null || finito) { f.hidden = $('#faro').hidden = true; return }
+  if (tut?.intro) { tut.intro = false; presentaLezione(tut.lezione) }
+  if (!tut || !p || occupato || V.attivo || V.vince !== null || finito || finestra.open) { f.hidden = $('#faro').hidden = true; return }
   if (p.carta && idMano(scelta?.u) !== p.carta) { scelta = { k: 'mano', u: V.p[0].mano.find(c => c.id === p.carta).u, g: primoPiano() }; return disegnaTavolo() }
   const L = LEZIONI[tut.lezione], n = tut.passo, perche = vale(p.perche), fai = vale(p.fai), breve = !!(fai && scelta?.g); // con la carta in primo piano basta l'azione: la spiegazione si è già letta
-  const testo = breve ? `<p class="fai">${fai}</p>` : `<header><b>${L.nome}</b>${tut.appena ? `<span class="guadagno">+${tut.appena} granelli</span>` : ''}<button class="esci" data-salta aria-label="Esci dalla lezione">×</button></header><div class="tappe" role="img" aria-label="Passo ${n + 1} di ${L.passi.length}">${L.passi.map((_, i) => `<i class="${i < n ? 'fatta' : i === n ? 'ora' : ''}"></i>`).join('')}</div><p>${perche}</p>${vale(p.sotto) || ''}${fai ? `<p class="fai">${fai}</p>` : `<div class="azioni">${n && !L.passi[n - 1].fai ? '<button class="mini" data-indietro>Indietro</button>' : ''}<button class="tasto" data-avanti>${n === L.passi.length - 1 ? 'Concludi' : 'Continua'}</button></div>`}`;
-  if (f.dataset.testo !== testo) { const nuovo = f.dataset.n !== `${tut.lezione}.${n}`; f.dataset.n = `${tut.lezione}.${n}`; f.innerHTML = testo; f.dataset.testo = testo; $('#voce').textContent = (breve ? '' : perche.replace(/<[^>]+>/g, '')) + (fai ? ' ' + fai : ''); f.classList.remove('scuoti'); f.classList.toggle('entra', nuovo) }
-  f.classList.toggle('breve', breve); $('#faro').classList.toggle('lieve', !!scelta?.g);
+  const testo = breve ? `<p class="fai">${fai}</p>` : `<header>${ritratto(MAESTRO)}<b>${L.nome}</b>${tut.appena ? `<span class="guadagno">+${tut.appena} granelli</span>` : ''}<button class="esci" data-salta aria-label="Metti in pausa la lezione">×</button></header><div class="tappe" role="img" aria-label="Passo ${n + 1} di ${L.passi.length}">${L.passi.map((_, i) => `<i class="${i < n ? 'fatta' : i === n ? 'ora' : ''}"></i>`).join('')}</div><p class="dice">${perche}</p>${vale(p.sotto) || ''}${fai ? `<p class="fai">${fai}</p>` : `<div class="azioni">${n && !L.passi[n - 1].fai ? '<button class="mini" data-indietro>Indietro</button>' : ''}<button class="tasto" data-avanti>${n === L.passi.length - 1 ? 'Concludi' : 'Continua'}</button></div>`}`;
+  if (f.dataset.testo !== testo) { const nuovo = f.dataset.n !== `${tut.lezione}.${n}`; f.dataset.n = `${tut.lezione}.${n}`; f.innerHTML = testo; f.dataset.testo = testo; $('#voce').textContent = (breve ? '' : perche.replace(/<[^>]+>/g, '')) + (fai ? ' ' + fai : ''); f.classList.remove('scuoti'); f.classList.toggle('entra', nuovo); if (nuovo) parolePerVolta(f) }
+  $('#faro').classList.toggle('tocca', !!fai); f.classList.toggle('breve', breve); $('#faro').classList.toggle('lieve', !!scelta?.g);
   f.hidden = $('#faro').hidden = false; illumina();
+}
+// Il testo compare una parola dopo l'altra; un tocco sul fumetto lo mostra tutto
+function parolePerVolta(f) {
+  const p = $('.dice', f); if (!p) return; let k = 0; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) l.push(w.currentNode);
+  for (const t of l) { const s = document.createDocumentFragment(); for (const x of t.data.split(/(\s+)/)) if (x.trim()) { const e = document.createElement('span'); e.textContent = x; e.style.setProperty('--k', k++); s.append(e) } else s.append(x); t.replaceWith(s) }
+  f.style.setProperty('--parole', k); f.classList.add('scrive');
 }
 // Il faro segue il bersaglio; il fumetto gli sta accanto e non lo copre mai
 function illumina() {
@@ -148,7 +175,7 @@ function illumina() {
 setInterval(illumina, 120); addEventListener('resize', illumina);
 function fineLezione() {
   const n = tut.lezione, ultima = n === LEZIONI.length - 1, prima = !S.stat.tutorial; S.lezioni |= 1 << n; if (S.lezioni === TUTTE) S.stat.tutorial = 1; const tutte = S.stat.tutorial && prima; premia(); salva(); soldi(); suona('vince'); mostraPasso();
-  apriFinestra(`<div class="esito si">${illustra(INIZIALI[S.base].copertina)}<h2>${S.lezioni === TUTTE && ultima ? 'Tutorial completato' : 'Ben fatto!'}</h2>${tut.presi ? `<p class="preso">+${tut.presi} granelli per questa lezione</p>` : ''}${tutte ? '<p>Hai completato il tutorial e ricevi <b>200 granelli</b>, sufficienti per due bustine.</p>' : ''}<ul class="ricorda">${LEZIONI[n].ricorda.map(t => `<li>${t}</li>`).join('')}</ul>${prova && ultima ? `<p>Vuoi tenere <b>${INIZIALI[prova.h].nome}</b> o cambiare mazzo? I granelli guadagnati restano tuoi.</p>` : ''}<div class="tasti">${prova && ultima ? sceltaProva() : ultima ? '<button class="tasto" data-primo>Sfida Brina</button>' : `<button class="tasto" data-prossima="${n + 1}">Prossima lezione: ${LEZIONI[n + 1].nome}</button>`}${prova && ultima ? '' : '<a class="tasto vuoto" href="#lezioni">Tutte le lezioni</a>'}</div></div>`);
+  apriFinestra(`<div class="esito si"><span class="coriandoli" aria-hidden="true">${[...Array(26)].map((_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i * 7) % 11 / 10}s;--g:${(i * 53) % 360}deg;--c:${['#ffd98a', '#ff8a6a', '#8fe8dc', '#c9a0ff'][i % 4]}"></i>`).join('')}</span>${illustra(INIZIALI[S.base].copertina)}<ol class="strada" aria-label="Lezioni completate">${LEZIONI.map((_, i) => `<li class="${S.lezioni >> i & 1 ? 'fatta' : ''} ${i === n ? 'qui' : ''}">${i + 1}</li>`).join('')}</ol><h2>${S.lezioni === TUTTE && ultima ? 'Tutorial completato' : 'Ben fatto!'}</h2>${tut.presi ? `<p class="preso">+${tut.presi} granelli per questa lezione</p>` : ''}${tutte ? '<p>Hai completato il tutorial e ricevi <b>200 granelli</b>, sufficienti per due bustine.</p>' : ''}<ul class="ricorda">${LEZIONI[n].ricorda.map(t => `<li>${t}</li>`).join('')}</ul>${prova && ultima ? `<p>Vuoi tenere <b>${INIZIALI[prova.h].nome}</b> o cambiare mazzo? I granelli guadagnati restano tuoi.</p>` : ''}<div class="tasti">${prova && ultima ? sceltaProva() : ultima ? '<button class="tasto" data-primo>Sfida Brina</button>' : `<button class="tasto" data-prossima="${n + 1}">Prossima lezione: ${LEZIONI[n + 1].nome}</button>`}${prova && ultima ? '' : '<a class="tasto vuoto" href="#lezioni">Tutte le lezioni</a>'}</div></div>`, 'fineL');
 }
 finestra.addEventListener('click', e => {
   const p = e.target.closest('[data-prossima]'); if (p) { finestra.close(); iniziaLezione(+p.dataset.prossima) }
@@ -156,7 +183,7 @@ finestra.addEventListener('click', e => {
 });
 // Nelle lezioni si tocca solo ciò che è illuminato: un tocco altrove non fa nulla e richiama l'attenzione sul passo
 vista.addEventListener('click', e => {
-  const f = $('#passo'), p = passoOra(); if (!p || !f || f.hidden || f.contains(e.target) || $$(vale(p.punta)).some(x => x.contains(e.target))) return;
+  const f = $('#passo'), p = passoOra(); if (f?.contains(e.target)) f.classList.remove('scrive'); if (!p || !f || f.hidden || f.contains(e.target) || $$(vale(p.punta)).some(x => x.contains(e.target))) return;
   if (p.carta || e.target.closest('.inMano,.pedina,.arenaA,.ins,#cimitero')) e.stopPropagation(); else if (e.target.closest('button') || scelta?.g) return;
   f.classList.remove('entra', 'scuoti'); void f.offsetWidth; f.classList.add('scuoti');
 }, true);

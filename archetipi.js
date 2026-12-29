@@ -20,11 +20,20 @@ const ARCHETIPI = {
   automi: { nome: 'Automi', casa: 3, legame: 'All’inizio del tuo turno le tue creature in viaggio perdono un rintocco in più.', inizio: [['tick', 1]], stile: 'Velocità',
     di: 'gufo orsetto fatina cagnolino violinista lampionaia elefantino dondolo sarta carosello paladino celeste oriel scarabeo petardo trottola minatore cannone locomotiva rinoceronte fabbro lanciafiamme vaporeo ferragosto ferragor cucu gattomolla sicario aquilone corvomolla funebre chirottero manovella ramato chirurgo meccanica carceriere sposa mietitore orazero obliton' },
   ciurma: { nome: 'Ciurma', casa: 1, legame: 'Quando una tua creatura della Ciurma distrugge un difensore attaccandolo, ottiene +20 Forza.', preda: [['buff', 'self', 20, 0]], stile: 'Crescita',
-    di: 'spadaccino granchio gambero corsaro piranha martello artigliere bucaniera tizzone ramiro mozzo vedetta spettrale nocchiera ammiraglio traghettatore contrabbandiere calipsa' }
+    di: 'spadaccino granchio gambero corsaro piranha martello artigliere bucaniera tizzone ramiro mozzo vedetta spettrale nocchiera ammiraglio traghettatore contrabbandiere calipsa' },
+  // Archetipi nati con le espansioni 6-9: le loro carte si riconoscono dal campo arc in cards.js
+  maschere: { nome: 'Mascherati', casa: 2, legame: 'Quando una tua creatura coperta viene scoperta, infliggi 30 danni al rivale.', scoperta: [['dmg', 30]], stile: 'Sorpresa' },
+  saltimbanchi: { nome: 'Saltimbanchi', casa: 1, legame: 'Quando un tuo Saltimbanco attacca, le tue creature ottengono +20 Forza fino a fine turno.', attacco: [['temp', 'aAll', 20]], stile: 'Slancio' },
+  astrali: { nome: 'Astrali', casa: 0, legame: 'Quando formi una Costellazione, peschi una carta e recuperi 50 punti Vita.', unione: [['draw', 1], ['heal', 50]], stile: 'Costellazioni' },
+  meteore: { nome: 'Meteore', casa: 1, legame: 'Quando una tua creatura si risveglia, infliggi 20 danni al rivale.', risveglio: [['dmg', 20]], stile: 'Pioggia di danni' },
+  silvani: { nome: 'Silvani', casa: 0, legame: 'Alla fine del tuo turno le tue creature risvegliate ottengono +10 Vigore.', fine: [['buff', 'aAll', 0, 10]], stile: 'Attesa' },
+  fatati: { nome: 'Fatati', casa: 2, legame: 'Quando un tuo Fatato viene attaccato, chi attacca perde 30 Forza.', difesa: [['buff', 'ctx', -30, 0]], stile: 'Inganno' },
+  miraggi: { nome: 'Miraggi', casa: 2, legame: 'Quando una tua creatura torna in mano, recuperi 40 punti Vita.', rientro: [['heal', 40]], stile: 'Ritorno' },
+  dinastia: { nome: 'Dinastia', casa: 3, legame: 'Le tue creature della Dinastia ottengono +10 Forza e +10 Vigore.', fisso: { f: 10, t: 10 }, stile: 'Equilibrio' }
 };
-for (const [k, a] of Object.entries(ARCHETIPI)) { a.id = k; a.carte = a.di.split(' '); for (const id of a.carte) DB[id].arc = k }
+for (const [k, a] of Object.entries(ARCHETIPI)) { a.id = k; a.carte = a.di ? a.di.split(' ') : []; for (const id of a.carte) DB[id].arc = k; a.carte.push(...CARTE.filter(c => c.arc === k && !a.carte.includes(c.id)).map(c => c.id)) }
 // "una creatura della Legione", "due Ladri": come si nomina chi appartiene a un archetipo
-const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma' };
+const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma', maschere: 'dei Mascherati', saltimbanchi: 'dei Saltimbanchi', astrali: 'degli Astrali', meteore: 'delle Meteore', silvani: 'dei Silvani', fatati: 'dei Fatati', miraggi: 'dei Miraggi', dinastia: 'della Dinastia' };
 const K = (id, arc, casa, rar, el, nome, unione, f, t, storia, x = {}) => ({ id, arc, casa, rar, el, nome, tipo: 'creatura', stella: true, unione: unione.split(' '), r: 0, f, t, storia, ...x });
 const COSTELLAZIONI = [
   K('bastione', 'custodi', 0, 4, 'terra', 'Bastione Errante', 'custode @custodi', 190, 330, 'Due guardiani, una sola porta. E ora la porta cammina.', { kw: 'guardia', open: [['shield', 'self']] }),
@@ -46,21 +55,44 @@ const COSTELLAZIONI = [
   K('caldaione', 'automi', 3, 4, 'fuoco', 'Colosso a Scoppio', 'gufo @automi', 230, 200, 'Funziona benissimo, per pochi istanti alla volta.', { open: [['dmg', 60]] }),
   K('deneb', 'automi', 3, 5, 'terra', 'Deneb, Motore del Cielo', '@automi @automi @automi', 370, 390, 'È lui che fa girare le stelle, un dente alla volta.', { kw: 'guardia', start: [['buff', 'self', 20, 20]] }),
   K('polena', 'ciurma', 3, 4, 'acqua', 'Polena Maledetta', 'mozzo @ciurma', 260, 230, 'La nave è affondata. Lei no.', { open: [['bounce', 'eWeak']] }),
-  K('canopo', 'ciurma', 1, 5, 'acqua', 'Canopo, Vascello di Stelle', '@ciurma @ciurma @ciurma', 400, 330, 'Salpa quando il mare e il cielo sono la stessa cosa.', { open: [['dmg', 60]], atk: [['dmg', 30]] })
+  K('canopo', 'ciurma', 1, 5, 'acqua', 'Canopo, Vascello di Stelle', '@ciurma @ciurma @ciurma', 400, 330, 'Salpa quando il mare e il cielo sono la stessa cosa.', { open: [['dmg', 60]], atk: [['dmg', 30]] }),
+  // Archetipi delle espansioni 6-9
+  K('millevolti', 'maschere', 2, 4, 'aria', 'Ballo dei Mille Volti', 'bautta @maschere', 240, 220, 'Cambiano maschera a ogni giro. L’orchestra non se ne accorge.', { open: [['buff', 'eStrong', -40, -40], ['draw', 1]] }),
+  K('mirach', 'maschere', 2, 5, 'ombra', 'Mirach, la Dama Velata', '@maschere @maschere @maschere', 350, 330, 'Sotto il velo ce n’è un altro. E poi un altro.', { kw: 'elusiva', open: [['reseal', 'eStrong', 2], ['dmg', 40]] }),
+  K('piramideumana', 'saltimbanchi', 1, 4, 'terra', 'Torre dei Saltimbanchi', 'zanni @saltimbanchi', 270, 230, 'Chi sta sotto conta i secondi. Chi sta sopra, le stelle.', { open: [['temp', 'aAll', 30], ['dmg', 20]] }),
+  K('castore', 'saltimbanchi', 1, 5, 'fuoco', 'Castore, Acrobata Celeste', '@saltimbanchi @saltimbanchi @saltimbanchi', 400, 310, 'Salta da una stella all’altra, e non guarda mai giù.', { kw: 'furia', open: [['temp', 'aAll', 40]] }),
+  K('planetario', 'astrali', 0, 4, 'luce', 'Planetario Vivente', 'stellina @astrali', 220, 260, 'Ogni sera ripassa il cielo, per non dimenticarne neanche un pezzo.', { open: [['draw', 1], ['tick', 1]] }),
+  K('alphecca', 'astrali', 0, 5, 'luce', 'Alphecca, Corona Boreale', '@astrali @astrali @astrali', 330, 390, 'La corona più antica non sta sulla testa di nessun re.', { open: [['draw', 2], ['heal', 60]] }),
+  K('sciame', 'meteore', 1, 4, 'fuoco', 'Sciame Ardente', 'scintillastro @meteore', 290, 200, 'Un desiderio per ognuna. Fate in fretta.', { open: [['dmg', 50], ['hit', 'eWeak', 120]] }),
+  K('aldebaran', 'meteore', 1, 5, 'fuoco', 'Aldebaran, Occhio Ardente', '@meteore @meteore @meteore', 420, 290, 'Guarda la terra da lontano, e la terra si scalda.', { open: [['dmg', 80], ['hit', 'eWeak', 200]] }),
+  K('boscocammina', 'silvani', 0, 4, 'terra', 'Bosco che Cammina', 'ghiandino @silvani', 200, 310, 'Nessuno l’ha visto muoversi. Ieri, però, era più in là.', { kw: 'guardia', open: [['buff', 'aAll', 0, 30]] }),
+  K('capella', 'silvani', 0, 5, 'terra', 'Capella, Madre dei Germogli', '@silvani @silvani @silvani', 300, 430, 'Dove posa lo zoccolo, la stella torna a essere seme.', { kw: 'guardia', start: [['buff', 'aAll', 10, 10], ['heal', 30]] }),
+  K('lucciole', 'fatati', 2, 4, 'aria', 'Cerchio di Lucciole', 'folletto @fatati', 220, 230, 'Seguitele pure. Loro sanno dove vanno, voi no.', { kw: 'elusiva', open: [['delay', 1], ['heal', 30]] }),
+  K('alhena', 'fatati', 2, 5, 'aria', 'Alhena, Sposa delle Fate', '@fatati @fatati @fatati', 320, 370, 'Il suo strascico è la nebbia del mattino, e guai a chi lo calpesta.', { open: [['bounce', 'eStrong'], ['buff', 'eAll', -20, -20]] }),
+  K('carovana', 'miraggi', 2, 4, 'aria', 'Carovana Fantasma', 'cammelliere @miraggi', 240, 220, 'Passa ogni cent’anni, e ha sempre un posto libero.', { open: [['draw', 1], ['heal', 40]] }),
+  K('fomalhaut', 'miraggi', 2, 5, 'acqua', 'Fomalhaut, Stella Solitaria', '@miraggi @miraggi @miraggi', 350, 340, 'Brilla da sola in fondo al deserto. Avvicinarsi non serve.', { kw: 'elusiva', open: [['bounce', 'eStrong'], ['heal', 60]] }),
+  K('sfingedoppia', 'dinastia', 3, 4, 'terra', 'Sfinge dei Due Regni', 'mummietta @dinastia', 250, 260, 'Una testa fa la domanda, l’altra suggerisce la risposta sbagliata.', { kw: 'guardia', open: [['hit', 'eWeak', 120]] }),
+  K('thuban', 'dinastia', 3, 5, 'ombra', 'Thuban, Stella dei Faraoni', '@dinastia @dinastia @dinastia', 380, 380, 'Le piramidi puntavano a lei. Lei non ha mai distolto lo sguardo.', { open: [['revive', 2], ['heal', 40]] }),
+  // Mitiche: quattro creature di due archetipi
+  K('vega', 'custodi', 0, 6, 'luce', 'Vega, Corona dell’Alba', '@custodi @custodi @stormo @stormo', 420, 520, 'Quando si accese, la notte chiese scusa e se ne andò.', { kw: 'guardia', open: [['heal', 150], ['shield', 'aAll']], start: [['heal', 50]] }),
+  K('betelgeuse', 'legione', 1, 6, 'fuoco', 'Betelgeuse, Gigante Rossa', '@legione @legione @braci @braci', 540, 420, 'Sta per esplodere da mille anni. Oggi le sembra un buon giorno.', { kw: 'furia', open: [['dmg', 100]] }),
+  K('spica', 'compagnia', 2, 6, 'aria', 'Spica, Trama del Vespro', '@compagnia @compagnia @ladri @ladri', 450, 450, 'Ha scritto il finale prima dell’inizio, e ci ha messo la firma.', { kw: 'elusiva', open: [['bounce', 'eStrong'], ['discard', 1], ['draw', 2]] }),
+  K('achernar', 'branco', 3, 6, 'ombra', 'Achernar, Foce della Notte', '@branco @branco @defunti @defunti', 490, 440, 'Il fiume delle stelle finisce qui. Tutto finisce qui.', { kw: 'vampira', open: [['kill', 'eStrong'], ['revive', 2]] })
 ];
 const nomeUnione = m => m[0] === '@' ? `una creatura ${DEGLI[m.slice(1)]}` : DB[m].nome;
 const testoUnione = c => { const v = []; for (const m of c.unione) { const u = v.find(x => x[0] === m); u ? u[1]++ : v.push([m, 1]) } return v.map(([m, n]) => m[0] === '@' ? n > 1 ? `${['', '', 'due', 'tre'][n]} creature ${DEGLI[m.slice(1)]}` : nomeUnione(m).replace('una creatura', c.unione.length > 1 ? 'un’altra creatura' : 'una creatura') : n > 1 ? `${['', '', 'due', 'tre'][n]} ${DB[m].nome}` : DB[m].nome).join(' + ') };
 COSTELLAZIONI.forEach((c, i) => { c.testo = descrivi(c); c.materiali = testoUnione(c); c.numero = i + 1; c.serie = 0; DB[c.id] = c });
-const FIRMAMENTO = 3; // quante Costellazioni si portano in duello
-const vaBene = (m, id) => m[0] === '@' ? DB[id].arc === m.slice(1) : m === id;
+const FIRMAMENTO = 3, STELLE_MITICHE = 1; // quante Costellazioni si portano in duello, e quante di queste possono essere mitiche. Il limite è separato da quello del mazzo
+const cieloValido = l => l.length <= FIRMAMENTO && l.filter(id => DB[id].rar === 6).length <= STELLE_MITICHE;
+const vaBene = (m, id) => m[0] === '@' ? DB[id].arc === m.slice(1) || DB[id].kw === 'errante' : m === id;
 // Ciò che manca, tra le carte indicate, per formare una Costellazione: prima i nomi precisi, poi gli archetipi
 function mancanti(c, carte) { const l = [...carte], no = []; for (const m of [...c.unione].sort((a, b) => (a[0] === '@') - (b[0] === '@'))) { const k = l.findIndex(id => vaBene(m, id)); k < 0 ? no.push(m) : l.splice(k, 1) } return no }
 // Quanto è facile formarla con questo mazzo: copie utili, contando meno le creature lente
 const facilita = (c, m) => c.unione.reduce((t, x) => t + Math.log(m.filter(id => vaBene(x, id)).reduce((n, id) => n + 1 / (1 + DB[id].r * .4), 0) + .01), 0);
 // Firmamento automatico: le Costellazioni possibili con il mazzo, le più facili per prime
-const cieloDi = (mazzo, n = FIRMAMENTO) => COSTELLAZIONI.filter(c => !mancanti(c, mazzo).length).sort((a, b) => facilita(b, mazzo) + (b.rar - a.rar) * .5 - facilita(a, mazzo)).slice(0, n).map(c => c.id);
+const cieloDi = (mazzo, n = FIRMAMENTO) => COSTELLAZIONI.filter(c => !mancanti(c, mazzo).length).sort((a, b) => facilita(b, mazzo) + (b.rar - a.rar) * .5 - facilita(a, mazzo)).filter((c, i, l) => c.rar < 6 || l.slice(0, i).filter(x => x.rar === 6).length < STELLE_MITICHE).slice(0, n).map(c => c.id);
 // I rivali: nessuna a Facile, poi sempre di più
 const cieloRivale = (mazzo, liv) => liv ? cieloDi(mazzo, [0, 1, 2, 3][liv]) : [];
 const creatureLegate = (G, i, a) => G.p[i].campo.filter(c => c && !c.sig && DB[c.id].arc === a).length;
 const legameAttivo = (G, i, a) => !!a && !G.semplice && creatureLegate(G, i, a) > 1;
-if (typeof module !== 'undefined') Object.assign(globalThis, { ARCHETIPI, COSTELLAZIONI, FIRMAMENTO, DEGLI, mancanti, vaBene, cieloDi, cieloRivale, nomeUnione, legameAttivo, creatureLegate });
+if (typeof module !== 'undefined') Object.assign(globalThis, { ARCHETIPI, COSTELLAZIONI, FIRMAMENTO, STELLE_MITICHE, cieloValido, DEGLI, mancanti, vaBene, cieloDi, cieloRivale, nomeUnione, legameAttivo, creatureLegate });

@@ -50,7 +50,7 @@ const firma = () => { const G = L.ruolo === 'A' ? D.G : specchio(D.G); return co
 // Quello che arriva dall'altro dispositivo non è affidabile: si accetta solo se ha la forma giusta
 const cartaVera = id => typeof id === 'string' && Object.hasOwn(DB, id) && id[0] !== '?' && id !== 'ignota';
 const mazzoOnesto = m => m.length >= REGOLE.mazzoMin && m.length <= REGOLE.mazzoMax && m.every(id => cartaVera(id) && !DB[id].stella) && m.every(id => m.filter(x => x === id).length <= maxCopie(id)) && Object.keys(LIMITI).every(r => m.filter(id => DB[id].rar === +r).length <= LIMITI[r]);
-const cieloOnesto = c => c.length <= FIRMAMENTO && new Set(c).size === c.length && c.every(id => cartaVera(id) && DB[id].stella);
+const cieloOnesto = c => new Set(c).size === c.length && c.every(id => cartaVera(id) && DB[id].stella) && cieloValido(c);
 const pulisciMossa = m => { const o = {}; if (!m || typeof m !== 'object') return o; for (const k of ['a', 'h', 'u', 'tg', 'off', 's', 'c', 'mat', 'f']) if (typeof m[k] === 'number' || typeof m[k] === 'string') o[k] = m[k]; return o };
 const listaOk = (l, min, max) => Array.isArray(l) && l.length >= min && l.length <= max && l.every(x => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x));
 const nomeSuo = m => pulisciNome(m.nome).slice(0, 16).trim() || 'Ospite';

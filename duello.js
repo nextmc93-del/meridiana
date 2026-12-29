@@ -357,10 +357,10 @@ vista.addEventListener('click', e => {
   const b = e.target.closest('button'); if (scelta?.g && !e.target.closest('.grande,.tasti,.adesso,.glossario,.passo')) { scelta = null; return disegnaTavolo() } if (!b || b.disabled) return; const d = b.dataset, M = mosseMie();
   if (b.id === 'fine') { const f = prossima(); return gioca(f === 4 ? { a: 'fine' } : { a: 'fase', f }) }
   if (b.id === 'fasi') return tut ? undefined : spiegaFasi();
-  if (b.id === 'arrendi') return finito ? vai('gioca') : apriMenu();
+  if (b.id === 'arrendi') return tut && !finito ? pausaLezione() : finito ? vai('gioca') : apriMenu();
   if ('avanti' in d) return avantiPasso();
   if ('indietro' in d) return indietroPasso();
-  if ('salta' in d) return vai('lezioni');
+  if ('salta' in d) return pausaLezione();
   if (b.id === 'cimitero') return mostraCimitero(0);
   if (b.id === 'cielo') return mostraCielo();
   if (d.ins) { scelta = null; return mostraCarta(d.ins) }

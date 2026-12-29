@@ -80,6 +80,9 @@ class Duello {
     for (const c of this.aperte(i)) if (DB[c.id][k] && this.dove(c.u) && G.vince === null) { this.emit('richiamo', { u: c.u, i, id: c.id, nome }); this.fx(DB[c.id][k], i, { self: c }) }
   }
   // Il Legame di un archetipo: vale con almeno due sue creature risvegliate. Quelli costanti stanno in bonus()
+  // Legami che scattano per qualunque creatura del giocatore; prima = archetipi già attivi quando è cominciato l'evento
+  legami(i, quando, c, prima) { for (const a in ARCHETIPI) if (ARCHETIPI[a][quando] && this.G.vince === null) prima ? prima.includes(a) && (this.emit('legame', { i, arc: a }), this.fx(ARCHETIPI[a][quando], i, {})) : this.legame(i, a, quando, { self: c }) }
+  attivi(i, quando) { return Object.keys(ARCHETIPI).filter(a => ARCHETIPI[a][quando] && legameAttivo(this.G, i, a)) }
   legame(i, a, quando, x = {}) { if (this.G.vince !== null || !a || !ARCHETIPI[a][quando] || !legameAttivo(this.G, i, a)) return; this.emit('legame', { i, arc: a, u: x.self?.u }); this.fx(ARCHETIPI[a][quando], i, x) }
   cambiaOra(ora, x = {}) {
     if (this.G.fissa !== undefined) return; // in alcuni duelli della storia l'ora non cambia mai
@@ -98,6 +101,7 @@ class Duello {
     c.sig = 0;
     this.emit('apre', { u: c.u, i, id: c.id });
     if (DB[c.id].open) this.fx(DB[c.id].open, i, { self: c });
+    if (this.dove(c.u)) this.legami(i, 'risveglio', c);
     if (this.dove(c.u)) this.insidia(1 - i, 'open', c);
   }
   pesca(i, n) {
@@ -132,10 +136,18 @@ class Duello {
   }
   rimanda(c) {
     const w = this.dove(c.u); if (!w) return;
-    const p = this.G.p[w[0]]; p.campo[w[1]] = null;
+    const p = this.G.p[w[0]], prima = c.sig ? [] : this.attivi(w[0], 'rientro'); p.campo[w[1]] = null;
     if (DB[c.id].stella) (p.cielo ||= []).push({ u: c.u, id: c.id }); // una Costellazione torna nel Firmamento, non in mano
     else (p.mano.length < REGOLE.manoMassima ? p.mano : p.cimitero).push({ u: c.u, id: c.id });
-    this.emit('rimanda', { u: c.u, id: c.id, i: w[0] });
+    this.emit('rimanda', { u: c.u, id: c.id, i: w[0] }); this.legami(w[0], 'rientro', c, prima); this.miraggio(c, w[0]);
+  }
+  // Miraggio: la creatura lascia il campo tornando in mano oppure come offerta
+  miraggio(o, i) { if (DB[o.id].mir && this.G.vince === null) { this.emit('richiamo', { u: o.u, i, id: o.id, nome: 'Miraggio' }); this.fx(DB[o.id].mir, i, { self: { u: o.u, id: o.id } }) } }
+  // Radici: alla fine del turno, per le creature risvegliate che non hanno attaccato
+  radici(i, tutte) { for (const c of this.aperte(i)) if (DB[c.id].rad && (tutte || !c.colpito) && this.dove(c.u) && this.G.vince === null) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Radici' }); this.fx(DB[c.id].rad, i, { self: c }) } }
+  // Congiunzione: vale per le creature unite e per quelle già risvegliate in campo, non per la Costellazione appena formata
+  congiunzione(i, usate, nuova) {
+    for (const c of [...usate, ...this.aperte(i).filter(c => c.u !== nuova)]) if (DB[c.id].cong && this.G.vince === null && (usate.includes(c) || this.dove(c.u))) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Congiunzione' }); this.fx(DB[c.id].cong, i, { self: c }) }
   }
   // Un'insidia è adatta alla situazione solo se avrebbe effetto
   serve(id, i, ctx) {
@@ -169,6 +181,7 @@ class Duello {
     if (s === 'ctx') return vivo(x.ctx);
     if (s === 'aAll') return this.aperte(i);
     if (s === 'eAll') return e;
+    if (s === 'aWeak') return this.aperte(i).filter(c => c.u !== x.self?.u).sort((a, b) => this.vigore(a) - this.vigore(b)).slice(0, 1);
     if (s === 'eWeak') return e.sort((a, b) => this.vigore(a) - this.vigore(b)).slice(0, 1);
     if (s === 'eStrong') return e.sort((a, b) => val(b) - val(a)).slice(0, 1);
     return [];
@@ -181,6 +194,9 @@ class Duello {
       else if (op === 'sfratta') { if (G.arena) { const a = G.arena; this.togliArena(); this.emit('arenaVia', { id: a.id, i: a.i }) } }
       else if (op === 'conquista') { if (G.arena && G.arena.i !== i) { G.arena.i = i; this.emit('arena', { i, id: G.arena.id, presa: true }) } }
       else if (op === 'ancora') { const c = G.p[i].campo[0]; if (c && !c.nuova && !c.sig) { c.ancora = true; this.emit('potenzia', { u: c.u, su: true, ancora: true }) } }
+      else if (op === 'svela') { for (const s of this.aperte(i)) if (this.dove(s.u)) this.scopri(s, i) }
+      else if (op === 'copri') { for (const s of a === 'self' ? this.bersagli('self', i, x) : this.aperte(i)) if (this.dove(s.u)[1] && s.vista) { s.vista = false; this.emit('copre', { u: s.u, i }) } }
+      else if (op === 'radici') this.radici(i, true);
       else if (op === 'extra') G.p[i].usato.extra = true;
       else if (op === 'dmg') this.danno(1 - i, a);
       else if (op === 'self') this.danno(i, a);
@@ -191,7 +207,7 @@ class Duello {
       else if (op === 'tick') for (const s of this.sigillate(i)) this.rintocca(i, s, a);
       else if (op === 'delay') for (const s of this.sigillate(1 - i)) { s.sig = Math.min(5, s.sig + a); this.emit('ritardo', { u: s.u }) }
       else if (op === 'discard') { const m = G.p[1 - i].mano; if (m.length) { const [s] = m.splice(this.caso() * m.length | 0, 1); this.vedi(s); G.p[1 - i].cimitero.push(s); this.emit('scarta', { i: 1 - i, id: s.id }) } }
-      else if (op === 'selfhand') { const p = G.p[i], k = p.cimitero.findIndex(o => o.u === x.self.u); if (k > -1 && p.mano.length < REGOLE.manoMassima) { p.mano.push(...p.cimitero.splice(k, 1)); this.emit('ritorna', { i, id: x.self.id }) } }
+      else if (op === 'selfhand') { const p = G.p[i], k = p.cimitero.findIndex(o => o.u === x.self.u); if (k > -1 && p.mano.length < REGOLE.manoMassima) { p.mano.push(...p.cimitero.splice(k, 1)); this.emit('ritorna', { i, id: x.self.id }); this.miraggio(x.self, i) } }
       else if (op === 'revive') {
         const p = G.p[i], k = this.postoLibero(i) ?? (p.campo[0] ? null : 0);
         const o = p.cimitero.filter(o => DB[o.id].tipo === 'creatura' && !DB[o.id].stella && DB[o.id].r <= a && o.u !== x.self?.u).sort((m, n) => DB[n.id].f + DB[n.id].t - DB[m.id].f - DB[m.id].t)[0];
@@ -222,7 +238,9 @@ class Duello {
     const difese = davanti ? [davanti] : dietro;
     return elusiva || !difese.length ? [...u(difese), 'rivale'] : u(difese);
   }
-  scopri(c, i) { if (c.vista) return; c.vista = true; this.emit('scopri', { u: c.u, i, id: c.id }) }
+  scopri(c, i) { if (c.vista) return; this.vedi(c); c.vista = true; this.emit('scopri', { u: c.u, i, id: c.id }); this.maschera(c, i) }
+  // Maschera: la creatura era coperta e viene scoperta
+  maschera(c, i) { this.legami(i, 'scoperta', c); if (DB[c.id].masc && !c.sig && this.G.vince === null) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Maschera' }); this.fx(DB[c.id].masc, i, { self: c }) } }
   attacca(u, tg) {
     const i = this.G.attivo, c = this.G.p[i].campo.find(c => c && c.u === u);
     if (c !== this.G.p[i].campo[0]) this.scopri(c, i);
@@ -232,11 +250,15 @@ class Duello {
       const g = scelto && DB[scelto.id].kw === 'guardia' ? null : difesa.find((e, k) => k && e && !e.sig && !e.vista && DB[e.id].kw === 'guardia');
       if (g) { tg = g.u; this.scopri(g, 1 - i); this.emit('guardia', { u: g.u, i: 1 - i, id: g.id }) } else if (scelto) this.scopri(scelto, 1 - i);
     }
+    // Una Maschera può aver fermato l'attacco: chi attacca o il bersaglio non sono più in campo
+    if (this.G.vince !== null || !this.dove(u) || c.sig) return;
+    if (tg !== 'rivale' && (!this.dove(tg) || difesa.find(e => e?.u === tg)?.sig)) { c.stanca = DB[c.id].kw !== 'furia' || !!c.colpito; c.colpito = true; return }
     c.stanca = DB[c.id].kw !== 'furia' || !!c.colpito; c.colpito = true;
     if (c.stanca && c.ancora) c.stanca = c.ancora = false; // attacco in più concesso da una carta
     this.emit('attacco', { u, tg, i });
     if (DB[c.id].atk) this.fx(DB[c.id].atk, i, { self: c });
     const arc = DB[c.id].arc; this.legame(i, arc, 'attacco', { self: c });
+    const bers = tg !== 'rivale' && this.dove(tg) && difesa.find(e => e?.u === tg); if (bers) this.legame(1 - i, DB[bers.id].arc, 'difesa', { self: bers, ctx: c });
     if (this.G.vince !== null) return;
     const x = this.insidia(1 - i, tg === 'rivale' ? 'direct' : 'attack', c, tg);
     if (x.stop || !this.dove(u) || this.G.vince !== null) return;
@@ -291,7 +313,9 @@ class Duello {
     const G = this.G, i = G.attivo, p = G.p[i];
     if (m.a === 'fine') {
       this.passa(4);
+      this.radici(i); this.legami(i, 'fine');
       for (const q of G.p) for (const c of q.campo) if (c) c.tf = 0;
+      if (G.vince !== null) return;
       return this.inizioTurno(1 - i);
     }
     if (m.a === 'fase') { if (!(m.f > G.fase && m.f < 4)) return false; return this.passa(m.f) }
@@ -302,14 +326,14 @@ class Duello {
     if (!this.mosse().some(x => x.a === m.a && x.h === m.h && x.u === m.u && x.tg === m.tg && x.off === m.off && x.s === m.s && x.c === m.c && x.mat === m.mat)) return false;
     const azione = { attacca: 'attacco', prepara: 'insidie', evoca: 'evoca', unisci: 'evoca' }[m.a]; if (azione) (p.usato.fatto ||= []).push(azione);
     if (m.a === 'attacca') return this.attacca(m.u, m.tg);
-    if (m.a === 'schiera') { p.usato.schiera = true; const k = p.campo.findIndex(c => c?.u === m.u);[p.campo[0], p.campo[k]] = [p.campo[k], p.campo[0]]; p.campo[0].vista = true; this.emit('schiera', { i, u: m.u, id: p.campo[0].id }); return }
+    if (m.a === 'schiera') { p.usato.schiera = true; const k = p.campo.findIndex(c => c?.u === m.u);[p.campo[0], p.campo[k]] = [p.campo[k], p.campo[0]]; const c = p.campo[0], celata = !c.vista; c.vista = true; this.emit('schiera', { i, u: m.u, id: c.id }); if (celata) this.maschera(c, i); return }
     if (m.a === 'bonus') { p.usato.bonus = true; this.emit('bonus', { i, id: G.arena.id, tg: m.tg }); return this.fx(DB[G.arena.id].fx, i, { tg: m.tg }) }
     if (m.a === 'unisci') {
-      const [h] = p.cielo.splice(p.cielo.findIndex(c => c.u === m.c), 1), mat = m.mat.split(',').map(Number); p.usato.unione = true;
+      const [h] = p.cielo.splice(p.cielo.findIndex(c => c.u === m.c), 1), mat = m.mat.split(',').map(Number); p.usato.unione = true; const prima = this.attivi(i, 'unione');
       const usate = mat.map(u => { const k = p.campo.findIndex(c => c?.u === u), o = p.campo[k]; p.campo[k] = null; p.cimitero.push({ u: o.u, id: o.id }); return { u: o.u, id: o.id } });
       this.emit('unione', { i, id: h.id, mat: usate });
       const n = unita(h), k = p.campo[0] ? this.postoLibero(i) : 0; p.campo[k] = n; n.vista = true; // si forma sotto gli occhi di tutti e può attaccare subito
-      return this.apri(i, n);
+      this.apri(i, n); this.legami(i, 'unione', n, prima); return this.congiunzione(i, usate, n.u);
     }
     const [h] = p.mano.splice(p.mano.findIndex(c => c.u === m.h), 1), c = DB[h.id];
     if (m.a === 'prepara') { p.insidie.push({ ...h, t: G.turno }); this.emit('prepara', { i }) }
@@ -317,10 +341,11 @@ class Duello {
     if (m.a === 'strategia') { p.usato.strategia = true; if (c.no) p.usato.no = c.no; p.cimitero.push(h); this.emit('strategia', { i, id: h.id, tg: m.tg }); this.fx(c.scelte ? c.scelte[m.s].fx : c.fx, i, { tg: m.tg }) }
     if (m.a === 'evoca') {
       if (p.doppia) { delete p.doppia; p.usato.prima = true } else if (p.usato.creatura) p.usato.extra = false; else p.usato.creatura = true;
-      let r = c.r;
-      if (m.off) { const [, k] = this.dove(m.off), o = p.campo[k]; p.campo[k] = null; p.cimitero.push({ u: o.u, id: o.id }); r = Math.max(0, r - REGOLE.offerta); this.emit('offerta', { i, id: o.id }) }
+      let r = c.r, offerta = null;
+      if (m.off) { const [, k] = this.dove(m.off), o = p.campo[k]; p.campo[k] = null; p.cimitero.push({ u: o.u, id: o.id }); r = Math.max(0, r - REGOLE.offerta); this.emit('offerta', { i, id: o.id }); offerta = o }
       const n = unita(h); n.nuova = true; n.sig = r; const k = r || p.campo[0] ? this.postoLibero(i) : 0; p.campo[k] = n; n.vista = !k;
       if (r) this.emit('evoca', { i, u: n.u, id: h.id }); else this.apri(i, n);
+      if (offerta) this.miraggio(offerta, i);
     }
   }
 }
@@ -354,7 +379,7 @@ function valuta(d, i) {
     const p = G.p[k]; let v = p.vita / 10 + p.mano.length * 6 + p.insidie.length * 8 + (G.arena?.i === k ? 7 : 0);
     p.campo.forEach((c, n) => {
       if (!c) return;
-      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom ? 5 : 0);
+      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom ? 5 : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
       v += c.sig ? base * (1 - .11 * c.sig) : base + (n ? 0 : c.stanca || c.nuova ? 3 : 3 + c.tf / 20) + (c.ancora ? 10 : 0);
     });
     return v;
