@@ -72,6 +72,7 @@ class Archivio {
       }
     } catch (Exception ignora) { }
     nPronto = 0;
+    Log.i("Meridiana", "In uso la versione " + n);
     if (cercando) return;
     Set<String> buoni = new HashSet<>(file.values());
     File[] l = cartella.listFiles();
