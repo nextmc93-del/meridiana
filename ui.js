@@ -48,14 +48,23 @@ const olografia = r => r > 2 ? `<span class="olo o${r}" aria-hidden="true"><i></
 const scintille = (c, n) => `<span class="vivo k${c.casa}" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="left:${(i * 37 + 9) % 94}%;--t:${3.4 + i % 4 * .8}s;--r:${-(i * 1.3).toFixed(1)}s;--g:${.6 + i % 3 * .35}"></i>`).join('')}</span>`;
 // Carta in formato standard, 63 × 88 mm. Tutte le misure interne seguono la larghezza, quindi la carta è identica a ogni dimensione
 const breve = n => n.split(',')[0]; // sulle carte piccole il titolo delle leggendarie si omette
+// Il disegno di stelle di ogni archetipo: punti e linee su una griglia 100x100
+const FIGURE_CIELO = {
+  custodi: ['50,8 84,20 80,58 50,92 20,58 16,20', '0-1-2-3-4-5-0 0-3'], stormo: ['6,34 30,22 50,46 70,22 94,34 50,68 40,90 60,90', '0-1-2-3-4 2-5-6 5-7 6-7'],
+  legione: ['50,6 66,30 34,30 50,38 50,92 28,56 72,56', '0-1-3-2-0 3-4 5-4-6'], braci: ['50,6 70,34 82,64 50,94 18,64 34,42 50,56', '0-1-2-3-4-5-0 5-6-1'],
+  compagnia: ['12,18 50,28 88,18 80,62 50,92 20,62 36,46 64,46', '0-1-2-3-4-5-0 6-1-7'], ladri: ['50,6 62,44 50,62 38,44 26,64 74,64 50,92', '0-1-2-3-0 4-2-5 2-6'],
+  branco: ['16,8 36,32 64,32 84,8 82,54 50,92 18,54', '0-1-2-3-4-5-6-0 6-1 2-4'], defunti: ['12,24 32,46 50,12 68,46 88,24 80,74 20,74 50,90', '0-1-2-3-4-5-6-0 6-7-5'],
+  automi: ['50,8 80,20 92,50 80,80 50,92 20,80 8,50 20,20 50,50', '0-1-2-3-4-5-6-7-0 0-8-4 2-8-6'], ciurma: ['50,8 50,86 30,28 70,28 12,56 88,56 26,80 74,80', '0-1 2-3 4-6-1-7-5']
+};
+const figuraCielo = arc => { const p = FIGURE_CIELO[arc][0].split(' ').map(x => x.split(',')); return `<svg class="filigrana figuraC" viewBox="0 0 100 100" aria-hidden="true"><path d="${FIGURE_CIELO[arc][1].split(' ').map(l => 'M' + l.split('-').map(i => p[i].join(' ')).join('L')).join('')}"/>${p.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 2.6 : 4}"/>`).join('')}</svg>` };
 function cartaGrande(id) {
   const c = DB[id], regola = testoCarta(c).trim(), piena = c.rar > 3 || c.tipo === 'arena';
   const piede = { strategia: c.no ? 'Vantaggio e rinuncia' : 'Effetto immediato', arena: 'Resta in campo', insidia: QUANDO[c.when] }[c.tipo];
   return `<article class="grande t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar} ${piena ? 'piena' : ''}"><div class="interno">${piena ? `<div class="scena">${c.rar > 4 ? '<b class="fascio"></b>' : ''}${illustra(id)}${c.rar > 3 ? scintille(c, [9, 16, 26][c.rar - 4]) : ''}</div>` : ''}<div class="foglia">
   <div class="quadro">${piena ? '' : illustra(id)}</div>
   <header class="testata">${c.tipo === 'creatura' ? `<span class="attesaN" ${c.stella ? '' : 'title="Viaggio: rintocchi prima del risveglio"'}>${c.stella ? STELLA : c.r}</span>` : segnoTipo(c.tipo)}<h3>${c.nome}</h3>${c.el ? elemento(c.el) : stemma(c.casa, 'segnoC')}</header>
-  <div class="genere"><span>${stemma(c.casa, 'simbolo')}${c.stella ? 'Costellazione' : `${TIPI[c.tipo]}, ${CASE[c.casa].nome}`}${c.arc ? `<b class="arc">${ARCHETIPI[c.arc].nome}</b>` : ''}</span><span>${c.stella ? CASE[c.casa].nome : RARITA[c.rar] + gemma(c.rar)}</span></div>
-  <div class="regola">${segno('casa-' + c.casa, 'filigrana')}${regola ? `<span>${regola}</span>` : ''}<em>${c.storia}</em></div>
+  <div class="genere"><span>${stemma(c.casa, 'simbolo')}${c.stella ? 'Costellazione' : `${TIPI[c.tipo]}, ${CASE[c.casa].nome}`}${c.arc ? `<b class="arc">${ARCHETIPI[c.arc].nome}</b>` : ''}</span><span>${RARITA[c.rar] + gemma(c.rar)}</span></div>
+  <div class="regola">${c.stella ? figuraCielo(c.arc) : segno('casa-' + c.casa, 'filigrana')}${regola ? `<span>${regola}</span>` : ''}<em>${c.storia}</em></div>
   <footer class="base">${c.tipo === 'creatura' ? `<span class="nf" title="Forza">${ICONA.spada}<b>${c.f}</b></span>` : ''}<small>${c.tipo === 'creatura' ? '' : `<b>${piede}</b>`}<span>${espansione(c).nome}${c.tipo === 'creatura' ? '<br>' : ' '}${c.numero}/${c.stella ? COSTELLAZIONI.length : CARTE.filter(x => x.serie === c.serie).length}</span></small>${c.tipo === 'creatura' ? `<span class="nt" title="Vigore">${ICONA.scudo}<b>${c.t}</b></span>` : ''}</footer></div>${olografia(c.rar)}</div></article>`;
 }
 // I riquadri hanno misure fisse su ogni carta: se un testo non entra, si riduce il testo. Le misure sono in cqw, quindi il risultato vale per ogni dimensione
