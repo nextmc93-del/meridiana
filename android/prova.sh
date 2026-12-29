@@ -20,5 +20,5 @@ adb logcat -d | grep -E "chromium|AndroidRuntime|$A" | grep -v WindowManager | t
 # 3. apertura con una partita già iniziata, animazioni del telefono spente; schermo piccolo perché qui la grafica la fa il processore
 adb shell am force-stop $A; adb shell wm size 540x1200; adb shell wm density 210; sleep 3; apri; sleep 8
 adb shell input tap 150 800; sleep 3; adb shell input tap 286 332; sleep 4; foto 8-ottenuto
-adb shell am force-stop $A; sleep 1; adb shell am start -n $A/.Gioco; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do foto 8-apertura-$i; done
+adb shell am force-stop $A; sleep 1; adb shell am start -n $A/.Gioco; for i in $(seq 1 30); do foto 8-apertura-$i; sleep .2; done
 timeout 20 adb logcat -d | grep -E "chromium|AndroidRuntime|$A" | grep -v WindowManager | tail -100 > $F/registro-2.txt
