@@ -41,7 +41,7 @@ class Archivio {
   private final File cartella;
   private final Map<String, String> dentro = new HashMap<>(); // impronta -> file nell'app
   private volatile Map<String, String> file = Collections.emptyMap(); // nome -> impronta
-  private volatile int n, nPronto, apk;
+  private volatile int n, nPronto, apk, nCorso;
   private volatile boolean cercando;
   private volatile String stato = "fermo";
   private volatile long ultima = -1, totale;
@@ -135,12 +135,14 @@ class Archivio {
     long t = 0;
     for (Map.Entry<String, String> e : mappa(o).entrySet())
       if (!presente(e.getValue()) && mancano.put(e.getValue(), e.getKey()) == null) t += peso == null ? 0 : peso.optLong(e.getKey());
-    fatti.set(0); totale = t; stato = "scarica"; cambiato.run();
+    // Dopo un'interruzione si riparte da dove si era: la percentuale non torna indietro
+    if (o.getInt("n") != nCorso || totale < t) { nCorso = o.getInt("n"); totale = t; }
+    fatti.set(totale - t); stato = "scarica"; cambiato.run();
     Log.i("Meridiana", "Da scaricare: " + mancano.size() + " file, " + t + " byte");
     ExecutorService mani = Executors.newFixedThreadPool(4);
     try {
       List<Future<?>> l = new ArrayList<>();
-      for (Map.Entry<String, String> e : mancano.entrySet()) l.add(mani.submit(() -> { scarica(e.getValue(), e.getKey()); return null; }));
+      for (Map.Entry<String, String> e : mancano.entrySet()) l.add(mani.submit(() -> { insisti(e.getValue(), e.getKey()); return null; }));
       for (Future<?> f : l) f.get();
     } finally { mani.shutdownNow(); mani.awaitTermination(40, TimeUnit.SECONDS); }
     scrivi(b, "elenco.json");
@@ -148,11 +150,22 @@ class Archivio {
     Log.i("Meridiana", "Pronta la versione " + nPronto);
   }
 
+  /** Un file che non arriva si richiede altre due volte, senza fermare gli altri. */
+  private void insisti(String nome, String impronta) throws Exception {
+    for (int i = 0; ; i++) {
+      try { scarica(nome, impronta); return; }
+      catch (IOException e) { if (i == 2) throw e; Thread.sleep(700L << i); }
+    }
+  }
+
   private void scarica(String nome, String impronta) throws Exception {
-    byte[] b = rete(SITO + Uri.encode(nome, "/") + "?h=" + impronta, fatti);
+    AtomicLong miei = new AtomicLong();
+    byte[] b;
+    try { b = rete(SITO + Uri.encode(nome, "/") + "?h=" + impronta, miei); }
+    catch (IOException e) { fatti.addAndGet(-miei.get()); throw e; }
     StringBuilder s = new StringBuilder();
     for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
-    if (!s.toString().startsWith(impronta)) throw new IOException(nome);
+    if (!s.toString().startsWith(impronta)) { fatti.addAndGet(-b.length); throw new IOException(nome); }
     scrivi(b, impronta);
   }
 
@@ -162,17 +175,17 @@ class Archivio {
     if (!t.renameTo(new File(cartella, nome))) throw new IOException(nome);
   }
 
-  private static byte[] rete(String u, AtomicLong conto) throws IOException {
+  private byte[] rete(String u, AtomicLong conto) throws IOException {
     HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
     h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setUseCaches(false);
     try { if (h.getResponseCode() != 200) throw new IOException(u); return tutto(h.getInputStream(), conto); } finally { h.disconnect(); }
   }
 
-  private static byte[] tutto(InputStream i) throws IOException { return tutto(i, null); }
-  private static byte[] tutto(InputStream i, AtomicLong conto) throws IOException {
+  private byte[] tutto(InputStream i) throws IOException { return tutto(i, null); }
+  private byte[] tutto(InputStream i, AtomicLong conto) throws IOException {
     try (InputStream a = i) {
       ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536];
-      for (int k; (k = a.read(b)) > 0; ) { o.write(b, 0, k); if (conto != null) conto.addAndGet(k); }
+      for (int k; (k = a.read(b)) > 0; ) { o.write(b, 0, k); if (conto != null) { conto.addAndGet(k); fatti.addAndGet(k); } }
       return o.toByteArray();
     }
   }
