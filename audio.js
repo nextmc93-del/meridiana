@@ -1,7 +1,7 @@
 // Musica ed effetti: file già pronti nella cartella audio/, qui solo la riproduzione.
-// Nascono da strumenti/sintesi.js con strumenti/genera.js, che stampa anche le due tabelle qui sotto (secondi).
-// Il tema del menu è un brano fornito a parte, preparato con strumenti/brano.py.
-const DURATE = { 2: 38.4, 3: 96, 1: 64, 0: 78.36735, menu: 116 }, MARGINE = .5;
+// Nascono da strumenti/sintesi.js con strumenti/genera.js, che stampa anche la tabella SUONI (secondi).
+// I temi del menu e del duello sono brani forniti a parte, preparati con strumenti/brano.py.
+const DURATE = { menu: 116, duello: 116 }, MARGINE = .5;
 const SUONI = { carta: [0, 0.1513], slancio: [0.2013, 0.2909], colpo: [0.5422, 1.3101], frantuma: [1.9022, 1.4361], tonfo: [3.3883, 1.3375], apre: [4.7758, 2.1253], leggenda: [6.9511, 2.3138], magia: [9.3149, 1.4263], insidia: [10.7912, 1.4301], dardo: [12.2713, 1.3336], bene: [13.6549, 1.4094], male: [15.1143, 1.2423], scudo: [16.4067, 1.3841], tic: [17.8407, 0.8742], ora: [18.7649, 1.8865], vince: [20.7014, 2.6968], perde: [23.4482, 2.2241] };
 let audio = null, temaVoluto = 'menu', teso = false;
 const volume = k => S ? S[k] / 100 : .6;

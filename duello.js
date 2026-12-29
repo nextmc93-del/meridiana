@@ -29,7 +29,7 @@ function avviaVistaDuello() {
 function giraDisco(subito) {
   const t = ((V.ora * -90 + 45 - angolo) % 360 - 360) % 360; angolo += subito ? t : t === 0 ? 0 : t;
   const d = $('#disco'); if (d) d.style.transform = `rotate(${angolo}deg)`;
-  document.body.dataset.ora = V.ora; impostaClima(V.ora); scegliTema(V.ora, Math.min(V.p[0].vita, V.p[1].vita) <= REGOLE.vita * .35 ? 1 : 0);
+  document.body.dataset.ora = V.ora; impostaClima(V.ora); scegliTema('duello', Math.min(V.p[0].vita, V.p[1].vita) <= REGOLE.vita * .35 ? 1 : 0);
 }
 const mosseMie = () => !occupato && !D.attesa && V.attivo === 0 && V.vince === null ? tut ? D.mosse().filter(m => passoOra()?.mossa?.(m)) : D.mosse() : [];
 
