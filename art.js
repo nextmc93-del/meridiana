@@ -1,5 +1,16 @@
 // Illustrazioni: file già dipinti in carte/ (li scrive strumenti/illustra.js). Epiche e leggendarie hanno la figura su un livello a parte, che si può animare.
-const immagine = (f, cl = '', pigra) => `<img ${cl} src="carte/${f}.webp" alt="" draggable="false" decoding="${pigra ? 'async' : 'sync'}" ${pigra ? 'loading="lazy"' : ''}>`;
+// Le illustrazioni delle espansioni più recenti arrivano in pacchi (strumenti/pacchi.js), perché la pagina ha un limite di file. Nell'app sono file singoli
+const PACCHI = false, VUOTA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', aperti = new Map(), chieste = new Map();
+const pacco = c => c.stella ? c.numero > 20 && 'pacco-0' : c.serie > 5 && `pacco-${c.serie}-${Math.ceil(c.numero / 27)}`;
+function chiedi(p) {
+  if (!chieste.has(p)) chieste.set(p, fetch(`carte/${p}.json`).then(r => { if (!r.ok) throw r.status; return r.json() }).then(l => {
+    for (const { id, webp } of l) aperti.set(id, 'data:image/webp;base64,' + webp);
+    for (const i of document.querySelectorAll('img[data-attende]')) if (aperti.has(i.dataset.attende)) { i.src = aperti.get(i.dataset.attende); i.removeAttribute('data-attende') }
+  }).catch(() => { chieste.delete(p) }));
+  return chieste.get(p);
+}
+const indirizzo = f => { const p = PACCHI && DB[f] && pacco(DB[f]); if (!p) return `src="carte/${f}.webp"`; if (aperti.has(f)) return `src="${aperti.get(f)}"`; chiedi(p); return `src="${VUOTA}" data-attende="${f}"` };
+const immagine = (f, cl = '', pigra) => `<img ${cl} ${indirizzo(f)} alt="" draggable="false" decoding="${pigra ? 'async' : 'sync'}" ${pigra ? 'loading="lazy"' : ''}>`;
 // Carte con un'illustrazione unica, senza la figura su un livello a parte
 const INTERE = new Set('serafina helion vesperia eterna noctis giudizio eos primavera pyraxis eruzione crepusca mortifer talassia vorago arborea aeris necrovar solenne fenice ombrano moros elianto grifone abyssa diluvio nautheron fauci oriel orologio ferragor arcanum obliton ticchettio bellator corona trincea ignazar zefira nerezza aurelia vulcana sibillo marisol ramiro calipsa abissio celeste ferragosto scacco orazero tauron colosseo eolia torre cervo porta rintocco orsa condottiera sipario cerbero airone tigre pavone traghettatore minotauro baronessa banshee perla maremoto gorgo relitto tritone tizzone scilla ammiraglio olio scatola contrario ghigliottina paladino vaporeo burattinaia mietitore santuario sospensione abisso pegaso manticora sfinge idra'.split(' '));
 // Illustrazioni dipinte con il volto in alto: nei riquadri bassi si inquadra la parte superiore
@@ -10,7 +21,7 @@ const aLivelli = c => c.rar > 3 && (c.serie || 1) < 6 && !c.stella && c.tipo !==
 const illustra = (id, pigra) => `<span class="art${aLivelli(DB[id]) ? '' : ' unica'}${DIPINTE.has(id) || DB[id].stella ? ' alta' : ''}"${FUOCO[id] ? ` style="--fuoco:${FUOCO[id]}%"` : ''}>${immagine(id, '', pigra)}${aLivelli(DB[id]) ? immagine(id + '-f', 'class="fig"', pigra) : ''}</span>`;
 const ritratto = r => `<span class="art alta volto"${r.fuoco ? ` style="--volto:${r.fuoco}%"` : ''}>${immagine(r.volto || 'r-' + r.id)}</span>`;
 const tenute = new Map(); // tiene in memoria le immagini del duello, così il tavolo si ridisegna senza sfarfallio
-const prepara = lista => { for (const id of new Set(lista)) if (id[0] !== '?') for (const f of aLivelli(DB[id]) ? [id, id + '-f'] : [id]) if (!tenute.has(f)) { const i = new Image(); i.src = `carte/${f}.webp`; tenute.set(f, i); i.decode?.().catch(() => { }) } };
+const prepara = lista => { for (const id of new Set(lista)) if (id[0] !== '?') for (const f of aLivelli(DB[id]) ? [id, id + '-f'] : [id]) if (!tenute.has(f)) { if (PACCHI && DB[f] && pacco(DB[f])) { chiedi(pacco(DB[f])); continue } const i = new Image(); i.src = `carte/${f}.webp`; tenute.set(f, i); i.decode?.().catch(() => { }) } };
 // Simboli dipinti (cartella grafica, li prepara strumenti/grafica.py): elementi, Case e tipi di carta hanno la stessa cornice dorata
 const segno = (f, cl, nome) => `<img class="${cl}" src="grafica/${f}.webp" alt="${nome || ''}" draggable="false" decoding="sync">`;
 const elemento = (e, cl = '') => segno('el-' + e, `elem ${cl}`, ELEMENTI[e].nome);
