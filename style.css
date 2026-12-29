@@ -381,7 +381,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .scia{fill:none;stroke:#fff3c4;stroke-width:4;stroke-linecap:round;stroke-dasharray:14 86}.scia.alone{stroke:#ffc23d59;stroke-width:15}.scia{animation:scorre var(--d) linear infinite}@keyframes scorre{from{stroke-dashoffset:114}to{stroke-dashoffset:14}}
 .paesaggio>b{width:14px;height:14px;margin:-7px;background:radial-gradient(closest-side,#fff,#bcd4ff66 30%,#fff0);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);animation:luccica var(--d) ease-in-out infinite}@keyframes luccica{0%,100%{opacity:0;scale:.3}50%{opacity:1;scale:1.5}}
 /* Il giorno passa: ogni quattro secondi un'ora diversa tinge il cielo e solleva la carta della sua Casa */
-.cielo{position:absolute;inset:0;opacity:0;mix-blend-mode:soft-light;animation:oraCielo 16s linear infinite;animation-delay:calc(var(--i)*4s - 1s)}.c0{background:linear-gradient(#ffb3a0,#ffd9b0)}.c1{background:linear-gradient(#ffcf4a,#ff7a2a)}.c2{background:linear-gradient(#b04ae0,#ff6f9a)}.c3{background:linear-gradient(#06163e,#0c6a6a);mix-blend-mode:multiply}
+.cielo:not(.mini){position:absolute;inset:0;opacity:0;mix-blend-mode:soft-light;animation:oraCielo 16s linear infinite;animation-delay:calc(var(--i)*4s - 1s)}.c0{background:linear-gradient(#ffb3a0,#ffd9b0)}.c1{background:linear-gradient(#ffcf4a,#ff7a2a)}.c2{background:linear-gradient(#b04ae0,#ff6f9a)}.c3{background:linear-gradient(#06163e,#0c6a6a);mix-blend-mode:multiply}
 @keyframes oraCielo{0%,34%,100%{opacity:0}9%,25%{opacity:.8}}
 .nubi{position:absolute;left:-30%;right:-30%;bottom:-4%;height:34%;background:radial-gradient(closest-side at 16% 70%,#d9b8f0a0,#d9b8f000),radial-gradient(closest-side at 42% 82%,#f7c9d890,#f7c9d800),radial-gradient(closest-side at 72% 66%,#cdb0ee90,#cdb0ee00),radial-gradient(closest-side at 92% 84%,#f3cfe080,#f3cfe000);opacity:.55;animation:nuvola 24s ease-in-out infinite alternate}.nubi.due{bottom:6%;opacity:.32;animation-duration:34s;animation-direction:alternate-reverse}@keyframes nuvola{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
 .panorama>u{position:absolute;bottom:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#ffe7a0;box-shadow:0 0 6px 1px #ffc23d;animation:granello var(--d) linear var(--r) infinite}@keyframes granello{0%{opacity:0;transform:none}12%,70%{opacity:.95}100%{opacity:0;transform:translate(var(--x),-560px)}}
@@ -419,10 +419,10 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .poster .ventaglio button{width:min(27vw,150px);margin-inline:-6px}
 .scorci{gap:9px}.scorcio{min-height:118px}.scorcio span:not(.art){padding:8px}.scorcio b{font-size:19px}.scorcio small{font-size:14px;line-height:1.1;display:block}
 .lista{gap:12px}.rivale{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;padding-bottom:0;column-gap:12px}.rivale .art{grid-row:1/5;aspect-ratio:auto;height:100%;min-height:138px}.rivale>:not(.art){padding-inline:0 10px}.rivale b{font-size:23px;padding-top:9px}.rivale q{margin:3px 0 4px;line-height:1.25}.rivale small{padding-bottom:9px;font-size:14px;line-height:1.2}}
-.leggero :is(.cielo,.nubi,.raggiera,.cascata,.scia.alone,.lustro){display:none}
+.leggero :is(.cielo:not(.mini),.nubi,.raggiera,.cascata,.scia.alone,.lustro){display:none}
 /* Fuori dallo schermo tutto si ferma */
 .poster.lontano *,.poster.lontano *::before,.poster.lontano *::after{animation-play-state:paused!important}
-body.fermo :is(.panorama,.insegna,.ventaglio,.scorci,.portaStoria) *,body.fermo :is(.panorama,.ventaglio,.insegna) :is(*)::after,body.fermo :is(.panorama,.ventaglio,.insegna) :is(*)::before,body.fermo .insegna h1{animation:none!important}body.fermo :is(.lancia,.scia,.panorama>u,.cielo,.lustro,.bagliore,.paesaggio>b,.cascata){display:none}
+body.fermo :is(.panorama,.insegna,.ventaglio,.scorci,.portaStoria) *,body.fermo :is(.panorama,.ventaglio,.insegna) :is(*)::after,body.fermo :is(.panorama,.ventaglio,.insegna) :is(*)::before,body.fermo .insegna h1{animation:none!important}body.fermo :is(.lancia,.scia,.panorama>u,.cielo:not(.mini),.lustro,.bagliore,.paesaggio>b,.cascata){display:none}
 .marchio img{flex:none}.insegna p{text-wrap:balance}
 @media(max-width:760px){.marchio{font-size:25px}.marchio img{width:34px;height:34px}.poster .ventaglio button{width:min(25.5vw,150px)}}
 .scorcio:first-child .art img{object-position:50% 42%!important}
@@ -613,3 +613,5 @@ main>.portaStoria{margin-inline:auto;width:min(1168px,100% - 32px)}
 @media(max-width:350px){.scorcio b{font-size:12.5px}}
 /* Invito a installare l'app, solo nel browser */
 .striscia{display:flex;align-items:center;gap:12px;width:min(1168px,100% - 32px);margin:14px auto 0;padding:10px 14px;text-align:left;border-radius:12px;background:#2a0d22e6;box-shadow:var(--filetto)}.striscia img{border-radius:10px;flex:none}.striscia b{display:block;font:700 19px/1.15 var(--tit);color:#ffe7b3}.striscia small{font-size:15px;line-height:1.2;display:block}
+/* Bustine su telefono: due per riga */
+@media(max-width:560px){.bustine .banco:not(:has(.pescata)){grid-template-columns:1fr 1fr;gap:24px 12px}.espansione{min-width:0}.banco .bustina:is(.s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9){width:100%}.espansione>p{font-size:16px}.espansione .mec{font-size:14.5px;line-height:1.25}.espansione .barretta{width:100%}.espansione .acquisti{gap:5px}.espansione .acquisti .tasto{padding:7px 2px;font-size:15px}.espansione .garanzia{text-align:left}}
