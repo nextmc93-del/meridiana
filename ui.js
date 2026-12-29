@@ -319,8 +319,11 @@ addEventListener('scroll', chiediPoster, { passive: true });
 // Sui telefoni lenti si tolgono gli effetti più pesanti: si misura una volta, a schermata aperta
 let fluido = null;
 function provaFluido() {
-  if (fluido !== null || ridotto()) return; fluido = true;
-  setTimeout(() => { if (document.body.dataset.vista !== 'gioca' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, 3500);
+  if (fluido !== null || ridotto()) return; fluido = true; misuraFluido(3500, 2);
+}
+// L'avvio è pesante per qualunque telefono: gli effetti si tolgono solo se è lento due volte di seguito
+function misuraFluido(tra, prove) {
+  setTimeout(() => { if (document.body.dataset.vista !== 'gioca' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { if (prove > 1) return misuraFluido(4000, prove - 1); fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, tra);
 }
 const lontano = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('lontano', !e.isIntersecting)));
 const filtro = { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: '' };

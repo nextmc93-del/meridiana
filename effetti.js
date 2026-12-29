@@ -2,7 +2,7 @@
 const strato = document.createElement('div'), tela = document.createElement('canvas'); strato.id = 'fx'; tela.id = 'tela'; document.body.append(strato, tela);
 const pen = tela.getContext('2d'), polvere = []; let quadro = 0, ultimo = 0, clima = -1;
 const sistemaCalmo = matchMedia('(prefers-reduced-motion: reduce)');
-const ridotto = () => S?.anim ? S.anim === 2 : sistemaCalmo.matches; // 0 segue il dispositivo, 1 sempre, 2 mai
+const ridotto = () => S?.anim ? S.anim === 2 : sistemaCalmo.matches && !window.MeridianaApp; // 0 segue il dispositivo, 1 sempre, 2 mai. Nell'app Android no: lì il risparmio energetico le spegnerebbe tutte
 const aggiornaMoto = () => document.body.classList.toggle('fermo', ridotto());
 sistemaCalmo.addEventListener('change', () => aggiornaMoto());
 const ritmo = ms => ms * (S?.rapido ? .55 : 1);

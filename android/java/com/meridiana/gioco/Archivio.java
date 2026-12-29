@@ -16,12 +16,19 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.json.JSONObject;
 
 /**
@@ -36,7 +43,10 @@ class Archivio {
   private volatile Map<String, String> file = Collections.emptyMap(); // nome -> impronta
   private volatile int n, nPronto, apk;
   private volatile boolean cercando;
-  private long ultima = -1;
+  private volatile String stato = "fermo";
+  private volatile long ultima = -1, totale;
+  private final AtomicLong fatti = new AtomicLong();
+  private final Object attesa = new Object();
 
   Archivio(Context c) {
     this.c = c;
@@ -82,37 +92,64 @@ class Archivio {
   boolean pronto() { return nPronto > n; }
   int apkNuova() { return apk; }
 
-  /** Cerca un aggiornamento e lo scarica in sottofondo, al massimo ogni dieci minuti. */
-  void cerca(Runnable fatto) { cerca(fatto, 0); }
-  private void cerca(Runnable fatto, int prova) {
+  int numero() { return n; }
+
+  /** A che punto è l'aggiornamento: fermo, cerca, scarica, riprova, pronta, errore; con i byte scaricati e quelli da scaricare. */
+  String stato() {
+    return "{\"s\":\"" + (pronto() ? "pronta" : stato) + "\",\"fatti\":" + fatti.get() + ",\"totale\":" + totale + "}";
+  }
+
+  /** Cerca un aggiornamento e lo scarica in sottofondo, al massimo ogni dieci minuti se non è chiesto a mano. */
+  void cerca(boolean subito, Runnable cambiato, Runnable fatto) {
     long ora = SystemClock.elapsedRealtime();
-    if (cercando || ultima >= 0 && ora - ultima < 600000) return;
-    cercando = true; ultima = ora;
+    synchronized (attesa) {
+      if (cercando) { if (subito) attesa.notifyAll(); return; }
+      if (pronto() || !subito && ultima >= 0 && ora - ultima < 600000) return;
+      cercando = true; ultima = ora; stato = "cerca";
+    }
     new Thread(() -> {
-      try {
-        byte[] b = rete(SITO + "elenco.json?t=" + System.currentTimeMillis());
-        JSONObject o = new JSONObject(new String(b, "UTF-8"));
-        apk = Math.max(apk, o.optInt("apk"));
-        if (o.getInt("n") > n) {
-          for (Map.Entry<String, String> e : mappa(o).entrySet()) if (!presente(e.getValue())) scarica(e.getKey(), e.getValue());
-          scrivi(b, "elenco.json");
-          nPronto = o.getInt("n");
-          Log.i("Meridiana", "Pronta la versione " + nPronto);
+      for (int prova = 0; ; prova++) {
+        try {
+          aggiorna(cambiato);
+          stato = "fermo"; cercando = false;
+          if (pronto() || apk > BuildVersione.NUMERO) fatto.run();
+          return;
+        } catch (Exception e) {
+          // Rete assente o instabile: altri tre tentativi, poi alla prossima apertura. Quello che è arrivato resta.
+          Log.w("Meridiana", "Aggiornamento rimandato: " + e);
+          boolean iniziato = !stato.equals("cerca") && !stato.equals("errore");
+          stato = iniziato && prova < 3 ? "riprova" : "errore";
+          if (prova == 3) { ultima = -1; cercando = false; return; }
+          synchronized (attesa) { try { attesa.wait(8000L << prova); } catch (InterruptedException ignora) { } }
         }
-        if (pronto() || apk > BuildVersione.NUMERO) fatto.run();
-      } catch (Exception e) {
-        // Rete assente o instabile: altri tre tentativi, poi alla prossima apertura
-        Log.w("Meridiana", "Aggiornamento rimandato: " + e);
-        ultima = -1; cercando = false;
-        if (prova < 3) { SystemClock.sleep(8000L << prova); cerca(fatto, prova + 1); }
-        return;
       }
-      cercando = false;
     }).start();
   }
 
+  private void aggiorna(Runnable cambiato) throws Exception {
+    byte[] b = rete(SITO + "elenco.json?t=" + System.currentTimeMillis(), null);
+    JSONObject o = new JSONObject(new String(b, "UTF-8")), peso = o.optJSONObject("peso");
+    apk = Math.max(apk, o.optInt("apk"));
+    if (o.getInt("n") <= n) return;
+    Map<String, String> mancano = new HashMap<>(); // impronta -> nome
+    long t = 0;
+    for (Map.Entry<String, String> e : mappa(o).entrySet())
+      if (!presente(e.getValue()) && mancano.put(e.getValue(), e.getKey()) == null) t += peso == null ? 0 : peso.optLong(e.getKey());
+    fatti.set(0); totale = t; stato = "scarica"; cambiato.run();
+    Log.i("Meridiana", "Da scaricare: " + mancano.size() + " file, " + t + " byte");
+    ExecutorService mani = Executors.newFixedThreadPool(4);
+    try {
+      List<Future<?>> l = new ArrayList<>();
+      for (Map.Entry<String, String> e : mancano.entrySet()) l.add(mani.submit(() -> { scarica(e.getValue(), e.getKey()); return null; }));
+      for (Future<?> f : l) f.get();
+    } finally { mani.shutdownNow(); mani.awaitTermination(40, TimeUnit.SECONDS); }
+    scrivi(b, "elenco.json");
+    nPronto = o.getInt("n");
+    Log.i("Meridiana", "Pronta la versione " + nPronto);
+  }
+
   private void scarica(String nome, String impronta) throws Exception {
-    byte[] b = rete(SITO + Uri.encode(nome, "/") + "?h=" + impronta);
+    byte[] b = rete(SITO + Uri.encode(nome, "/") + "?h=" + impronta, fatti);
     StringBuilder s = new StringBuilder();
     for (byte x : MessageDigest.getInstance("SHA-256").digest(b)) s.append(String.format("%02x", x));
     if (!s.toString().startsWith(impronta)) throw new IOException(nome);
@@ -125,16 +162,17 @@ class Archivio {
     if (!t.renameTo(new File(cartella, nome))) throw new IOException(nome);
   }
 
-  private static byte[] rete(String u) throws IOException {
+  private static byte[] rete(String u, AtomicLong conto) throws IOException {
     HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
     h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setUseCaches(false);
-    try { if (h.getResponseCode() != 200) throw new IOException(u); return tutto(h.getInputStream()); } finally { h.disconnect(); }
+    try { if (h.getResponseCode() != 200) throw new IOException(u); return tutto(h.getInputStream(), conto); } finally { h.disconnect(); }
   }
 
-  private static byte[] tutto(InputStream i) throws IOException {
+  private static byte[] tutto(InputStream i) throws IOException { return tutto(i, null); }
+  private static byte[] tutto(InputStream i, AtomicLong conto) throws IOException {
     try (InputStream a = i) {
       ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536];
-      for (int k; (k = a.read(b)) > 0; ) o.write(b, 0, k);
+      for (int k; (k = a.read(b)) > 0; ) { o.write(b, 0, k); if (conto != null) conto.addAndGet(k); }
       return o.toByteArray();
     }
   }

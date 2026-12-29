@@ -163,7 +163,7 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 .foglio.stretto{min-height:0}.foglio.stretto .mostra,.foglio.stretto .spiega>p{display:none}.foglio .spiega{min-height:44px}.arenaA>span:last-child{overflow:hidden}.arenaA b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog.solo{padding-bottom:6px}dialog.solo .chiudi{position:fixed;inset:6px 4px auto auto}
 body.fermo .olo i,body.fermo .fig,body.fermo .fascio,body.fermo .vivo i{animation:none!important}
-@media(prefers-reduced-motion:reduce){.olo i,.fig,.fascio,.vivo i{animation:none!important}}
+
 /* Nessuno scorrimento laterale, nemmeno quando il fuoco si sposta su un elemento vicino al bordo */
 html,#duello,.tavolo{overflow-x:clip}#duello,.tavolo{overflow:clip}
 /* Copie in eccesso, mazzi iniziali, meridiana */
@@ -259,7 +259,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .elenco .voce small{display:block;text-align:center;font-size:14px;font-weight:700;margin-top:5px}@media(max-width:560px){.premi ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
 .o6 i{inset:0 -160%;background:linear-gradient(112deg,#fff0 28%,#8ff5ff5c 34%,#fff6b066 40%,#ff9ae06b 46%,#fff9 50%,#8f7cff6b 54%,#8ff5ff66 60%,#fff0 70%);animation:lamina 4.4s ease-in-out infinite;animation-delay:var(--r,0s)}
 .o6 .due{inset:0;background:radial-gradient(circle at 18% 22%,#fff 0 1.4px,#8ff5ff66 3px,#fff0 7px),radial-gradient(circle at 78% 14%,#fff 0 1.4px,#ff9ae066 3px,#fff0 7px),radial-gradient(circle at 62% 47%,#fff 0 1px,#fff6b066 2px,#fff0 5px),radial-gradient(circle at 30% 58%,#fff 0 1.4px,#8ff5ff66 3px,#fff0 7px),radial-gradient(circle at 88% 66%,#fff 0 1.4px,#ff9ae066 3px,#fff0 7px),repeating-conic-gradient(from 20deg at 50% 38%,#8ff5ff1f 0 9deg,#ff9ae01f 9deg 18deg,#fff0 18deg 30deg);animation:brilla 3s ease-in-out infinite}
-.scena .unica img{animation:respira 14s ease-in-out infinite;transform-origin:50% 35%}@keyframes respira{50%{transform:scale(1.045)}}@media(prefers-reduced-motion:reduce){.scena .unica img{animation:none}}
+.scena .unica img{animation:respira 14s ease-in-out infinite;transform-origin:50% 35%}@keyframes respira{50%{transform:scale(1.045)}}body.fermo .scena .unica img{animation:none}
 .cartina .o6,.pedina .o6{opacity:.42}
 .targa .nome.n4{font-size:clamp(9.5px,8.3cqw,13.5px)}
 
@@ -476,7 +476,7 @@ nav a[aria-current],.linguette [aria-pressed=true],.scelteM [aria-pressed=true],
 @keyframes stagnola{0%,55%{background-position:130% 0}85%,100%{background-position:-40% 0}}
 .bustina:not(:disabled):is(:hover,:focus-visible){transform:translateY(-8px) rotate(-1.2deg);filter:drop-shadow(0 16px 18px #000c) drop-shadow(0 0 12px #ffd98a80)}
 .bustina:disabled{opacity:1;filter:saturate(.45) brightness(.7)}.bustina:disabled::after,body.fermo .bustina::after{display:none}
-@media(prefers-reduced-motion:reduce){.bustina::after{display:none}}
+
 @media(min-width:1100px){.bustina,.bustina:is(.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9){width:min(100%,220px)}}
 .bustina.inApertura:disabled{filter:drop-shadow(0 10px 14px #000a) drop-shadow(0 0 16px #ffd98a90)}
 
@@ -634,7 +634,7 @@ dialog.solo{transform:none!important}dialog::backdrop{opacity:0;transition:opaci
 .strada{list-style:none;display:flex;justify-content:center;gap:8px;padding:0;margin:14px 0 6px}.strada li{width:34px;height:34px;margin:0;border-radius:50%;display:grid;place-items:center;font:700 17px/1 var(--tit);background:#fff1;color:#ffe7b388}.strada .fatta{background:linear-gradient(#ffe7a0,#d9962e);color:#33101f}.strada .qui{animation:timbro .6s .25s cubic-bezier(.2,1.7,.4,1) backwards;box-shadow:0 0 0 3px #ffe7a066}@keyframes timbro{from{opacity:0;transform:scale(2.4) rotate(-20deg)}}
 .fineL .esito{position:relative;overflow:hidden}.fineL .ricorda li{animation:salita .4s backwards}.fineL .ricorda li:nth-child(1){animation-delay:.35s}.fineL .ricorda li:nth-child(2){animation-delay:.5s}.fineL .ricorda li:nth-child(3){animation-delay:.65s}
 .coriandoli{position:absolute;inset:0;pointer-events:none;z-index:1}.coriandoli i{position:absolute;left:var(--x);top:-14px;width:8px;height:13px;background:var(--c);opacity:0;animation:cade 2.6s var(--d) ease-in}@keyframes cade{0%{opacity:1;transform:rotate(var(--g))}85%{opacity:1}100%{opacity:0;transform:translateY(560px) rotate(calc(var(--g) + 520deg))}}
-body.fermo :is(dialog,.passo,.passo *,#faro,#faro::before,#faro::after,.coriandoli i,.lezioneI *,.fineL *){animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){dialog,.passo,.passo *,#faro,#faro::before,#faro::after,.coriandoli i,.lezioneI *,.fineL *{animation:none!important;transition:none!important}}
+body.fermo :is(dialog,.passo,.passo *,#faro,#faro::before,#faro::after,.coriandoli i,.lezioneI *,.fineL *){animation:none!important;transition:none!important}
 .passo header b{font-size:19px;flex:1}.passo header .guadagno{white-space:nowrap}
 .esito .parla .art.volto{margin:0;width:72px;height:72px}.esito.lezioneI>.art{height:170px}.esito.lezioneI>.art img{object-position:50% 22%}
 .esito .parla{padding:0 22px}

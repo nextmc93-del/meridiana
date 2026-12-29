@@ -107,7 +107,7 @@ public class Gioco extends Activity {
     final View c = copertina;
     if (c == null) return;
     copertina = null;
-    c.animate().alpha(0f).setDuration(450).setStartDelay(Math.max(0, 1500 - (System.currentTimeMillis() - inizio))).withEndAction(() -> base.removeView(c));
+    c.animate().alpha(0f).setDuration(450).setStartDelay(Math.max(0, 1500 - (System.currentTimeMillis() - inizio))).withStartAction(() -> dillo("meridianaScoperta")).withEndAction(() -> base.removeView(c));
   }
 
   /** Inviti e progressi arrivati dal sito: meridiana://sfida/CODICE, meridiana://progressi/TESTO */
@@ -117,6 +117,10 @@ public class Gioco extends Activity {
     if (u == null || !"meridiana".equals(u.getScheme()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
     arrivo = u.toString();
     dillo("meridianaArrivo");
+  }
+
+  private void cerca(boolean subito) {
+    archivio.cerca(subito, () -> runOnUiThread(() -> dillo("meridianaStato")), () -> runOnUiThread(() -> dillo("meridianaNuova")));
   }
 
   private void dillo(String f) { w.evaluateJavascript("window." + f + "&&" + f + "()", null); }
@@ -134,7 +138,7 @@ public class Gioco extends Activity {
   }
 
   @Override public void onWindowFocusChanged(boolean si) { super.onWindowFocusChanged(si); if (si) schermoIntero(); }
-  @Override protected void onResume() { super.onResume(); w.onResume(); archivio.cerca(() -> runOnUiThread(() -> dillo("meridianaNuova"))); }
+  @Override protected void onResume() { super.onResume(); w.onResume(); cerca(false); }
   @Override protected void onPause() { w.onPause(); super.onPause(); }
   @Override protected void onDestroy() { base.removeAllViews(); w.destroy(); super.onDestroy(); }
 
@@ -162,6 +166,9 @@ public class Gioco extends Activity {
     @JavascriptInterface public void pronta() { runOnUiThread(Gioco.this::scopri); }
     @JavascriptInterface public String arrivo() { String a = arrivo; arrivo = null; return a == null ? "" : a; }
     @JavascriptInterface public boolean nuova() { return archivio.pronto(); }
+    @JavascriptInterface public int numero() { return archivio.numero(); }
+    @JavascriptInterface public String stato() { return archivio.stato(); }
+    @JavascriptInterface public void cerca() { Gioco.this.cerca(true); }
     @JavascriptInterface public int apkNuova() { return archivio.apkNuova(); }
     @JavascriptInterface public void applica() { runOnUiThread(() -> { copri(); archivio.applica(); w.clearCache(true); w.reload(); }); }
     @JavascriptInterface public void apri(String u) { if (u.startsWith("https://")) fuori(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }

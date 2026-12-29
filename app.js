@@ -19,7 +19,7 @@
   function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
   // Dentro l'app Android: caricamento, tasto Indietro, aggiornamenti, inviti e progressi in arrivo, condivisione
   function nativa() {
-    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}'; document.head.append(pieno);
+    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}.coperto .entra,.coperto .entra *,.coperto .entra *::before,.coperto .entra *::after{animation-play-state:paused!important}#aggiorna{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff3dc;background:linear-gradient(#1b0a14a0,#1b0a14e8 60%),url(sfondo.webp) 50% 12%/cover #1b0a14}#aggiorna img{width:min(74vw,340px);height:auto}#aggiorna h2{margin:6px 0 0;font:700 min(23px,5.6vw)/1.2 var(--tit);color:#ffe7b3}#aggiorna .cento{font:700 52px/1 var(--tit);color:#ffd98a;font-variant-numeric:tabular-nums}#aggiorna p{margin:0;min-height:1.4em;font-variant-numeric:tabular-nums}.barraA{width:min(82vw,380px);height:16px;padding:3px;border-radius:12px;background:#0008;box-shadow:0 0 0 1.5px #d9a94f,0 4px 18px #0008;overflow:hidden}.barraA i{display:block;height:100%;width:0;min-width:10px;border-radius:9px;background:linear-gradient(#ffeaa8,#f0b94e 55%,#c98427);box-shadow:0 0 12px #ffc23d;transition:width .3s linear}#segnalino{position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:900;padding:9px 16px;border:1.5px solid #d9a94f;border-radius:20px;background:#2a1020f2;color:#ffe7b3;font:700 15px/1 inherit;font-family:inherit}#versione{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:26px 0 8px}#versione .tasto{white-space:nowrap;padding:9px 16px;min-height:44px;font-size:15px}'; document.head.append(pieno);
     navigator.share = async d => N.condividi([d.text, d.url].filter(Boolean).join(' '));
     try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => N.copia(t) } }) } catch { }
     const sveglio = () => N.sveglio(document.body.dataset.vista === 'duello'); new MutationObserver(sveglio).observe(document.body, { attributes: true, attributeFilter: ['data-vista'] }); sveglio();
@@ -30,10 +30,10 @@
       if (a) { a.querySelector('[data-chiudi-b]')?.click(); return true }
       if (v && v !== 'gioca') { vai('gioca'); return true } return false;
     };
-    let aspetta = 0;
+    let aspetta = 0, applico = false;
     window.meridianaNuova = () => {
       clearTimeout(aspetta); if (!N.nuova()) return nuovaApp();
-      if (impegnato()) aspetta = setTimeout(meridianaNuova, 2000); else N.applica();
+      if (impegnato()) aspetta = setTimeout(meridianaNuova, 2000); else if (N.stato) { inFondo = false; segui(); if (!applico) { applico = true; setTimeout(() => N.applica(), 1100) } } else N.applica();
     };
     let detto = false;
     const nuovaApp = () => { if (detto || N.apkNuova() <= N.versione()) return; if (impegnato()) return void (aspetta = setTimeout(nuovaApp, 2000)); detto = true; apriFinestra('<div class="guida"><h2>Nuova versione dell’app</h2><p>Scaricala e aprila: si installa sopra questa e i progressi restano.</p><div class="tasti"><button class="tasto" id="scaricaApk">Scarica</button><button class="tasto vuoto" data-chiudi>Più tardi</button></div></div>'); document.getElementById('scaricaApk').addEventListener('click', () => N.apri(APK)) };
@@ -43,7 +43,46 @@
       const t = decodeURIComponent(dati); if (!await leggiProgressi(t)) return avvisa('Il trasferimento non è riuscito: riprova dal sito.');
       apriFinestra(`<div class="guida modulo"><h2>Progressi in arrivo</h2><p>${S ? 'Sostituiscono quelli presenti nell’app.' : 'Collezione, mazzi e granelli passano nell’app.'}</p><textarea id="testo-p" hidden></textarea><div class="tasti"><button class="tasto" data-usa>${S ? 'Sostituisci' : 'Continua'}</button></div></div>`); document.getElementById('testo-p').value = t;
     };
-    addEventListener('load', () => { N.pronta(); setTimeout(() => { meridianaArrivo(); meridianaNuova() }, 600) });
+    // L'animazione iniziale aspetta che la schermata di caricamento se ne vada, altrimenti finisce lì sotto
+    const radice = document.documentElement, mostrato = () => { if (!document.getElementById('aggiorna')) radice.classList.remove('coperto') }; radice.classList.add('coperto'); let via = false;
+    window.meridianaScoperta = () => { via = true; mostrato() };
+    addEventListener('load', async () => {
+      // Se c'è un aggiornamento si vede subito, prima del gioco
+      if (N.stato) for (let i = 0; i < 12 && stato().s === 'cerca'; i++) await new Promise(r => setTimeout(r, 200));
+      if (N.stato) segui();
+      N.pronta(); setTimeout(meridianaScoperta, Math.max(0, 1500 - performance.now()) + (N.stato ? 1500 : 200)); setTimeout(() => { meridianaArrivo(); meridianaNuova(); versione() }, 600);
+    });
+    // Schermata di aggiornamento: barra, percentuale e megabyte; si può continuare a giocare e resta un segnalino
+    const stato = () => JSON.parse(N.stato()), mb = b => (b / 1048576).toLocaleString('it', { maximumFractionDigits: 1, minimumFractionDigits: 1 }); let orologio = 0, inFondo = false;
+    const schermata = () => document.getElementById('aggiorna') || (() => {
+      const d = document.createElement('div'); d.id = 'aggiorna'; d.innerHTML = '<img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><h2></h2><b class="cento"></b><div class="barraA" role="progressbar" aria-label="Aggiornamento" aria-valuemin="0" aria-valuemax="100"><i></i></div><p></p><button class="tasto vuoto">Gioca intanto</button>';
+      d.querySelector('button').addEventListener('click', () => { inFondo = true; d.remove(); if (via) mostrato(); segui() }); document.body.append(d); return d;
+    })();
+    const togli = () => { document.getElementById('aggiorna')?.remove(); document.getElementById('segnalino')?.remove(); if (via) mostrato() };
+    window.meridianaStato = () => segui();
+    function segui() {
+      clearTimeout(orologio); const s = stato(), attivo = s.s === 'scarica' || s.s === 'riprova', k = s.s === 'pronta' ? 100 : s.totale ? Math.min(99, Math.floor(s.fatti / s.totale * 100)) : 0;
+      if (!attivo && s.s !== 'pronta') { togli(); if (s.s === 'cerca') orologio = setTimeout(segui, 400); return versione() }
+      if (inFondo || impegnato()) {
+        document.getElementById('aggiorna')?.remove(); let g = document.getElementById('segnalino');
+        if (!g) { g = document.createElement('button'); g.id = 'segnalino'; g.addEventListener('click', () => { inFondo = false; segui() }); document.body.append(g) }
+        g.textContent = s.s === 'pronta' ? 'Aggiornamento pronto' : `Aggiornamento ${k}%`; g.hidden = document.body.dataset.vista === 'duello';
+      } else {
+        document.getElementById('segnalino')?.remove(); const d = schermata(); d.querySelector('h2').textContent = s.s === 'pronta' ? 'Aggiornamento completato' : s.s === 'riprova' ? 'Connessione instabile' : 'Aggiornamento in corso';
+        d.querySelector('.cento').textContent = k + '%'; d.querySelector('i').style.width = k + '%'; d.querySelector('.barraA').setAttribute('aria-valuenow', k);
+        d.querySelector('p').textContent = s.s === 'pronta' ? 'Il gioco si riapre da solo.' : s.s === 'riprova' ? 'Riprovo tra poco. Quello già scaricato resta.' : `${mb(s.fatti)} di ${mb(s.totale)} MB`; d.querySelector('button').hidden = s.s === 'pronta';
+      }
+      if (attivo) orologio = setTimeout(segui, 250);
+    }
+    // In fondo alla schermata principale: versione in uso e controllo a richiesta
+    let esito = '';
+    function versione() {
+      if (!N.numero) return; const n = N.numero(), prima = +localStorage.getItem('meridiana-versione'); if (prima !== n) { localStorage.setItem('meridiana-versione', n); if (prima) setTimeout(() => avvisa(`Gioco aggiornato alla versione ${n}.`), 1800) }
+      if (document.body.dataset.vista !== 'gioca') return; let p = document.getElementById('versione'); if (!p) { p = document.createElement('p'); p.id = 'versione'; document.getElementById('vista').append(p) }
+      const s = stato().s; p.innerHTML = `<span>Versione ${n}${esito ? `. ${esito}` : ''}</span><button class="tasto vuoto"${s === 'cerca' ? ' disabled' : ''}>${s === 'cerca' ? 'Controllo…' : 'Controlla aggiornamenti'}</button>`;
+      p.querySelector('button').addEventListener('click', async () => { inFondo = false; N.cerca(); do { versione(); await new Promise(r => setTimeout(r, 300)) } while (stato().s === 'cerca'); const s = stato().s; esito = s === 'fermo' ? 'Tutto aggiornato' : s === 'errore' ? 'Rete assente, riprova più tardi' : ''; if (s === 'pronta') meridianaNuova(); else segui() });
+    }
+    if (N.numero) { const gioca = VISTE.gioca; VISTE.gioca = function () { gioca.call(this); setTimeout(versione) } }
   }
   let proposta = null; const b = document.getElementById('installa');
   // Fuori dall'app Android la schermata principale propone di installarla
