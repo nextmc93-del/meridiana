@@ -1,6 +1,6 @@
 // Solo nella versione fuori da Claude: app Android, uso senza rete, link d'invito.
 (() => {
-  const N = window.MeridianaApp, android = /Android/.test(navigator.userAgent), APK = 'https://github.com/nextmc93-del/meridiana/releases/latest/download/Meridiana.apk';
+  const N = window.MeridianaApp, android = /Android/.test(navigator.userAgent), APK = 'https://nextmc93-del.github.io/meridiana/Meridiana.apk';
   const app = !!N || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
   if (N) nativa(); else if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', async () => {
     try {
@@ -19,7 +19,7 @@
   function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
   // Dentro l'app Android: caricamento, tasto Indietro, aggiornamenti, inviti e progressi in arrivo, condivisione
   function nativa() {
-    document.body.classList.add('nativa');
+    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}'; document.head.append(pieno);
     navigator.share = async d => N.condividi([d.text, d.url].filter(Boolean).join(' '));
     try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => N.copia(t) } }) } catch { }
     const sveglio = () => N.sveglio(document.body.dataset.vista === 'duello'); new MutationObserver(sveglio).observe(document.body, { attributes: true, attributeFilter: ['data-vista'] }); sveglio();
@@ -48,7 +48,7 @@
   let proposta = null; const b = document.getElementById('installa');
   // Fuori dall'app Android la schermata principale propone di installarla
   if (!N && (android || !app)) {
-    const gioca = VISTE.gioca, striscia = () => { const p = document.querySelector('.poster'); if (!p || document.querySelector('.striscia')) return; p.insertAdjacentHTML('afterend', `<button class="striscia"><img src="icone/192.png" alt="" width="44" height="44"><span><b>${android ? 'Scarica l’app Android' : 'Installa l’app'}</b><small>Si apre a schermo intero, senza browser, e funziona anche senza rete</small></span></button>`); document.querySelector('.striscia').addEventListener('click', installa) };
+    const gioca = VISTE.gioca, striscia = () => { const p = document.querySelector('.poster') || document.querySelector('.inizio>p'); if (!p || document.querySelector('.striscia')) return; p.insertAdjacentHTML('afterend', `<button class="striscia"><img src="icone/192.png" alt="" width="44" height="44"><span><b>${android ? 'Scarica l’app Android' : 'Installa l’app'}</b><small>Si apre a schermo intero, senza browser, e funziona anche senza rete</small></span></button>`); document.querySelector('.striscia').addEventListener('click', installa) };
     VISTE.gioca = function () { gioca.call(this); striscia() }; if (document.body.dataset.vista === 'gioca') striscia();
   }
   async function installa() {

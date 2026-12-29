@@ -6,4 +6,4 @@ Il sito è fatto di soli file statici (GitHub Pages) e si installa come app dal 
 
 Testi, regole e illustrazioni: tutti i diritti riservati.
 
-L'app Android (`android/`) contiene tutto il gioco e scarica da sola gli aggiornamenti da questo sito. Si compila con `android/costruisci.sh`; l'APK firmata è nelle Release.
+L'app Android (`android/`) contiene tutto il gioco e scarica da sola gli aggiornamenti da questo sito. Si compila con `android/costruisci.sh`; l'APK firmata è `Meridiana.apk`.
