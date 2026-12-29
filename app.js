@@ -19,7 +19,7 @@
   function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
   // Dentro l'app Android: caricamento, tasto Indietro, aggiornamenti, inviti e progressi in arrivo, condivisione
   function nativa() {
-    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}'; document.head.append(pieno);
+    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}'; document.head.append(pieno);
     navigator.share = async d => N.condividi([d.text, d.url].filter(Boolean).join(' '));
     try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => N.copia(t) } }) } catch { }
     const sveglio = () => N.sveglio(document.body.dataset.vista === 'duello'); new MutationObserver(sveglio).observe(document.body, { attributes: true, attributeFilter: ['data-vista'] }); sveglio();

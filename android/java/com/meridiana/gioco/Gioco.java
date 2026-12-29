@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -32,6 +33,7 @@ public class Gioco extends Activity {
   private View copertina;
   private Archivio archivio;
   private long inizio;
+  private final FrameLayout.LayoutParams margini = new FrameLayout.LayoutParams(-1, -1);
 
   @Override protected void onCreate(Bundle stato) {
     super.onCreate(stato);
@@ -45,13 +47,15 @@ public class Gioco extends Activity {
     base = new FrameLayout(this);
     base.setBackgroundColor(0xff1b0a14);
     setContentView(base);
-    if (Build.VERSION.SDK_INT >= 30) {
-      getWindow().setDecorFitsSystemWindows(false);
-      base.setOnApplyWindowInsetsListener((v, i) -> {
-        v.setPadding(0, 0, 0, i.getInsets(WindowInsets.Type.ime()).bottom);
-        return i;
-      });
-    }
+    if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+    // Il gioco resta fuori dalla fotocamera e sopra la tastiera; la schermata di caricamento copre tutto
+    if (Build.VERSION.SDK_INT >= 28) base.setOnApplyWindowInsetsListener((v, i) -> {
+      DisplayCutout t = i.getDisplayCutout();
+      int tastiera = Build.VERSION.SDK_INT >= 30 ? i.getInsets(WindowInsets.Type.ime()).bottom : 0;
+      margini.setMargins(t == null ? 0 : t.getSafeInsetLeft(), t == null ? 0 : t.getSafeInsetTop(), t == null ? 0 : t.getSafeInsetRight(), Math.max(tastiera, t == null ? 0 : t.getSafeInsetBottom()));
+      if (w != null) w.setLayoutParams(margini);
+      return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : i.consumeDisplayCutout();
+    });
     creaVista(getIntent());
     schermoIntero();
   }
@@ -70,7 +74,7 @@ public class Gioco extends Activity {
     s.setTextZoom(100);
     w.setWebViewClient(new Cliente());
     w.addJavascriptInterface(new Ponte(), "MeridianaApp");
-    base.addView(w, 0, new FrameLayout.LayoutParams(-1, -1));
+    base.addView(w, 0, margini);
     copri();
     w.loadUrl(Archivio.SITO);
     ricevi(da);

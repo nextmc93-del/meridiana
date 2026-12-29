@@ -3,6 +3,7 @@ package com.meridiana.gioco;
 import android.content.Context;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.util.Log;
 import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -81,7 +82,8 @@ class Archivio {
   int apkNuova() { return apk; }
 
   /** Cerca un aggiornamento e lo scarica in sottofondo, al massimo ogni dieci minuti. */
-  void cerca(Runnable fatto) {
+  void cerca(Runnable fatto) { cerca(fatto, 0); }
+  private void cerca(Runnable fatto, int prova) {
     long ora = SystemClock.elapsedRealtime();
     if (cercando || ultima >= 0 && ora - ultima < 600000) return;
     cercando = true; ultima = ora;
@@ -94,9 +96,17 @@ class Archivio {
           for (Map.Entry<String, String> e : mappa(o).entrySet()) if (!presente(e.getValue())) scarica(e.getKey(), e.getValue());
           scrivi(b, "elenco.json");
           nPronto = o.getInt("n");
+          Log.i("Meridiana", "Pronta la versione " + nPronto);
         }
         if (pronto() || apk > BuildVersione.NUMERO) fatto.run();
-      } catch (Exception e) { ultima = -1; /* senza rete: si riprova alla prossima apertura */ } finally { cercando = false; }
+      } catch (Exception e) {
+        // Rete assente o instabile: altri tre tentativi, poi alla prossima apertura
+        Log.w("Meridiana", "Aggiornamento rimandato: " + e);
+        ultima = -1; cercando = false;
+        if (prova < 3) { SystemClock.sleep(8000L << prova); cerca(fatto, prova + 1); }
+        return;
+      }
+      cercando = false;
     }).start();
   }
 
