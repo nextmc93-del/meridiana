@@ -39,6 +39,13 @@ const FORMA = ['', '<circle cx="10" cy="10" r="5.5"/>', '<path d="M10 2L18 10L10
 const gemma = r => `<svg class="gemma g${r}" viewBox="-2 -2 24 24" role="img" aria-label="${RARITA[r]}">${FORMA[r]}</svg>`;
 const mecDi = c => Object.keys(MECCANICHE).filter(m => c.testo.includes(m + ':') || c.testo.includes(m + ' e '));
 const evidenzia = t => t.replace(/^(Risveglio e Marea|Risveglio|Richiamo|Marea|Carica|Dominio|Maschera|Congiunzione|Radici|Miraggio|Quando [^:]+):/, '<strong>$1:</strong>').replace(/(Scegli|Rinuncia):/g, '<strong>$1:</strong>').replace(' oppure ', ' <strong>oppure</strong> ');
+// I rintocchi di viaggio, sempre in alto a sinistra: un piccolo quadrante con uno spicchio per rintocco. In campo si spengono quelli già suonati
+const arco = (a, b, r) => { const p = g => { const t = (g - 90) * Math.PI / 180; return (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1) }; return `M${p(a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b)}` };
+function quadranteR(n, tot = n) {
+  tot = Math.max(n, tot); const passo = 360 / tot, vuoto = 10;
+  const spicchi = tot < 2 ? `<circle class="${tot ? 'on' : ''}" cx="50" cy="50" r="38"/>` : [...Array(tot)].map((_, i) => `<path class="${i >= tot - n ? 'on' : ''}" d="${arco(i * passo + vuoto, (i + 1) * passo - vuoto, 38)}"/>`).join('');
+  return `<svg class="quadranteR" viewBox="0 0 100 100" role="img" aria-label="Viaggio ${n}"><circle class="cassa" cx="50" cy="50" r="48"/><g class="spicchi">${spicchi}</g><text x="50" y="52">${n}</text></svg>`;
+}
 const STELLA = '<svg class="ic" viewBox="0 0 20 20" aria-label="Costellazione"><path d="M10 0L12.4 7.600L20 10L12.4 12.400L10 20L7.6 12.400L0 10L7.6 7.600Z"/></svg>';
 const testoCarta = c => (c.stella ? `<strong>Unione:</strong> ${c.materiali}.<br>` : '') + testoBase(c);
 const testoBase = c => c.tipo === 'arena' ? `<strong>Bonus arena:</strong> ${c.bonusArena}<br><strong>Bonus possessore:</strong> ${c.bonusPossessore}` : (c.kw ? `<strong>${PAROLE[c.kw][0]}.</strong> ` : '') + evidenzia(c.testo);
@@ -62,7 +69,7 @@ function cartaGrande(id) {
   const piede = { strategia: c.no ? 'Vantaggio e rinuncia' : 'Effetto immediato', arena: 'Resta in campo', insidia: QUANDO[c.when] }[c.tipo];
   return `<article class="grande t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar} ${piena ? 'piena' : ''}"><div class="interno">${piena ? `<div class="scena">${c.rar > 4 ? '<b class="fascio"></b>' : ''}${illustra(id)}${c.rar > 3 ? scintille(c, [9, 16, 26][c.rar - 4]) : ''}</div>` : ''}<div class="foglia">
   <div class="quadro">${piena ? '' : illustra(id)}</div>
-  <header class="testata">${c.tipo === 'creatura' ? `<span class="attesaN" ${c.stella ? '' : 'title="Viaggio: rintocchi prima del risveglio"'}>${c.stella ? STELLA : c.r}</span>` : segnoTipo(c.tipo)}<h3>${c.nome}</h3>${c.el ? elemento(c.el) : stemma(c.casa, 'segnoC')}</header>
+  <header class="testata">${c.tipo === 'creatura' ? `<span class="attesaN" ${c.stella ? '' : 'title="Viaggio: rintocchi prima del risveglio"'}>${c.stella ? STELLA : quadranteR(c.r)}</span>` : segnoTipo(c.tipo)}<h3>${c.nome}</h3>${c.el ? elemento(c.el) : stemma(c.casa, 'segnoC')}</header>
   <div class="genere"><span>${stemma(c.casa, 'simbolo')}${c.stella ? 'Costellazione' : `${TIPI[c.tipo]}, ${CASE[c.casa].nome}`}${c.arc ? `<b class="arc">${ARCHETIPI[c.arc].nome}</b>` : ''}</span><span>${RARITA[c.rar] + gemma(c.rar)}</span></div>
   <div class="regola">${c.stella ? figuraCielo(c.arc) : segno('casa-' + c.casa, 'filigrana')}${regola ? `<span>${regola}</span>` : ''}<em>${c.storia}</em></div>
   <footer class="base">${c.tipo === 'creatura' ? `<span class="nf" title="Forza">${ICONA.spada}<b>${c.f}</b></span>` : ''}<small>${c.tipo === 'creatura' ? '' : `<b>${piede}</b>`}<span>${espansione(c).nome}${c.tipo === 'creatura' ? '<br>' : ' '}${c.numero}/${c.stella ? COSTELLAZIONI.length : CARTE.filter(x => x.serie === c.serie).length}</span></small>${c.tipo === 'creatura' ? `<span class="nt" title="Vigore">${ICONA.scudo}<b>${c.t}</b></span>` : ''}</footer></div>${olografia(c.rar)}</div></article>`;
@@ -78,7 +85,7 @@ const glossario = id => { const c = DB[id], v = [c.el && [`Elemento ${ELEMENTI[c
 const statistiche = (f, t, cf = '', ct = '') => `<span class="ft"><b class="nf ${cf}">${ICONA.spada}${f}</b><b class="nt ${ct}">${ICONA.scudo}${t}</b></span>`;
 function cartina(id, pigra) {
   const c = DB[id];
-  return `<span class="cartina t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar}"><span class="interno">${illustra(id, pigra)}${olografia(c.rar)}<span class="targa"><span class="nome ${/\S{12}/.test(breve(c.nome)) ? 'n4' : breve(c.nome).length > 19 || /\S{10}/.test(breve(c.nome)) ? 'n3' : ''}">${breve(c.nome)}</span>${c.tipo === 'creatura' ? statistiche(c.f, c.t) : `<span class="ft tipo">${TIPI[c.tipo]}</span>`}</span>${c.tipo === 'creatura' ? `<span class="attesaN">${c.stella ? STELLA : c.r}</span>${elemento(c.el)}` : segnoTipo(c.tipo)}${c.stella ? '' : gemma(c.rar)}</span></span>`;
+  return `<span class="cartina t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar}"><span class="interno">${illustra(id, pigra)}${olografia(c.rar)}<span class="targa"><span class="nome ${/\S{12}/.test(breve(c.nome)) ? 'n4' : breve(c.nome).length > 19 || /\S{10}/.test(breve(c.nome)) ? 'n3' : ''}">${breve(c.nome)}</span>${c.tipo === 'creatura' ? statistiche(c.f, c.t) : `<span class="ft tipo">${TIPI[c.tipo]}</span>`}</span>${c.tipo === 'creatura' ? `<span class="attesaN">${c.stella ? STELLA : quadranteR(c.r)}</span>${elemento(c.el)}` : segnoTipo(c.tipo)}${c.stella ? '' : gemma(c.rar)}</span></span>`;
 }
 const dorso = `<span class="dorso">${segno('dorso', '')}</span>`;
 

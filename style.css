@@ -552,13 +552,14 @@ main>.portaStoria{margin-inline:auto;width:min(1168px,100% - 32px)}
 .bivio{margin:auto 0;padding:64px 0 0}.bivio h2{text-align:center;font-size:30px;margin-bottom:14px}.bivio>div{display:grid;gap:12px}.bivio button{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:10px 14px;text-align:left;background:#2a0d22e6;border-radius:12px;box-shadow:var(--filetto)}.bivio button:hover{box-shadow:var(--filetto),0 0 18px #ffd98a80}.bivio .volto{width:58px;height:58px;flex:none;border-radius:50%;overflow:hidden}.bivio b{display:block;font:700 22px/1.1 var(--tit)}.bivio small{font-size:15px;line-height:1.25;display:block;margin-top:3px}
 .donoCap{display:flex;align-items:center;gap:14px;text-align:left;margin:10px 24px 0}.donoCap button{width:84px;flex:none}.donoCap p{padding:0;margin:0}.scheda .ricorda{margin-top:6px}.scheda .ricorda li{padding-block:6px}.scheda .ricorda li::before{top:13px}
 .esito .volto[style] img{object-position:50% var(--volto)!important}
-/* Indicatore dei rintocchi */
-.sigillo{inset:0 0 14%;padding:0;filter:drop-shadow(0 2px 5px #000c)}.quadranteR{width:min(84cqw,62cqh,92px);height:auto;aspect-ratio:1;overflow:visible}.pedina .sigillo .quadranteR{width:86%;justify-self:center;max-width:96px}
-.sigillo{grid-template-columns:100%}.quadranteR .cassa{fill:#c9943c;stroke:#ffe7a8;stroke-width:1.5}.quadranteR .faccia{fill:#1b0a14}.quadranteR .tacche path{stroke:#3a1a08;stroke-width:2.4}
-.quadranteR .spicchi :is(path,circle){fill:none;stroke:#5a3a4c;stroke-width:9}.quadranteR .spicchi .on{stroke:#ffc95c;filter:drop-shadow(0 0 3px #ffb52e)}
-.quadranteR .cuore{fill:#33101f;stroke:#e3b55f;stroke-width:1.6}.quadranteR text{fill:#fff3d6;font:800 40px Alegreya,Georgia,serif;text-anchor:middle;dominant-baseline:central}
-.pedina.chiusa:not(.coperta)>.velo{bottom:4px}.chiusa>.art{filter:grayscale(.35) brightness(.62)}
-.attesaN{background:radial-gradient(#4a1c33,#1b0a14 78%);box-shadow:0 0 0 1px #1b0a14,0 0 0 3px #e3b55f,0 0 0 4px #1b0a14}
+/* Indicatore dei rintocchi: lo stesso, piccolo e in alto a sinistra, in campo, in mano e sulla carta grande */
+.attesaN:has(.quadranteR){background:none;box-shadow:none;filter:drop-shadow(0 1px 2px #000b)}
+.quadranteR{display:block;width:100%;height:100%;overflow:visible}.quadranteR .cassa{fill:#1b0a14;stroke:#e3b55f;stroke-width:4}
+.quadranteR .spicchi :is(path,circle){fill:none;stroke:#5d4152;stroke-width:7}.quadranteR .spicchi .on{stroke:#ffc95c}
+.quadranteR text{fill:#fff3d6;font:800 58px Alegreya,Georgia,serif;text-anchor:middle;dominant-baseline:central;text-shadow:none}
+.cartina .attesaN:has(.quadranteR){top:4px;left:4px;width:clamp(20px,25cqw,30px);height:auto;aspect-ratio:1}
+.pedina .sigillo{position:absolute;inset:4px auto auto 4px;display:block;width:clamp(20px,36%,30px);height:auto;aspect-ratio:1;z-index:2;font-size:0}.pedina.chiusa:not(.coperta)>.sigillo{inset:6px auto auto 6px}
+.pedina.chiusa:not(.coperta)>.velo{bottom:4px}.chiusa>.art{filter:grayscale(.3) brightness(.72)}
 /* Costellazioni: riquadri nelle stesse posizioni delle altre carte, ma sagoma a volta, cielo notturno al posto della pergamena e argento al posto dell’oro */
 .stella{--bordo:linear-gradient(135deg,#f4f8ff,#5b74c9 24%,#c9d8ff 44%,#26366f 66%,#dfe8ff 84%,#4a5fb0)!important;--gem:#cfe0ff!important}
 .grande.stella{box-shadow:0 12px 30px #0008,0 0 40px #7fa2ff80}.cartina.stella{box-shadow:0 4px 10px #0008,0 0 14px #7fa2ff8c}
