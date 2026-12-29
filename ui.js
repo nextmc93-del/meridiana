@@ -1,0 +1,439 @@
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const vista = $('#vista'), finestra = $('#finestra');
+const TIPI = { creatura: 'Creatura', strategia: 'Strategia', insidia: 'Insidia', arena: 'Arena' };
+const QUANDO = { attack: 'Si attiva quando subisci un attacco', direct: 'Si attiva su un attacco diretto', open: 'Si attiva su un Risveglio nemico', death: 'Si attiva quando perdi una creatura' };
+
+/* Musica, volumi e animazioni */
+const comandi = () => `<label class="volume">Musica <input type="range" id="v-musica" min="0" max="100" step="5" value="${S.musica}"></label><label class="volume">Effetti <input type="range" id="v-effetti" min="0" max="100" step="5" value="${S.effetti}"></label>
+  <button class="tasto vuoto" data-anim>Animazioni: ${ridotto() ? 'ridotte' : 'complete'}</button><button class="tasto vuoto" data-rapido>Velocità: ${S.rapido ? 'rapida' : 'normale'}</button>${puoPieno() && !pienoNegato ? `<button class="tasto vuoto" data-pieno>${ePieno() ? 'Esci dallo schermo intero' : 'Schermo intero'}</button>` : ''}`;
+// Schermo intero: parte al primo tocco e non ritorna da solo se il giocatore ne esce. Dove il browser non lo permette il pulsante non c'è
+const radice = document.documentElement, puoPieno = () => !!(radice.requestFullscreen && document.fullscreenEnabled !== false || radice.webkitRequestFullscreen), ePieno = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let pienoNegato = false;
+async function schermoIntero() { try { await (radice.requestFullscreen ? radice.requestFullscreen({ navigationUI: 'hide' }) : radice.webkitRequestFullscreen()) } catch { pienoNegato = true } disegnaPieno() }
+function disegnaPieno() { for (const b of $$('[data-pieno]')) { b.hidden = !puoPieno() || pienoNegato; b.setAttribute('aria-pressed', ePieno()); b.setAttribute('aria-label', ePieno() ? 'Esci dallo schermo intero' : 'Schermo intero'); if (b.classList.contains('tasto')) b.textContent = ePieno() ? 'Esci dallo schermo intero' : 'Schermo intero' } }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-pieno]')) { if (ePieno()) { S && (S.finestra = true, salva()); (document.exitFullscreen || document.webkitExitFullscreen).call(document) } else { S && (S.finestra = false, salva()); schermoIntero() } return }
+  if (!ePieno() && puoPieno() && !pienoNegato && S && !S.finestra && matchMedia('(pointer:coarse)').matches) schermoIntero();
+}, true);
+let eraPieno = false;
+for (const t of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(t, () => { if (eraPieno && !ePieno() && S) S.finestra = true; eraPieno = ePieno(); disegnaPieno() }); // uscito con il gesto Indietro
+let primaMusica = 60;
+function disegnaNota() { const b = $('#nota'); b.hidden = !S; if (S) { b.setAttribute('aria-pressed', S.musica > 0); b.title = S.musica ? 'Spegni la musica' : 'Accendi la musica' } }
+$('#nota').addEventListener('click', () => { if (S.musica) { primaMusica = S.musica; S.musica = 0 } else S.musica = primaMusica; salva(); regolaVolumi(); disegnaNota() });
+document.addEventListener('input', e => { const k = { 'v-musica': 'musica', 'v-effetti': 'effetti' }[e.target.id]; if (k) { S[k] = +e.target.value; regolaVolumi(); disegnaNota() } });
+document.addEventListener('change', e => { if (/^v-/.test(e.target.id)) { salva(); if (e.target.id === 'v-effetti') suona('bene') } });
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-anim]'), r = e.target.closest('[data-rapido]'); if (!a && !r) return;
+  if (a) { S.anim = ridotto() ? 1 : 2; aggiornaMoto(); impostaClima(document.body.dataset.vista === 'duello' ? V.ora : -1); a.textContent = `Animazioni: ${ridotto() ? 'ridotte' : 'complete'}` }
+  if (r) { S.rapido = !S.rapido; r.textContent = `Velocità: ${S.rapido ? 'rapida' : 'normale'}` }
+  salva();
+});
+
+/* Carte */
+const ICONA = {
+  spada: '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M18 1L16 7L8.5 14.5L5.5 11.5L13 4ZM3 11L9 17L7.5 18.500L5.6 16.600L3 19L1 17L3.4 14.400L1.5 12.500Z"/></svg>',
+  scudo: '<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1L18 4V10C18 15 14 18 10 19.500C6 18 2 15 2 10V4Z"/></svg>'
+};
+// La rarità si riconosce dalla forma, non solo dal colore
+const FORMA = ['', '<circle cx="10" cy="10" r="5.5"/>', '<path d="M10 2L18 10L10 18L2 10Z"/>', '<path d="M10 1L12.6 7.200L19 7.700L14 12L15.7 18.500L10 15L4.3 18.500L6 12L1 7.700L7.4 7.200Z"/>', '<path d="M10 0L12.5 7.500L20 10L12.5 12.500L10 20L7.5 12.500L0 10L7.5 7.500Z"/><path d="M4 4L8 6L6 8ZM16 4L14 8L12 6ZM4 16L6 12L8 14ZM16 16L12 14L14 12Z"/>', '<path d="M1 16L0 5L5.5 9L10 1L14.5 9L20 5L19 16ZM1 17.500H19V20H1Z"/>', '<path fill-rule="evenodd" d="M10-1L13 3L18 2L17 7L21 10L17 13L18 18L13 17L10 21L7 17L2 18L3 13L-1 10L3 7L2 2L7 3ZM10 5L15 10L10 15L5 10Z"/><circle cx="10" cy="10" r="2"/>'];
+const gemma = r => `<svg class="gemma g${r}" viewBox="-2 -2 24 24" role="img" aria-label="${RARITA[r]}">${FORMA[r]}</svg>`;
+const mecDi = c => Object.keys(MECCANICHE).filter(m => c.testo.includes(m + ':') || c.testo.includes(m + ' e '));
+const evidenzia = t => t.replace(/^(Risveglio e Marea|Risveglio|Richiamo|Marea|Carica|Dominio|Quando [^:]+):/, '<strong>$1:</strong>').replace(/(Scegli|Rinuncia):/g, '<strong>$1:</strong>').replace(' oppure ', ' <strong>oppure</strong> ');
+const STELLA = '<svg class="ic" viewBox="0 0 20 20" aria-label="Costellazione"><path d="M10 0L12.4 7.600L20 10L12.4 12.400L10 20L7.6 12.400L0 10L7.6 7.600Z"/></svg>';
+const testoCarta = c => (c.stella ? `<strong>Unione:</strong> ${c.materiali}.<br>` : '') + testoBase(c);
+const testoBase = c => c.tipo === 'arena' ? `<strong>Bonus arena:</strong> ${c.bonusArena}<br><strong>Bonus possessore:</strong> ${c.bonusPossessore}` : (c.kw ? `<strong>${PAROLE[c.kw][0]}.</strong> ` : '') + evidenzia(c.testo);
+const espansione = c => c.stella ? { nome: 'Firmamento' } : ESPANSIONI[(c.serie || 1) - 1];
+// Pellicola olografica: il disegno sta tutto nel CSS, qui solo i livelli. Rara: lamina. Epica: arcobaleno. Leggendaria: arcobaleno e stelle. Mitica: prisma
+const olografia = r => r > 2 ? `<span class="olo o${r}" aria-hidden="true"><i></i>${r > 3 ? '<i class="due"></i>' : ''}</span>` : '';
+const scintille = (c, n) => `<span class="vivo k${c.casa}" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="left:${(i * 37 + 9) % 94}%;--t:${3.4 + i % 4 * .8}s;--r:${-(i * 1.3).toFixed(1)}s;--g:${.6 + i % 3 * .35}"></i>`).join('')}</span>`;
+// Carta in formato standard, 63 × 88 mm. Tutte le misure interne seguono la larghezza, quindi la carta è identica a ogni dimensione
+const breve = n => n.split(',')[0]; // sulle carte piccole il titolo delle leggendarie si omette
+function cartaGrande(id) {
+  const c = DB[id], regola = testoCarta(c).trim(), piena = c.rar > 3 || c.tipo === 'arena';
+  const piede = { strategia: c.no ? 'Vantaggio e rinuncia' : 'Effetto immediato', arena: 'Resta in campo', insidia: QUANDO[c.when] }[c.tipo];
+  return `<article class="grande t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar} ${piena ? 'piena' : ''}"><div class="interno">${piena ? `<div class="scena">${c.rar > 4 ? '<b class="fascio"></b>' : ''}${illustra(id)}${c.rar > 3 ? scintille(c, [9, 16, 26][c.rar - 4]) : ''}</div>` : ''}<div class="foglia">
+  <div class="quadro">${piena ? '' : illustra(id)}</div>
+  <header class="testata">${c.tipo === 'creatura' ? `<span class="attesaN" ${c.stella ? '' : 'title="Viaggio: rintocchi prima del risveglio"'}>${c.stella ? STELLA : c.r}</span>` : segnoTipo(c.tipo)}<h3>${c.nome}</h3>${c.el ? elemento(c.el) : stemma(c.casa, 'segnoC')}</header>
+  <div class="genere"><span>${stemma(c.casa, 'simbolo')}${c.stella ? 'Costellazione' : `${TIPI[c.tipo]}, ${CASE[c.casa].nome}`}${c.arc ? `<b class="arc">${ARCHETIPI[c.arc].nome}</b>` : ''}</span><span>${c.stella ? CASE[c.casa].nome : RARITA[c.rar] + gemma(c.rar)}</span></div>
+  <div class="regola">${segno('casa-' + c.casa, 'filigrana')}${regola ? `<span>${regola}</span>` : ''}<em>${c.storia}</em></div>
+  <footer class="base">${c.tipo === 'creatura' ? `<span class="nf" title="Forza">${ICONA.spada}<b>${c.f}</b></span>` : ''}<small>${c.tipo === 'creatura' ? '' : `<b>${piede}</b>`}<span>${espansione(c).nome}${c.tipo === 'creatura' ? '<br>' : ' '}${c.numero}/${c.stella ? COSTELLAZIONI.length : CARTE.filter(x => x.serie === c.serie).length}</span></small>${c.tipo === 'creatura' ? `<span class="nt" title="Vigore">${ICONA.scudo}<b>${c.t}</b></span>` : ''}</footer></div>${olografia(c.rar)}</div></article>`;
+}
+// I riquadri hanno misure fisse su ogni carta: se un testo non entra, si riduce il testo. Le misure sono in cqw, quindi il risultato vale per ogni dimensione
+const MISURE = [['.genere', 4.5, 3.2], ['.testata h3', 6.6, 3.4], ['.regola', 5.1, 3.6], ['.base small', 3.9, 2.8]];
+const adatta = g => { for (const [q, max, min] of MISURE) { const e = g.querySelector(q); if (!e || !e.clientWidth) continue; let v = max; e.style.fontSize = v + 'cqw'; while (v > min && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) e.style.fontSize = (v = +(v - .1).toFixed(1)) + 'cqw' } };
+const adattaTutte = (r = document) => r.querySelectorAll?.('.grande').forEach(adatta);
+new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) n.matches('.grande') ? adatta(n) : adattaTutte(n) }).observe(document.body, { childList: true, subtree: true });
+document.fonts?.addEventListener('loadingdone', () => adattaTutte());
+// Significato delle parole chiave, fuori dalla cornice
+const glossario = id => { const c = DB[id], v = [c.el && [`Elemento ${ELEMENTI[c.el].nome}`, `Prevale su ${ELEMENTI[ELEMENTI[c.el].batte].nome}: quando lo attacca ottiene +${REGOLE.bonusElemento} Forza. Quando attacca ${Object.values(ELEMENTI).find(e => e.batte === c.el).nome} perde ${REGOLE.bonusElemento} Forza.`], c.arc && [`Legame ${DEGLI[c.arc]}`, `${ARCHETIPI[c.arc].legame} Si attiva con almeno due creature ${DEGLI[c.arc]} risvegliate sul tuo campo.`], c.stella && ['Costellazione', 'Non sta nel mazzo ma nel Firmamento. Entra in campo unendo le creature indicate, anche se sono in viaggio, e può attaccare subito.'], c.kw && PAROLE[c.kw], ...mecDi(c).map(m => [m, MECCANICHE[m]])].filter(Boolean); return v.length ? `<dl class="glossario">${v.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : '' };
+const statistiche = (f, t, cf = '', ct = '') => `<span class="ft"><b class="nf ${cf}">${ICONA.spada}${f}</b><b class="nt ${ct}">${ICONA.scudo}${t}</b></span>`;
+function cartina(id, pigra) {
+  const c = DB[id];
+  return `<span class="cartina t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar}"><span class="interno">${illustra(id, pigra)}${olografia(c.rar)}<span class="targa"><span class="nome ${/\S{12}/.test(breve(c.nome)) ? 'n4' : breve(c.nome).length > 19 || /\S{10}/.test(breve(c.nome)) ? 'n3' : ''}">${breve(c.nome)}</span>${c.tipo === 'creatura' ? statistiche(c.f, c.t) : `<span class="ft tipo">${TIPI[c.tipo]}</span>`}</span>${c.tipo === 'creatura' ? `<span class="attesaN">${c.stella ? STELLA : c.r}</span>${elemento(c.el)}` : segnoTipo(c.tipo)}${c.stella ? '' : gemma(c.rar)}</span></span>`;
+}
+const dorso = `<span class="dorso">${segno('dorso', '')}</span>`;
+
+function apriFinestra(html, classe = '') { finestra.className = classe; finestra.innerHTML = html + '<button class="chiudi" data-chiudi aria-label="Chiudi">×</button>'; if (!finestra.open) finestra.showModal() }
+finestra.addEventListener('click', e => { if (e.target === finestra || e.target.closest('[data-chiudi]')) finestra.close() });
+function mostraCarta(id) {
+  const raccolta = ['mazzo', 'elenco'].includes(document.body.dataset.vista) && !DB[id].stella, k6 = DB[id].rar === 6, crea = raccolta && !k6 && (S.coll[id] || 0) < maxCopie(id), k = COSTO_CREA[DB[id].rar];
+  const ecc = raccolta ? eccesso(id) : 0;
+  apriFinestra(cartaGrande(id) + glossario(id) + (ecc ? `<div class="converti" data-id="${id}" data-n="1"><p><b>${ecc}</b> ${ecc === 1 ? 'copia' : 'copie'} in eccesso. Puoi tenerle o convertirle in granelli.</p><div><button data-quante="-1" aria-label="Una in meno">−</button><output>1</output><button data-quante="1" aria-label="Una in più">+</button><button class="mini" data-quante="${ecc}">Tutte</button></div><button class="tasto" data-converti></button></div>` : '') + (crea ? `<button class="tasto crea" data-crea="${id}" ${S.soldi < k ? 'disabled' : ''}>Crea una copia: ${k} granelli</button>` : '') + (raccolta && S.coll[id] ? `<button class="tasto crea" data-guida="${id}">Crea un mazzo con questa carta</button>` : '') + (raccolta && k6 && !S.coll[id] ? '<p class="soloBustine">Si trova soltanto nelle bustine.</p>' : ''), 'solo');
+  aggiornaConverti();
+}
+function aggiornaConverti(d = 0) {
+  const x = $('.converti', finestra); if (!x) return; const max = eccesso(x.dataset.id), n = Math.max(1, Math.min(max, +x.dataset.n + d)); x.dataset.n = n;
+  $('output', x).textContent = n; $('[data-converti]', x).textContent = `Converti ${n}: +${n * RIMBORSO[DB[x.dataset.id].rar]} granelli`; $('[data-quante="-1"]', x).disabled = n <= 1; $('[data-quante="1"]', x).disabled = n >= max;
+}
+finestra.addEventListener('click', e => {
+  const q = e.target.closest('[data-quante]'); if (q) return aggiornaConverti(+q.dataset.quante);
+  const v = e.target.closest('[data-converti]'); if (v) { const x = v.closest('.converti'), g = converti(x.dataset.id, +x.dataset.n), y = scrollY; finestra.close(); suona('bene'); soldi(); VISTE[document.body.dataset.vista](); scrollTo(0, y); avvisa(`Hai ricevuto ${g} granelli.`); return }
+  const mz = e.target.closest('[data-prendi]'); if (mz) return prendiMazzo(+mz.dataset.prendi);
+  const pv = e.target.closest('[data-prova]'); if (pv) { finestra.close(); provaMazzo(+pv.dataset.prova, ricomincia); return iniziaLezione(0) }
+  if (e.target.closest('[data-ricomincia]')) { finestra.close(); ricomincia = true; return vai('gioca') }
+  const b = e.target.closest('[data-crea]'); if (!b || b.disabled) return; const id = b.dataset.crea, k = COSTO_CREA[DB[id].rar];
+  if (S.soldi < k || (S.coll[id] || 0) >= maxCopie(id)) return;
+  S.soldi -= k; S.coll[id] = (S.coll[id] || 0) + 1; suona('bene'); finestra.close(); premia(); salva(); soldi();
+  const y = scrollY; VISTE[document.body.dataset.vista](); scrollTo(0, y);
+});
+let timerAvviso;
+function avvisa(t) { const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
+function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('bene') } return n }
+
+function soldi() { $('#soldi').innerHTML = S ? `<b>${S.soldi}</b> granelli` : '' }
+
+let ricomincia = false;
+const sceltaProva = () => `<button class="tasto" data-prendi="${prova.h}">Ottieni</button><a class="tasto vuoto" href="#gioca">Cambia mazzo</a>`;
+function prendiMazzo(h) {
+  if (finestra.open) finestra.close(); esciProva();
+  // I progressi salvati su un altro dispositivo possono arrivare durante la scelta: non vanno mai sostituiti senza conferma
+  if (S && !ricomincia) { vai('gioca'); return avvisa('Abbiamo ritrovato la tua partita: il mazzo non è stato cambiato.') }
+  ricomincia = false; nuovaPartita(h); suona('ora'); vai(S.stat.tutorial ? 'gioca' : 'lezioni'); avvisa(`Hai ottenuto il mazzo ${INIZIALI[h].nome}.`);
+}
+function mostraMazzo(h) {
+  const I = INIZIALI[h], m = mazzoIniziale(h), unici = [...new Set(m)].sort((a, b) => DB[b].rar - DB[a].rar);
+  apriFinestra(`<div class="guida mazzoI"><h2>${I.nome}</h2><p>${I.come}</p><div class="tasti"><button class="tasto vuoto" data-prova="${h}">Prova mazzo</button><button class="tasto" data-prendi="${h}">Ottieni</button></div><p class="spiega"><b>Prova mazzo:</b> giochi il tutorial con queste carte e alla fine scegli se ottenerlo o cambiarlo. <b>Ottieni:</b> inizi subito con questo mazzo.</p><div class="griglia">${unici.map(id => `<div><button data-carta="${id}" disabled>${cartina(id, true)}</button><small>${m.filter(x => x === id).length} ${m.filter(x => x === id).length === 1 ? 'copia' : 'copie'}</small></div>`).join('')}</div></div>`);
+}
+// Mazzo automatico: si sceglie una carta, si vede la proposta e si decide dove salvarla
+let proposta = null;
+const senzaAccenti = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, "'").toLowerCase();
+function scegliGuida() {
+  const mie = CARTE.filter(c => S.coll[c.id]).sort((a, b) => b.rar - a.rar || a.casa - b.casa);
+  apriFinestra(`<div class="guida mazzoI sceltaGuida"><h2>Crea un mazzo da una carta</h2><p>Scegli una carta che possiedi. Il mazzo userà quelle della tua collezione che si combinano meglio con lei.</p><div class="cerca"><label>Nome <input type="search" id="g-nome" autocomplete="off"></label><label>Casa <select id="g-casa"><option value="-1">Tutte</option>${CASE.map((c, i) => `<option value="${i}">${c.nome}</option>`).join('')}</select></label></div><p class="nessuna" hidden>Nessuna carta trovata.</p><div class="griglia">${mie.map(c => `<button data-guida="${c.id}" data-casa="${c.casa}" data-n="${senzaAccenti(c.nome)}" aria-label="Crea un mazzo con ${c.nome}">${cartina(c.id, true)}</button>`).join('')}</div></div>`);
+}
+finestra.addEventListener('input', e => {
+  if (!['g-nome', 'g-casa'].includes(e.target.id)) return; const q = senzaAccenti($('#g-nome').value.trim()), h = $('#g-casa').value; let n = 0;
+  for (const b of $$('.sceltaGuida [data-guida]')) n += !(b.hidden = !(b.dataset.n.includes(q) && (h < 0 || b.dataset.casa === h)));
+  $('.sceltaGuida .nessuna').hidden = n > 0;
+});
+function proponiMazzo(id) {
+  const vuoto = S.mazzi.findIndex(m => !m.carte.length);
+  proposta = { id, n: CONSIGLIATE, posto: !S.mazzi[S.scelto].carte.length || vuoto < 0 ? S.scelto : vuoto }; mostraProposta();
+}
+function mostraProposta() {
+  const { id, n, posto } = proposta, m = proposta.carte = mazzoDa(id, S.coll, n), copie = {}; for (const x of m) copie[x] = (copie[x] || 0) + 1;
+  const temi = temiDi(m, id), tipi = Object.keys(TIPI).map(t => [t, m.filter(x => DB[x].tipo === t).length]).filter(t => t[1]), gia = S.mazzi[posto].carte.length;
+  const plurale = { creatura: 'creature', strategia: 'strategie', insidia: 'insidie', arena: 'arene' };
+  apriFinestra(`<div class="guida mazzoI proposta"><h2>Mazzo con ${breve(DB[id].nome)}</h2><p>${n1(m.length, 'carta', 'carte')}: ${tipi.map(([t, k]) => n1(k, t, plurale[t])).join(', ')}.${m.length < n ? ` Con la tua collezione non si arriva a ${n}.` : ''}</p>
+    ${temi.length ? `<ul class="temi">${temi.map(t => `<li><b>${t.nome}</b><span>${t.frase}</span></li>`).join('')}</ul>` : '<p>Con le carte che possiedi non ci sono combinazioni specifiche: il mazzo segue la Casa e l’equilibrio tra le carte.</p>'}
+    <div class="scelteM"><div role="group" aria-label="Numero di carte"><span>Carte</span>${[REGOLE.mazzoMin, CONSIGLIATE, REGOLE.mazzoMax].map(k => `<button data-misura="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div><div role="group" aria-label="Dove salvarlo"><span>Salva in</span>${S.mazzi.map((x, i) => `<button data-posto="${i}" aria-pressed="${i === posto}">${nomeMazzo(i)}<small>${x.carte.length ? n1(x.carte.length, 'carta', 'carte') : 'vuoto'}</small></button>`).join('')}</div></div>
+    <div class="tasti"><button class="tasto" data-salva-mazzo>${gia ? `Sostituisci “${nomeMazzo(posto)}”` : `Salva in “${nomeMazzo(posto)}”`}</button><button class="tasto vuoto" data-altra>Scegli un’altra carta</button></div>
+    <div class="griglia">${Object.keys(copie).sort((a, b) => (b === id) - (a === id) || Object.keys(TIPI).indexOf(DB[a].tipo) - Object.keys(TIPI).indexOf(DB[b].tipo) || DB[b].rar - DB[a].rar).map(x => `<div>${cartina(x, true)}<small>${n1(copie[x], 'copia', 'copie')}</small></div>`).join('')}</div></div>`);
+}
+// Un mazzo che contiene già carte si sostituisce solo dopo una seconda conferma
+function salvaProposta(b) {
+  const { posto, carte } = proposta, gia = S.mazzi[posto].carte.length;
+  if (gia && !b.dataset.sicuro) { b.dataset.sicuro = 1; b.textContent = `Confermi? Le ${gia} carte attuali verranno tolte da “${nomeMazzo(posto)}”`; return }
+  S.mazzi[posto].carte = [...carte]; S.mazzi[posto].cielo = null; S.scelto = posto; suona('bene'); salva(); finestra.close(); vai('mazzo'); if (document.body.dataset.vista === 'mazzo') VISTE.mazzo(); avvisa(`“${nomeMazzo(posto)}” è pronto: puoi modificarlo come vuoi.`);
+}
+finestra.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.guida) proponiMazzo(d.guida);
+  else if ('altra' in d) scegliGuida();
+  else if (d.misura) { proposta.n = +d.misura; mostraProposta() }
+  else if (d.posto) { proposta.posto = +d.posto; mostraProposta() }
+  else if ('salvaMazzo' in d) salvaProposta(b);
+});
+const elencoFasi = () => `<ol>${FASI.map(f => `<li><b>${f.nome}.</b> ${f.cosa}</li>`).join('')}</ol>`;
+const spiegaFasi = () => apriFinestra(`<div class="guida"><h2>Le fasi del turno</h2>${elencoFasi()}<p>Il pulsante al centro porta alla fase successiva e salta quelle in cui non puoi fare nulla. Non si torna mai a una fase precedente.</p></div>`);
+function spiegaOra() {
+  const o = V.ora, subito = V.attivo === V.primo, ferma = V.fissa !== undefined;
+  apriFinestra(`<div class="guida"><h2>La meridiana</h2><ol class="giro">${CASE.map((c, h) => `<li class="k${h} ${h === o ? 'ora-ora' : ''}">${stemma(h)}${c.nome}${h === o ? '<small>adesso</small>' : h === (o + 1) % 4 && !ferma ? '<small>prossima</small>' : ''}</li>`).join('')}</ol><p>Durante l’ora <b>${CASE[o].nome}</b>, le creature di quella Casa hanno +${REGOLE.bonusOra} Forza e +${REGOLE.bonusOra} Vigore. Se sono in viaggio, perdono 2 rintocchi per turno invece di 1. Vale per entrambi.</p><p>${ferma ? '<b>In questo duello l’ora resta ferma:</b> nemmeno le carte possono spostarla.' : `L’ora avanza ogni due turni: ${subito ? 'la prossima volta alla fine di questo turno' : 'la prossima volta tra due turni'}. Alcune carte possono spostarla prima.`}</p></div>`);
+}
+function rinominaMazzo() {
+  apriFinestra(`<form class="guida rinomina"><h2>Rinomina il mazzo</h2><label>Nome <input type="text" id="n-mazzo" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Mazzo ${S.scelto + 1}" value="${S.mazzi[S.scelto].nome}"></label><p>Al massimo 24 caratteri. Se lo lasci vuoto torna “Mazzo ${S.scelto + 1}”.</p><div class="tasti"><button class="tasto" type="submit">Salva</button></div></form>`);
+  const c = $('#n-mazzo'); c.focus(); c.select();
+}
+finestra.addEventListener('submit', e => {
+  if (!e.target.matches('.rinomina')) return; e.preventDefault(); S.mazzi[S.scelto].nome = pulisciNome($('#n-mazzo').value); suona('bene'); salva(); finestra.close();
+  const y = scrollY; VISTE.mazzo(); scrollTo(0, y);
+});
+/* Firmamento: le Costellazioni che accompagnano un mazzo. Se non si sceglie nulla, le propone il gioco */
+const cieloMazzo = (i = S.scelto) => S.mazzi[i].cielo || cieloDi(S.mazzi[i].carte);
+function firmamentoMazzo() {
+  const m = S.mazzi[S.scelto].carte, c = cieloMazzo(), n = {}; for (const id of m) if (DB[id].arc) n[DB[id].arc] = (n[DB[id].arc] || 0) + 1;
+  const arc = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]);
+  return `<div class="firmamento"><header><h2>Firmamento</h2><span>${c.length} di ${FIRMAMENTO}${S.mazzi[S.scelto].cielo ? '' : ', automatico'}</span><button class="tasto vuoto" data-cielo>Scegli le Costellazioni</button></header>
+    ${c.length ? `<div class="filaC">${c.map(id => `<button data-carta="${id}" aria-label="${DB[id].nome}" class="${mancanti(DB[id], m).length ? 'spenta' : ''}">${cartina(id, true)}</button>`).join('')}</div>` : `<p>${m.length ? 'Con queste carte non si può formare nessuna Costellazione.' : 'Aggiungi carte al mazzo per formare le Costellazioni.'}</p>`}
+    ${arc.length ? `<p class="arcM">Archetipi: ${arc.map(([a, k]) => `<b>${ARCHETIPI[a].nome} ${k}</b>`).join(' ')}</p>` : ''}</div>`;
+}
+const voceCielo = (c, m) => { const no = m ? mancanti(c, m) : []; return no.length ? `Nel mazzo manca ${no.map(nomeUnione).join(' e ')}.` : '' };
+function scegliCielo() {
+  const m = S.mazzi[S.scelto], c = cieloMazzo(), l = [...COSTELLAZIONI].sort((a, b) => mancanti(a, m.carte).length - mancanti(b, m.carte).length), y = finestra.open && $('.sceltaC') ? finestra.scrollTop : 0;
+  apriFinestra(`<div class="guida sceltaC"><h2>Firmamento</h2><p><b>${nomeMazzo()}.</b> Porta in duello fino a ${FIRMAMENTO} Costellazioni. Quando hai in campo le creature giuste puoi unirle. Sono tutte già tue: servono solo le carte per formarle. Non contano nei limiti di rarità del mazzo.</p><p class="tasti"><button class="tasto ${m.cielo ? 'vuoto' : ''}" data-cielo-auto aria-pressed="${!m.cielo}">Scelta automatica</button></p><ul class="listaC">${l.map(x => { const si = c.includes(x.id); return `<li class="${si ? 'si' : ''}"><button data-vedi="${x.id}" aria-label="Vedi ${x.nome}">${cartina(x.id, true)}</button><div><b>${x.nome}</b><span>${x.materiali}</span>${voceCielo(x, m.carte) ? `<small>${voceCielo(x, m.carte)}</small>` : ''}</div><button class="mini" data-cielo-id="${x.id}" ${!si && c.length >= FIRMAMENTO ? 'disabled' : ''}>${si ? 'Togli' : 'Aggiungi'}</button></li>` }).join('')}</ul></div>`);
+  finestra.scrollTop = y;
+}
+finestra.addEventListener('click', e => {
+  const b = e.target.closest('[data-cielo-id],[data-cielo-auto]'); if (!b || b.disabled) return; const m = S.mazzi[S.scelto], id = b.dataset.cieloId;
+  if (id) { const c = [...cieloMazzo()]; m.cielo = c.includes(id) ? c.filter(x => x !== id) : [...c, id] } else m.cielo = null;
+  suona('carta'); salva(); scegliCielo(); const y = scrollY; VISTE.mazzo(); scrollTo(0, y);
+});
+const elencoArchetipi = () => `<div class="archetipi">${Object.values(ARCHETIPI).map(a => `<article class="k${a.casa}"><h3>${a.nome}<small>${a.stile}, ${a.carte.length} carte</small></h3><p><b>Legame.</b> ${a.legame}</p><button class="mini" data-arcaico="${a.id}">Vedi le carte</button></article>`).join('')}</div>`;
+/* Viste */
+const VISTE = {
+  gioca() {
+    if (!S || ricomincia) {
+      vista.innerHTML = `<section class="inizio"><img class="logo" src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><h1>Scegli il tuo primo mazzo</h1><p>Quattro mazzi pronti da 30 carte, tutti con 5 carte non comuni e 2 rare. Toccane uno per vedere le carte, provarlo nel tutorial o ottenerlo subito.</p><div class="scelte">${INIZIALI.map((m, h) => `<button class="scelta k${h}" data-casa="${h}">${illustra(m.copertina)}<b>${m.nome}</b><i>${stemma(h)}Casa ${CASE[h].nome}</i><span>${m.stile}</span></button>`).join('')}</div>${S ? '<p class="tasti"><button class="tasto vuoto" data-torna>Annulla e torna alla partita attuale</button></p>' : '<p class="tasti"><button class="tasto vuoto" data-importa>Hai già una partita? Incolla i progressi</button></p>'}</section>`;
+      return;
+    }
+    const sospeso = leggiLocale('meridiana-duello'), m = S.mazzi[S.scelto].carte, ok = pronto(m), possedute = CARTE.filter(c => S.coll[c.id]).length, gratis = S.omaggi.reduce((a, b) => a + b, 0);
+    const L = LIVELLI[S.diff], prossimo = RIVALI.find(r => !S.gradi[r.id][S.diff]), sfida = prossimo || RIVALI[RIVALI.length - 1], guida = [...m].sort((a, b) => DB[b].rar - DB[a].rar)[0] || 'fante';
+    const via = sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ok ? `<button class="tasto grosso" data-rivale="${sfida.id}">${prossimo ? 'Sfida' : 'Rigioca contro'} ${sfida.nome}</button>` : '<a class="tasto grosso" href="#mazzo">Completa il mazzo</a>';
+    const nuovo = !sospeso && !S.stat.tutorial && prossimo === RIVALI[0]; // chi inizia trova prima il tutorial
+    vista.innerHTML = `<section class="poster"><div class="panorama" aria-hidden="true"></div>
+      <div class="insegna"><h1><img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"></h1><p>Quattro Case si contendono il corso del tempo.</p><div class="tasti">${nuovo ? `<a class="tasto grosso" href="#lezioni">${S.lezioni ? 'Continua il tutorial' : 'Inizia dal tutorial'}</a>${via.replace('tasto grosso', 'tasto vuoto')}` : `${via}<a class="tasto vuoto" href="#lezioni">Tutorial</a>`}</div></div>
+      <div class="ventaglio">${['serafina', 'helion', 'vesperia', 'noctis'].map((id, h) => `<button data-carta="${id}" style="--i:${h}" aria-label="${DB[id].nome}">${cartina(id)}</button>`).join('')}</div></section>
+      <section class="scorci" aria-label="Accesso rapido">
+        <a class="scorcio" href="#mazzo">${illustra(guida)}<span><b>${nomeMazzo()}</b><small>${ok ? n1(m.length, 'carta', 'carte') : `${m.length} carte: ne servono almeno ${REGOLE.mazzoMin}`}</small></span></a>
+        <a class="scorcio" href="#bustine">${illustra('ferragor')}<span><b>Bustine</b><small>${gratis ? `${n1(gratis, 'gratuita', 'gratuite')} da aprire` : S.soldi >= 100 ? `Puoi aprirne ${Math.floor(S.soldi / 100)}` : '100 granelli l’una'}</small></span></a>
+        <button class="scorcio" data-elenco="${elencoDi}">${illustra('nautheron')}<span><b>Collezione</b><small>${possedute} di ${CARTE.length} carte</small></span></button>
+      </section>
+      <a class="portaStoria" href="#storia">${illustra(STORIA[Math.min(STORIA.length - 1, TAPPE_STORIA[S.storia.passo]?.cap ?? 9)].sfondo)}<span><small>Modalità storia</small><b>${S.storia.passo >= TAPPE_STORIA.length ? 'Il tredicesimo rintocco' : STORIA[TAPPE_STORIA[S.storia.passo].cap].nome}</b><i>${S.storia.passo >= TAPPE_STORIA.length ? 'Completata: rivedi le scene' : S.storia.passo ? `Capitolo ${TAPPE_STORIA[S.storia.passo].cap + 1}, ${S.storia.passo} duelli vinti su ${TAPPE_STORIA.length}` : 'Cinque capitoli, 15 duelli speciali'}</i></span></a>
+      ${riquadroAmici()}
+      <section class="rivali"><h2>Scegli il tuo avversario</h2>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
+      <div class="livelli" role="group" aria-label="Difficoltà">${LIVELLI.map((x, l) => `<button data-livello="${l}" aria-pressed="${l === S.diff}">${x.nome}<small>${RIVALI.filter(r => S.gradi[r.id][l]).length} di ${RIVALI.length}</small></button>`).join('')}</div><p class="cosaLivello">${L.cosa}</p>
+      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${S.gradi[r.id][S.diff] ? `${n1(S.gradi[r.id][S.diff], 'vittoria', 'vittorie')}. Premio: ${premio(r)} granelli` : `Prima vittoria: ${premio(r) + L.prima} granelli`}. Vita: ${vitaRivale(r, S.diff)}</small></button>`).join('')}</div></section>
+      <section class="traguardi"><h2>Traguardi</h2><ul>${TRAGUARDI.map(([k, n, p, t], i) => { const v = Math.min(n, valoreStat(k)), ok = S.presi.includes(i); return `<li class="${ok ? 'fatto' : ''}"><span>${t}</span><b>${ok ? 'Ottenuto' : `+${p}`}</b><i><u style="width:${v / n * 100}%"></u></i><small>${ok ? n : v} di ${n}</small></li>` }).join('')}</ul></section>`;
+  },
+  mazzo() {
+    if (!S) return vai('gioca');
+    const m = S.mazzi[S.scelto].carte, conta = id => m.filter(x => x === id).length;
+    const lista = CARTE.filter(c => (filtro.casa < 0 || c.casa === filtro.casa) && (!filtro.tipo || c.tipo === filtro.tipo) && (!filtro.el || c.el === filtro.el) && (!filtro.mie || S.coll[c.id]) && (!filtro.ecc || eccesso(c.id)) && (!filtro.arc || c.arc === filtro.arc) && (!filtro.rar || c.rar === filtro.rar) && (!filtro.serie || (c.serie || 1) === filtro.serie)).sort((a, b) => !S.coll[a.id] - !S.coll[b.id]);
+    const tot = CARTE.filter(c => S.coll[c.id]).length, attese = [0, 1, 2, 3].map(r => m.filter(id => DB[id].tipo === 'creatura' && DB[id].r === r).length), mx = Math.max(1, ...attese);
+    vista.innerHTML = `<section class="officina"><div class="barraMazzo"><div class="linguette" role="group" aria-label="Mazzi">${S.mazzi.map((x, i) => `<button data-mazzo="${i}" aria-pressed="${i === S.scelto}"><span>${nomeMazzo(i)}</span><small>${x.carte.length ? n1(x.carte.length, 'carta', 'carte') : 'vuoto'}</small></button>`).join('')}</div><div class="titoloM"><h1>${nomeMazzo()}</h1><button class="mini" data-rinomina>Rinomina</button></div>
+      <p class="conto ${pronto(m) ? 'pieno' : ''}"><b>${m.length}</b> carte, da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax}<small>${gemma(4)} ${quante(m, 4)} di ${LIMITI[4]} epiche ${gemma(5)} ${quante(m, 5)} di ${LIMITI[5]} leggendarie ${gemma(6)} ${quante(m, 6)} di ${LIMITI[6]} mitica</small></p>
+      <ul class="tipiM" aria-label="Composizione del mazzo">${[['creatura', 'Creatura', 'Creature'], ['strategia', 'Strategia', 'Strategie'], ['insidia', 'Insidia', 'Insidie'], ['arena', 'Arena', 'Arene']].map(([t, u, p]) => { const k = m.filter(id => DB[id].tipo === t).length; return `<li><b>${k}</b>${k === 1 ? u : p}</li>` }).join('')}<li class="st"><b>${cieloMazzo().length}</b>${cieloMazzo().length === 1 ? 'Costellazione' : 'Costellazioni'}</li></ul>
+      <div class="curva" aria-label="Creature per rintocchi di viaggio">${attese.map((n, r) => `<span><i style="height:${n / mx * 34}px"></i>${n}<small>viaggio ${r}</small></span>`).join('')}</div>
+      <div class="azioni"><button class="tasto" data-completa ${m.length >= CONSIGLIATE ? 'disabled' : ''}>Completa automaticamente</button><button class="tasto vuoto" data-svuota ${m.length ? '' : 'disabled'}>Svuota</button><button class="tasto vuoto" data-automatico>Crea da una carta</button></div></div>
+      ${firmamentoMazzo()}
+      <div class="filtri"><label>Casa <select id="f-casa"><option value="-1">Tutte</option>${CASE.map((c, i) => `<option value="${i}" ${filtro.casa === i ? 'selected' : ''}>${c.nome}</option>`).join('')}</select></label><label>Tipo <select id="f-tipo"><option value="">Tutti</option>${Object.entries(TIPI).map(([k, v]) => `<option value="${k}" ${filtro.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Elemento <select id="f-el"><option value="">Tutti</option>${Object.entries(ELEMENTI).map(([k, v]) => `<option value="${k}" ${filtro.el === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></label><label>Archetipo <select id="f-arc"><option value="">Tutti</option>${Object.entries(ARCHETIPI).map(([k, v]) => `<option value="${k}" ${filtro.arc === k ? 'selected' : ''}>${v.nome}</option>`).join('')}</select></label><label>Rarità <select id="f-rar"><option value="0">Tutte</option>${RARITA.slice(1).map((v, i) => `<option value="${i + 1}" ${filtro.rar === i + 1 ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Espansione <select id="f-serie"><option value="0">Tutte</option>${ESPANSIONI.map(e => `<option value="${e.serie}" ${filtro.serie === e.serie ? 'selected' : ''}>${e.nome}</option>`).join('')}</select></label><label class="spunta"><input type="checkbox" id="f-mie" ${filtro.mie ? 'checked' : ''}> Solo carte possedute</label><label class="spunta"><input type="checkbox" id="f-ecc" ${filtro.ecc ? 'checked' : ''}> Solo copie in eccesso (${CARTE.reduce((n, c) => n + eccesso(c.id), 0)})</label><span>Collezione: ${tot} su ${CARTE.length}</span></div>
+      <div class="griglia">${lista.map(c => { const n = conta(c.id), h = S.coll[c.id] || 0; return `<div class="voce ${h ? '' : 'manca'} ${n ? 'dentro' : ''}"><button data-carta="${c.id}" aria-label="Vedi ${c.nome}">${cartina(c.id, true)}${eccesso(c.id) ? `<span class="extra">+${eccesso(c.id)}</span>` : ''}</button><div class="conta">${h ? `<button data-meno="${c.id}" ${n ? '' : 'disabled'} aria-label="Togli ${c.nome}">−</button><span>${n} di ${Math.min(h, maxCopie(c.id))}</span><button data-piu="${c.id}" ${entra(m, c.id) ? '' : 'disabled'} aria-label="Aggiungi ${c.nome}">+</button>` : `<button class="creaV" data-carta="${c.id}">${c.rar === 6 ? 'Solo bustine' : `Crea: ${COSTO_CREA[c.rar]}`}</button>`}</div></div>` }).join('')}</div></section>`;
+  },
+  bustine() {
+    if (!S) return vai('gioca');
+    vista.innerHTML = `<section class="bustine"><h1>Bustine</h1><p>Ogni bustina contiene 5 carte della stessa espansione. L’ultima è sempre di rarità Rara o superiore.</p>
+      <div class="banco" id="banco">${ESPANSIONI.map(e => { const s = e.serie, tot = CARTE.filter(c => c.serie === s).length, n = ottenute(s), premi = daRiscuotere(s), blocco = apribile(s) ? '' : 'disabled'; return `<div class="espansione"><button class="bustina s${s}" data-bustina="${s}" ${blocco} ${S.omaggi[s - 1] ? 'data-gratis' : ''} aria-label="Apri una bustina ${e.nome}">${segno('busta-' + s, 'busta')}</button><p>${e.motto}</p><p class="mec"><strong>${e.mec}.</strong> ${MECCANICHE[e.mec]}</p><i class="barretta"><u style="width:${n / tot * 100}%"></u></i><small>${n} di ${tot} carte ottenute</small><small class="garanzia">${gemma(6)} Mitica garantita entro ${n1(MITICA.garanzia - S.digiuno[s - 1], 'bustina', 'bustine')}</small>${acquisti(s)}<button class="tasto vuoto" data-elenco="${s}">${premi ? `Elenco: ${n1(premi, 'bustina premio', 'bustine premio')}` : 'Elenco e premi'}</button></div>` }).join('')}</div>
+      <p id="sottobanco">${ESPANSIONI.some(e => apribile(e.serie)) ? '' : 'Granelli insufficienti. Ogni duello ne assegna, anche in caso di sconfitta.'}</p>
+      <div class="odds"><h2>Rarità e probabilità</h2><p>Le carte più rare hanno valori di Forza e Vigore più alti ed effetti più potenti. Dalla rarità Rara in su la carta è olografica; epiche, leggendarie e mitiche sono anche animate.</p><ul>${[1, 2, 3, 4, 5].map(r => `<li>${gemma(r)}<b>${RARITA[r]}</b><span>Carte da 1 a 4: ${SORTE[0][r - 1]}%</span><span>Carta 5: ${SORTE[1][r - 1]}%</span></li>`).join('')}<li>${gemma(6)}<b>${RARITA[6]}</b><span>${percento(MITICA.sorte)} per bustina</span><span>Garantita alla bustina ${MITICA.garanzia}</span></li></ul><p>Le bustine aperte si contano separatamente per ogni espansione. Quando trovi una carta mitica, il conteggio di quell’espansione riparte da zero. Quella garantita è sempre una che ti manca, finché non le hai tutte.</p></div></section>`;
+  },
+  elenco() {
+    if (!S) return vai('gioca');
+    if (!elencoDi) {
+      vista.innerHTML = `<section class="elenco"><h1>Elenco delle carte</h1><div class="linguette" role="group" aria-label="Espansioni">${linguetteE(0)}</div><p>Le Costellazioni non si trovano nelle bustine: sono già tutte tue. Entrano in campo unendo due o tre creature precise, che vanno al cimitero.</p>
+      <div class="griglia">${COSTELLAZIONI.map(c => `<div class="voce"><button data-carta="${c.id}" aria-label="${c.nome}">${cartina(c.id, true)}</button><small>${c.materiali}</small></div>`).join('')}</div><h2>Archetipi</h2><p>Due creature risvegliate dello stesso archetipo attivano il suo Legame.</p>${elencoArchetipi()}</section>`; return;
+    }
+    const s = elencoDi, e = ESPANSIONI[s - 1], carte = CARTE.filter(c => c.serie === s).sort((a, b) => a.numero - b.numero), n = ottenute(s), presi = S.tappe[s - 1], premi = daRiscuotere(s), prossima = TAPPE.find(([k]) => k > n);
+    vista.innerHTML = `<section class="elenco"><h1>Elenco delle carte</h1><div class="linguette" role="group" aria-label="Espansioni">${linguetteE(s)}</div>
+      <div class="premi"><p class="quanto"><b>${n}</b> di ${carte.length} carte<small>${prossima ? `Con altre ${prossima[0] - n} ottieni ${n1(prossima[1], 'bustina gratuita', 'bustine gratuite')}` : 'Espansione completa'}</small></p>
+      <ol>${TAPPE.map(([k, b], i) => `<li class="${i < presi ? 'preso' : n >= k ? 'pronto' : ''}"><b>${k}</b><i><u style="width:${Math.max(0, Math.min(1, (n - (TAPPE[i - 1]?.[0] || 0)) / (k - (TAPPE[i - 1]?.[0] || 0)))) * 100}%"></u></i><span>${i < presi ? 'Riscosso' : n1(b, 'bustina', 'bustine')}</span></li>`).join('')}</ol>
+      <div class="tasti"><button class="tasto" data-riscuoti="${s}" ${premi ? '' : 'disabled'}>${premi ? `Riscuoti ${n1(premi, 'bustina', 'bustine')}` : 'Nessun premio da riscuotere'}</button><a class="tasto vuoto" href="#bustine">${S.omaggi[s - 1] ? `Apri le gratuite: ${S.omaggi[s - 1]}` : 'Vai alle bustine'}</a></div></div>
+      <div class="griglia">${carte.map(c => { const h = S.coll[c.id] || 0; return `<div class="voce ${h ? '' : 'manca'}"><button data-carta="${c.id}" aria-label="${c.numero}, ${c.nome}${h ? '' : ', non ottenuta'}">${cartina(c.id, true)}</button><small>${c.numero}/${carte.length}${h ? ` · ${n1(h, 'copia', 'copie')}` : ''}</small></div>` }).join('')}</div></section>`;
+  },
+  storia() { vistaStoria() },
+  lezioni() {
+    if (!S) return vai('gioca');
+    LEZIONI = lezioniPer(S.base); const prossima = LEZIONI.findIndex((_, i) => !(S.lezioni >> i & 1));
+    vista.innerHTML = `<section class="lezioni"><h1>Tutorial</h1><p>Sei lezioni guidate di circa un minuto. Ogni passo completato vale ${PREMIO_PASSO} granelli, ogni lezione altri ${PREMIO_LEZIONE}. Completando il tutorial ne ricevi ancora 200.</p>${prova ? `<div class="inProva"><p>Stai provando <b>${INIZIALI[prova.h].nome}</b>.</p><div class="tasti">${sceltaProva()}</div></div>` : ''}<div class="anatomia">${cartaGrande(RUOLI[S.base].lenta)}<ol><li><b>Viaggio</b> (numero nel cerchio): i turni necessari prima che la creatura si risvegli.</li><li><b>Elemento</b> (simbolo colorato): prevale su un altro elemento e dà un bonus nello scontro.</li><li><b>Forza</b> (spada): serve per attaccare.</li><li><b>Vigore</b> (scudo): serve per difendere.</li><li><b>Rarità</b> (simbolo accanto al suo nome): indica la potenza della carta.</li></ol></div>
+      <ol class="corsi">${LEZIONI.map((l, i) => { const ok = S.lezioni >> i & 1; return `<li class="${ok ? 'fatta' : ''}"><button data-lezione="${i}"><b>${i + 1}. ${l.nome}</b><span>${l.riassunto}</span><small>${(g => g ? `Fino a +${g} granelli` : 'Granelli riscossi')(Math.max(0, l.passi.length - S.passi[i]) * PREMIO_PASSO + (ok ? 0 : PREMIO_LEZIONE))}</small><i>${ok ? 'Completata' : i === prossima ? 'Inizia' : 'Apri'}</i></button></li>` }).join('')}</ol></section>`;
+  },
+  regole() {
+    vista.innerHTML = `<article class="regole"><h1>Regolamento</h1><p class="grosso">Vince chi riduce a zero i ${REGOLE.vita} punti Vita dell’avversario.</p>
+    <div class="ore">${CASE.map((c, h) => `<div class="k${h}">${illustra(dellaCasa(h, 5)[0])}${segno('casa-' + h, 'blasone')}<b>${c.nome}</b><span>${c.motto}</span></div>`).join('')}</div>
+    <h2>Il campo</h2><div class="pianta" aria-label="Schema del campo"><span>Insidia</span><span class="cap">Combattente</span><span>Insidia</span><span>Creatura</span><span>Creatura</span><span>Creatura</span></div>
+    <p><b>Prima linea.</b> Un solo posto per la combattente. Se è vuoto, una creatura evocata già risvegliata va subito lì, sempre visibile a entrambi.</p><p><b>Insidie.</b> Due posti ai lati della combattente.</p><p><b>Retrovia.</b> Tre posti. Qui entrano le creature in viaggio e quelle evocate quando la prima linea è occupata. Quelle risvegliate possono attaccare e, se la prima linea è vuota, difendono. I loro effetti sono comunque attivi.</p><p><b>Carte coperte.</b> Il rivale non vede le creature nella tua retrovia, e tu non vedi le sue. Una creatura si scopre quando viene attaccata, quando attacca o quando passa in prima linea, e poi resta scoperta. Sulle tue, un occhio indica quelle che il rivale già conosce.</p><p><b>Arena.</b> Un solo posto al centro, condiviso dai due giocatori.</p>
+    <h2>Le fasi del turno</h2><p>Ogni turno ha cinque fasi, sempre in quest’ordine. Non si può tornare a una fase precedente.</p><ol><li><b>Adunanza.</b> Ogni tua creatura in viaggio perde 1 rintocco: a zero si risveglia. Poi peschi 1 carta. La mano può contenere al massimo ${REGOLE.manoMassima} carte: quelle pescate in più vanno al cimitero.</li><li><b>Schieramento.</b> In qualsiasi ordine, una volta ciascuna: evocare una creatura, schierarne una in prima linea, giocare un’arena, usare il bonus dell’arena che possiedi e usare una strategia.</li><li><b>Confronto.</b> Puoi attaccare con la combattente e con le creature risvegliate della retrovia, una volta ciascuna salvo effetti diversi.</li><li><b>Consiglio.</b> Puoi preparare quante insidie vuoi, finché hai posti liberi.</li><li><b>Riposo.</b> Il turno passa all’altro giocatore.</li></ol>
+    <h2>Modalità storia</h2><p>Cinque capitoli con scene, scelte e duelli speciali: prima di ogni duello leggi le condizioni, per esempio un’ora che non cambia mai. Usi il tuo mazzo e ogni capitolo regala una carta rara e bustine. Dopo due sconfitte di fila puoi accettare un aiuto.</p>
+    <h2>Giocare le carte</h2><p>Tocca una carta per leggerla e usare i suoi pulsanti, oppure <b>trascinala</b>: dalla mano al campo per giocarla, dalla retrovia alla prima linea per schierarla, su un bersaglio per attaccare. Per un’offerta, lascia la nuova creatura sopra quella da offrire e conferma.</p>
+    <h2>Evocazione e viaggio</h2><p>Le carte non hanno un costo. Ogni creatura entra nella retrovia in viaggio, per il numero di rintocchi indicato sulla carta; con viaggio 0 entra già risvegliata. Puoi offrire una tua creatura risvegliata, che va al cimitero, per ridurre di ${REGOLE.offerta} il viaggio della nuova. Una creatura non può attaccare nel turno in cui viene evocata, salvo le Costellazioni.</p>
+    <h2>Archetipi</h2><p>Molte creature appartengono a un archetipo, scritto accanto al tipo di carta. Con almeno due creature risvegliate dello stesso archetipo sul tuo campo si attiva il suo <b>Legame</b>.</p><dl>${Object.values(ARCHETIPI).map(a => `<dt>${a.nome}</dt><dd>${a.legame}</dd>`).join('')}</dl>
+    <h2>Costellazioni</h2><p>Sono creature speciali che non stanno nel mazzo ma nel <b>Firmamento</b>: ogni mazzo ne porta fino a ${FIRMAMENTO}. Nello Schieramento, se sul tuo campo ci sono le creature indicate alla voce <b>Unione</b>, puoi unirle, anche se sono ancora in viaggio. Vanno al cimitero e la Costellazione entra già risvegliata, in prima linea se è libera. Può attaccare subito.</p><p>Si può unire una volta per turno, oltre alla normale evocazione. Una strategia che ti fa rinunciare a evocare blocca anche l’unione. Una Costellazione distrutta va al cimitero e non può essere richiamata; se dovrebbe tornare in mano, torna nel Firmamento.</p>
+    <h2>Combattimento</h2><p>La Forza della creatura che attacca si confronta con il Vigore di quella che difende. Se è pari o superiore, il difensore viene distrutto e la differenza diventa danno al rivale. Se è inferiore, il difensore resiste e <b>la differenza diventa danno a chi attacca</b>. La Forza del difensore non conta: la creatura che attacca non viene distrutta nello scontro, salvo effetti come Veleno.</p><p>Le creature nella retrovia attaccano quelle risvegliate nella retrovia avversaria. Se non ce ne sono, attaccano la prima linea; se è vuota anche quella, direttamente il rivale.</p><p><b>Guardia</b> va attaccata per prima. Una Guardia coperta si rivela da sola quando attacchi la retrovia o i punti Vita: riceve lei il colpo.</p><p>Se la prima linea nemica è vuota, dalla combattente difendono le creature risvegliate della retrovia: scegli quale attaccare. Se il rivale non ha creature risvegliate, perché sono tutte in viaggio o non ne ha, lo attacchi direttamente. Schierare una nuova combattente riporta la precedente nella retrovia. Una combattente che torna in viaggio rientra nella retrovia o, se non c’è posto, in mano.</p>
+    <h2>Arene</h2><p>Ogni arena ha due bonus. Il <b>bonus arena</b> vale per entrambi i giocatori. Il <b>bonus possessore</b> può essere usato una volta per turno, nello Schieramento, solo da chi la possiede. Giocare un’arena sostituisce quella attiva.</p>
+    <h2>Elementi</h2><p>L’elemento conta solo per la creatura che attacca e solo in quello scontro: ottiene +${REGOLE.bonusElemento} Forza se prevale su quello del difensore, perde ${REGOLE.bonusElemento} Forza se è in svantaggio. Chi difende non subisce variazioni.</p><ul class="ciclo">${Object.entries(ELEMENTI).map(([k, e]) => `<li>${elemento(k)}<b>${e.nome}</b> prevale su ${elemento(e.batte)}<b>${ELEMENTI[e.batte].nome}</b></li>`).join('')}</ul>
+    <h2>La meridiana</h2><p>Indica l’ora in corso, comune a entrambi: Alba, Zenit, Vespro, Notte. Avanza di un’ora ogni due turni e alcune carte possono spostarla. Le creature della Casa corrispondente ottengono +${REGOLE.bonusOra} Forza e +${REGOLE.bonusOra} Vigore, e all’inizio del turno perdono 2 rintocchi invece di 1.</p>
+    <h2>Strategie</h2><p>Si usano nello Schieramento, una sola per turno, e hanno effetto immediato. Alcune offrono una scelta tra due vantaggi o chiedono una <b>rinuncia</b>: per quel turno non puoi compiere l’azione indicata. Se l’hai già compiuta, la carta non si può usare.</p><h2>Insidie</h2><p>Si preparano coperte nel Consiglio, fino a un massimo di ${REGOLE.postiInsidie}. Dal turno successivo, in qualsiasi fase tua o del rivale, il gioco ti chiede se attivarle quando la situazione è adatta.</p>
+    <h2>Effetti</h2><p>Gli effetti agiscono sulle creature risvegliate, in prima linea e nella retrovia, salvo diversa indicazione. La creatura più forte è quella con la somma di Forza e Vigore più alta. Uno scudo annulla la prima distruzione subita.</p>
+    <h2>Parole chiave</h2><dl>${[...Object.values(PAROLE), ...Object.entries(MECCANICHE)].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+    <h2>Inizio della partita</h2><p>Chi inizia è deciso a caso: riceve ${REGOLE.manoIniziale + REGOLE.extraPrimo} carte e non può attaccare nel primo turno. Chi gioca per secondo riceve ${REGOLE.manoIniziale} carte e nel suo primo turno può evocare una creatura aggiuntiva con viaggio 0 o 1.</p>
+    <h2>Multigiocatore</h2><p>Ognuno gioca dal proprio dispositivo. Nella lobby puoi registrare la tua sfida oppure accettarne una aperta. Per una sfida privata, uno crea un codice e l’altro lo inserisce. Le carte in mano, nel mazzo e le insidie restano segrete. Se il collegamento cade, la sfida si riprende dalla schermata principale. Dal sesto turno in poi si ricevono 100 granelli per la vittoria e 50 per la sconfitta.</p>
+    <h2>Difficoltà</h2><p>Ogni rivale si può affrontare a quattro livelli. Cambiano le carte del suo mazzo, la sua Vita, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
+    <h2>Composizione del mazzo</h2><p>Un mazzo contiene da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} carte, con un massimo di ${REGOLE.copie} copie della stessa carta. Può includere fino a ${LIMITI[4]} epiche, al massimo 2 copie di ciascuna, e fino a ${LIMITI[5]} leggendarie, 1 sola copia di ciascuna. È ammessa <b>1 sola carta mitica</b> per mazzo. Le Costellazioni si contano a parte: fino a ${FIRMAMENTO}, di qualsiasi rarità, e non tolgono posto a epiche, leggendarie e mitica del mazzo. La Prima Ombra, l’avversaria finale, non rispetta questi limiti.</p><p>Quando il mazzo è esaurito, ogni pesca infligge danni crescenti: ${REGOLE.fatica}, poi ${REGOLE.fatica * 2} e così via.</p>
+    <p class="tasti"><a class="tasto" href="#lezioni">Vai al tutorial</a></p>${S ? `<h2>Suono e animazioni</h2><div class="tasti">${comandi()}</div><h2>Trasferisci i progressi</h2><p>Copia i progressi da qui e incollali nell’altra versione del gioco, per esempio nell’app.</p><p class="tasti"><button class="tasto vuoto" data-esporta>Copia i progressi</button><button class="tasto vuoto" data-importa>Incolla i progressi</button></p><h2>Nuova partita</h2><p>Ricomincia scegliendo uno dei quattro mazzi iniziali.</p><p class="tasti"><button class="tasto vuoto" data-nuova>Ricomincia da capo</button></p>` : ''}</article>`;
+  },
+  duello() { avviaVistaDuello() }
+};
+const premio = (r, l = S.diff) => Math.round((60 + 20 * r.liv) * LIVELLI[l].premio / 5) * 5;
+const CONSIGLIATE = 30, pronto = m => m.length >= REGOLE.mazzoMin && m.length <= REGOLE.mazzoMax;
+const filtro = { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: '' };
+const quante = (m, r) => m.filter(id => DB[id].rar === r).length;
+// Si può aggiungere? copie possedute, 40 carte, limiti di epiche, leggendarie e mitiche
+const entra = (m, id) => m.length < REGOLE.mazzoMax && m.filter(x => x === id).length < Math.min(maxCopie(id), S.coll[id] || 0) && (!LIMITI[DB[id].rar] || quante(m, DB[id].rar) < LIMITI[DB[id].rar]);
+const vai = n => { if (location.hash === '#' + n) mostra(); else location.hash = n };
+function mostra() {
+  let n = location.hash.slice(1); if (!VISTE[n]) n = 'gioca';
+  document.body.dataset.vista = n; if (n !== 'duello') document.body.dataset.ora = 2;
+  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : n === 'storia' ? 'gioca' : n)));
+  if (finestra.open) finestra.close(); sacco = null; scena = null; document.body.classList.remove('apre', 'inScena');
+  if (n !== 'duello') chiudiTutorial(); if (n !== 'duello' && n !== 'lezioni') esciProva(); if (n !== 'gioca') ricomincia = false;
+  if (S && n === 'gioca' && premia().length) salva(); disegnaPieno();
+  VISTE[n](); soldi(); disegnaNota(); aggiornaMoto();
+  if (n !== 'duello') { scegliTema('menu'); impostaClima(-1); strato.replaceChildren() } if (n !== 'duello') scrollTo(0, 0);
+}
+addEventListener('hashchange', mostra);
+
+function completa(m) {
+  const peso = c => c.rar * 2 + (c.tipo === 'creatura' ? 4 - c.r * .6 : 2) + (m.filter(id => DB[id].casa === c.casa).length / 4);
+  while (m.length < CONSIGLIATE) {
+    const creature = m.filter(id => DB[id].tipo === 'creatura').length;
+    const arene = m.filter(id => DB[id].tipo === 'arena').length;
+    const c = CARTE.filter(c => entra(m, c.id) && (c.tipo !== 'arena' || arene < 2) && m.filter(x => x === c.id).length < 2).sort((a, b) => peso(b) + (b.tipo === 'creatura' && creature < 20 ? 6 : 0) - peso(a) - (a.tipo === 'creatura' && creature < 20 ? 6 : 0))[0];
+    if (!c) break; m.push(c.id);
+  }
+}
+const SORTE = [[55, 28, 12, 4, 1], [0, 0, 74, 20, 6]];
+const linguetteE = s => `${ESPANSIONI.map(x => `<button data-elenco="${x.serie}" aria-pressed="${x.serie === s}">${x.nome}${daRiscuotere(x.serie) ? '<i aria-label="Premio da riscuotere"></i>' : ''}</button>`).join('')}<button data-elenco="0" aria-pressed="${s === 0}">Firmamento</button>`;
+let elencoDi = 1; // espansione aperta nell'elenco
+const percento = n => String(n).replace('.', ',') + '%';
+const apribile = serie => S.omaggi[serie - 1] > 0 || S.soldi >= 100;
+const PREZZO = 100, massimo = () => Math.min(10, Math.floor(S.soldi / PREZZO)); // quante se ne possono comprare insieme
+// Pulsanti di acquisto: una bustina, oppure dieci o quante ne permettono i granelli. Quelle gratuite hanno i propri
+function acquisti(serie, altre = '') {
+  const o = Math.min(10, S.omaggi[serie - 1]), m = massimo(), n = m > 1 ? m : 10, tasto = (k, gratis, testo, nota) => `<button class="tasto ${gratis ? 'dono' : ''}" data-bustina="${serie}" data-n="${k}" ${gratis ? 'data-gratis' : ''} ${!gratis && m < k ? 'disabled' : ''}>${testo}<small>${nota}</small></button>`;
+  return `<div class="acquisti">${o ? tasto(1, true, `Apri ${altre}1`, `gratis, ne hai ${S.omaggi[serie - 1]}`) + (o > 1 ? tasto(o, true, `Apri ${altre}${o}`, 'gratis') : '') : ''}${tasto(1, false, `Acquista ${altre}1`, `${PREZZO} granelli`)}${tasto(n, false, `Acquista ${altre}${n}`, `${n * PREZZO} granelli`)}</div>`;
+}
+function pescaBustina(serie) {
+  const una = p => { let x = Math.random() * 100, r = 1; while (r < 5 && (x -= p[r - 1]) >= 0) r++; const l = CARTE.filter(c => c.rar === r && (c.serie || 1) === serie); return l[Math.random() * l.length | 0].id };
+  const carte = [...Array(4)].map(() => una(SORTE[0])).concat(una(SORTE[1])), n = S.digiuno[serie - 1] + 1, mitica = n >= MITICA.garanzia || Math.random() * 100 < MITICA.sorte;
+  // La mitica prende il posto della quinta carta, scelta fra quelle che mancano. Trovarla azzera il conteggio
+  S.digiuno[serie - 1] = mitica ? 0 : n;
+  if (mitica) { const l = CARTE.filter(c => c.rar === 6 && c.serie === serie), m = l.filter(c => !S.coll[c.id]), da = m.length ? m : l; carte[4] = da[Math.random() * da.length | 0].id }
+  return carte;
+}
+let aprendo = false, sacco = null; // sacco: le bustine aperte insieme, da guardare una alla volta
+async function apriBustine(serie, n = 1, gratis = false) {
+  n = gratis ? Math.min(n, S.omaggi[serie - 1], 10) : Math.min(n, massimo()); if (n < 1 || aprendo) return;
+  if (gratis) S.omaggi[serie - 1] -= n; else S.soldi -= n * PREZZO;
+  sacco = { serie, k: -1, buste: [...Array(n)].map(() => pescaBustina(serie).map(id => {
+    const h = S.coll[id] || 0; S.coll[id] = h + 1;
+    return { id, nuova: !h, nota: !h ? '' : h < maxCopie(id) ? `Copia ${h + 1} di ${maxCopie(id)}` : `In eccesso: ${h + 1 - maxCopie(id)}` };
+  })) };
+  premia(); salva(); soldi(); document.body.classList.add('apre');
+  let a = $('#apertura'); if (!a) { a = document.createElement('div'); a.id = 'apertura'; a.setAttribute('role', 'region'); a.setAttribute('aria-label', 'Apertura delle bustine'); $('.bustine').append(a) }
+  a.className = `s${serie}`; await avantiBustina();
+}
+async function copiaProgressi() {
+  const t = await esportaProgressi(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true } catch { }
+  if (ok) return avvisa('Progressi copiati. Ora incollali nell’altra versione.');
+  apriFinestra(`<div class="guida modulo"><h2>Copia i progressi</h2><p>Seleziona tutto il testo e copialo.</p><textarea id="testo-p" rows="6" readonly>${t}</textarea></div>`); $('#testo-p').select();
+}
+finestra.addEventListener('click', async e => {
+  if (!e.target.closest('[data-usa]')) return; const n = await leggiProgressi($('#testo-p').value); if (!n) return avvisa('Il testo non è valido: copialo di nuovo per intero.');
+  n.rev = Math.max(n.rev, S?.rev || 0); if (prova) esciProva(); S = n; scriviLocale('meridiana-duello', null); D = null; giro++; ricomincia = false; salva(); finestra.close(); if (location.hash === '#gioca' || !location.hash) mostra(); else vai('gioca'); avvisa('Progressi trasferiti.');
+});
+function chiudiBustine() { sacco = null; document.body.classList.remove('apre'); VISTE.bustine() }
+const quinta = (c, i) => `<div class="pescata ${c.nuova ? 'inedita' : ''}"><button data-gira="${c.id}" aria-label="Scopri la carta ${i + 1}">${dorso}</button><small>${c.nota}</small></div>`;
+const NUOVA = '<span class="nastro">Nuova</span>';
+async function avantiBustina() {
+  const a = $('#apertura'), z = sacco; if (!a || !z || aprendo) return; const tot = z.buste.length, k = ++z.k; if (k >= tot) return riepilogo();
+  aprendo = true; const testa = `<p class="quale">${tot > 1 ? `Bustina ${k + 1} di ${tot}` : ESPANSIONI[z.serie - 1].nome}</p>`;
+  a.innerHTML = `${testa}<div class="carteB"><span class="bustina s${z.serie} inApertura">${segno('busta-' + z.serie, 'busta')}</span></div><div class="sotto"></div>`; suona('ora');
+  const busta = $('.bustina', a);
+  if (!ridotto()) {
+    const q = posto(busta), lenta = !k; await muta(busta, [0, -3, 4, -5, 6, -7, 0].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .025})`, filter: `brightness(${1 + i * .15})` })), lenta ? 620 : 260);
+    const pezzi = ['inset(0 0 88% 0)', 'inset(12% 0 0 0)'].map(taglio => { const x = $('img', busta).cloneNode(); x.style.clipPath = taglio; return x }); busta.replaceChildren(...pezzi); // la striscia in alto si strappa e vola via
+    muta(pezzi[0], [{ transform: 'none', opacity: 1 }, { transform: 'translate(46%, -34%) rotate(38deg)', opacity: 0 }], 520, { fill: 'forwards', easing: 'cubic-bezier(.2,.7,.4,1)' }); muta(pezzi[1], [{ transform: 'none', filter: 'none' }, { transform: 'translateY(4%)', filter: 'brightness(1.7)' }], 420, { fill: 'forwards' });
+    suona('frantuma'); lampo('#ffe9b0', .4); scoppio(q.x, q.y, ['#ffd98a', '#fff', ...TINTE.flat()], { n: 70, vel: 560, f: 't', s: 6 }); anello(q.x, q.y, '#ffd98a', 260, .7); await pausa(lenta ? 430 : 260);
+  }
+  aprendo = false; if (sacco !== z || !a.isConnected) return;
+  $('.carteB', a).innerHTML = z.buste[k].map(quinta).join('');
+  $$('.pescata', a).forEach((x, i) => muta(x, [{ transform: 'translateY(60px) scale(.4) rotate(12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: i * 70, fill: 'backwards' }));
+  comandiBustina();
+}
+// Finché restano carte coperte si rivelano; poi si passa alla bustina seguente, al riepilogo o a un nuovo acquisto
+function comandiBustina() {
+  const s = $('#apertura .sotto'), z = sacco; if (!s || !z) return; const coperte = $$('#apertura [data-gira]').length, tot = z.buste.length, ultima = z.k === tot - 1;
+  s.innerHTML = tot > 1 ? `${coperte ? '<button class="tasto" data-tutte>Rivela tutte</button>' : `<button class="tasto" data-avanti-b>${ultima ? 'Riepilogo' : 'Prossima bustina'}</button>`}${ultima ? '' : '<button class="tasto vuoto" data-riepilogo>Salta al riepilogo</button>'}`
+    : coperte ? '<button class="tasto" data-tutte>Rivela tutte</button>' : `${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}<button class="tasto vuoto" data-chiudi-b>Torna alle bustine</button>`;
+}
+function riepilogo() {
+  const a = $('#apertura'), z = sacco; if (!a || !z || aprendo) return; z.k = z.buste.length;
+  const tutte = z.buste.flat(), nuove = tutte.filter(c => c.nuova).length, viste = {}; for (const c of tutte) { const v = viste[c.id] ||= { id: c.id, n: 0 }; v.n++; v.nuova ||= c.nuova }
+  const l = Object.values(viste).sort((x, y) => DB[y.id].rar - DB[x.id].rar || !!y.nuova - !!x.nuova || DB[x.id].numero - DB[y.id].numero);
+  a.innerHTML = `<p class="quale">${n1(tutte.length, 'carta', 'carte')}, ${n1(nuove, 'nuova', 'nuove')}</p><div class="riepilogo">${l.map(c => `<div class="pescata scoperta r${DB[c.id].rar} ${c.nuova ? 'inedita' : ''}"><button data-carta="${c.id}" aria-label="${DB[c.id].nome}${c.nuova ? ', nuova' : ''}">${cartina(c.id)}${c.nuova ? NUOVA : ''}</button><small>${c.n > 1 ? `${c.n} copie` : ''}</small></div>`).join('')}</div><div class="sotto">${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}<button class="tasto vuoto" data-chiudi-b>Torna alle bustine</button></div>`;
+}
+function gira(b) {
+  if (!b.dataset.gira) return; const id = b.dataset.gira; delete b.dataset.gira;
+  const f = () => { const nuova = b.parentNode.classList.contains('inedita'); b.innerHTML = cartina(id) + (nuova ? NUOVA : ''); b.dataset.carta = id; b.setAttribute('aria-label', DB[id].nome + (nuova ? ', nuova' : '')); b.parentNode.classList.add('scoperta', 'r' + DB[id].rar); if (!$('#apertura [data-gira]')) comandiBustina() };
+  const q = posto(b), h = DB[id].casa; suona(DB[id].rar > 3 ? 'leggenda' : DB[id].rar > 1 ? 'bene' : 'carta');
+  if (ridotto()) return f();
+  b.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], 130).onfinish = () => {
+    f(); b.animate([{ transform: 'scaleX(0)', filter: 'brightness(2.5)' }, { transform: 'scale(1.1)', filter: 'brightness(1.3)', offset: .6 }, { transform: 'none', filter: 'none' }], 300);
+    const r = DB[id].rar; scoppio(q.x, q.y, TINTE[h], { n: [0, 6, 14, 30, 48, 70, 110][r], vel: [0, 140, 200, 300, 400, 520, 640][r], f: 't', s: 5 }); if (r > 2) anello(q.x, q.y, '#ffd98a', q.w * [1, 1.4, 1.9, 2.6][r - 3], .6);
+    if (r > 5) { anello(q.x, q.y, '#8ff5ff', q.w * 3.4, 1); scoppio(q.x, q.y, ['#8ff5ff', '#ff9ae0', '#fff6b0'], { n: 80, vel: 760, f: 's', g: 0, vita: 1.2 }) }
+    if (r > 3) { lampo('#ffe9b0', .5); scoppio(q.x, q.y, ['#ffd98a', '#fff'], { n: 40, vel: 620, f: 's', g: 0, vita: .7 }) }
+  };
+}
+vista.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || document.body.dataset.vista === 'duello') return; const d = b.dataset;
+  const m = S?.mazzi[S.scelto].carte;
+  if (d.casa) mostraMazzo(+d.casa);
+  else if (d.prendi) prendiMazzo(+d.prendi);
+  else if ('torna' in d) { ricomincia = false; VISTE.gioca() }
+  else if ('nuova' in d) apriFinestra('<div class="guida"><h2>Ricominciare da capo?</h2><p>Sceglierai un nuovo mazzo iniziale. Collezione, mazzi, granelli e vittorie attuali verranno cancellati nel momento in cui lo confermi.</p><div class="tasti"><button class="tasto" data-chiudi>Continua la partita</button><button class="tasto vuoto" data-ricomincia>Scegli un nuovo mazzo</button></div></div>');
+  else if ('esporta' in d) copiaProgressi();
+  else if ('importa' in d) apriFinestra(`<div class="guida modulo"><h2>Incolla i progressi</h2>${S ? '<p>I progressi incollati sostituiscono quelli attuali.</p>' : ''}<label for="testo-p">Testo copiato dall’altra versione</label><textarea id="testo-p" rows="5" spellcheck="false"></textarea><div class="tasti"><button class="tasto" data-usa>${S ? 'Sostituisci' : 'Continua'}</button></div></div>`);
+  else if (d.lezione) iniziaLezione(+d.lezione);
+  else if (d.carta) mostraCarta(d.carta);
+  else if (d.livello) { S.diff = +d.livello; const y = scrollY; suona('carta'); salva(); VISTE.gioca(); scrollTo(0, y); $(`[data-livello="${d.livello}"]`)?.focus({ preventScroll: true }) }
+  else if (d.rivale) iniziaDuello(d.rivale);
+  else if (d.bustina) apriBustine(+d.bustina, +d.n || 1, 'gratis' in d);
+  else if ('avantiB' in d) avantiBustina();
+  else if ('riepilogo' in d) riepilogo();
+  else if ('chiudiB' in d) chiudiBustine();
+  else if ('automatico' in d) scegliGuida();
+  else if ('rinomina' in d) rinominaMazzo();
+  else if ('cielo' in d) scegliCielo();
+  else if (d.arcaico) { Object.assign(filtro, { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: d.arcaico }); vai('mazzo') }
+  else if (d.elenco) { elencoDi = +d.elenco; vai('elenco') }
+  else if (d.riscuoti) { const n = riscuoti(+d.riscuoti), y = scrollY; if (n) { suona('leggenda'); VISTE.elenco(); scrollTo(0, y); avvisa(`Hai ricevuto ${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[d.riscuoti - 1].nome}.`) } }
+  else if (d.gira) gira(b);
+  else if ('tutte' in d) $$('[data-gira]').forEach((x, i) => setTimeout(gira, i * 130, x));
+  else if (d.mazzo || d.piu || d.meno || 'completa' in d || 'svuota' in d) {
+    const y = scrollY, chiave = Object.entries(d)[0];
+    if (d.mazzo) S.scelto = +d.mazzo;
+    if (d.piu && entra(m, d.piu)) m.push(d.piu);
+    if (d.meno) m.splice(m.indexOf(d.meno), 1);
+    if ('completa' in d) completa(m);
+    if ('svuota' in d) { m.length = 0; S.mazzi[S.scelto].cielo = null }
+    suona('carta'); salva(); VISTE.mazzo(); scrollTo(0, y);
+    $(`[data-${chiave[0]}="${chiave[1]}"]`)?.focus({ preventScroll: true });
+  }
+});
+vista.addEventListener('change', e => {
+  if (e.target.id === 'f-casa') filtro.casa = +e.target.value; else if (e.target.id === 'f-tipo') filtro.tipo = e.target.value; else if (e.target.id === 'f-el') filtro.el = e.target.value; else if (e.target.id === 'f-mie') filtro.mie = e.target.checked; else if (e.target.id === 'f-ecc') filtro.ecc = e.target.checked; else if (e.target.id === 'f-arc') filtro.arc = e.target.value; else if (e.target.id === 'f-rar') filtro.rar = +e.target.value; else if (e.target.id === 'f-serie') filtro.serie = +e.target.value; else return;
+  const id = e.target.id, y = scrollY; VISTE.mazzo(); scrollTo(0, y); $('#' + id).focus({ preventScroll: true });
+});
+
+// La carta grande si inclina seguendo il dito o il puntatore, e la pellicola cambia riflesso
+finestra.addEventListener('pointermove', e => { const g = e.target.closest('.grande'); if (!g || ridotto()) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; g.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 16).toFixed(1) + 'deg'); g.style.setProperty('--lx', (x * 60).toFixed(0) + '%') });
+finestra.addEventListener('pointerout', e => { const g = e.target.closest('.grande'); if (g && !g.contains(e.relatedTarget)) for (const k of ['--rx', '--ry', '--lx']) g.style.removeProperty(k) });
