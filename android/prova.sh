@@ -16,3 +16,4 @@ adb shell settings put system user_rotation 0; sleep 3; adb shell input keyevent
 adb shell pidof $A >> $F/avvio.txt
 adb shell dumpsys package $A | grep -E "versionCode|targetSdk" > $F/pacchetto.txt
 adb logcat -d | grep -E "chromium|AndroidRuntime|$A" | grep -v WindowManager | tail -200 > $F/registro.txt
+# prova 4

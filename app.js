@@ -43,7 +43,7 @@
       const t = decodeURIComponent(dati); if (!await leggiProgressi(t)) return avvisa('Il trasferimento non è riuscito: riprova dal sito.');
       apriFinestra(`<div class="guida modulo"><h2>Progressi in arrivo</h2><p>${S ? 'Sostituiscono quelli presenti nell’app.' : 'Collezione, mazzi e granelli passano nell’app.'}</p><textarea id="testo-p" hidden></textarea><div class="tasti"><button class="tasto" data-usa>${S ? 'Sostituisci' : 'Continua'}</button></div></div>`); document.getElementById('testo-p').value = t;
     };
-    addEventListener('load', () => { N.pronta(); setTimeout(meridianaArrivo, 600) });
+    addEventListener('load', () => { N.pronta(); setTimeout(() => { meridianaArrivo(); meridianaNuova() }, 600) });
   }
   let proposta = null; const b = document.getElementById('installa');
   // Fuori dall'app Android la schermata principale propone di installarla
