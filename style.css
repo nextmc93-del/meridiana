@@ -611,3 +611,5 @@ main>.portaStoria{margin-inline:auto;width:min(1168px,100% - 32px)}
 @media(max-width:420px){#installa{font-size:14px;padding:4px 8px}}
 @media(max-width:560px){.scelta b{font-size:19px;hyphens:none}.scorcio b{font-size:13.5px}}
 @media(max-width:350px){.scorcio b{font-size:12.5px}}
+/* Invito a installare l'app, solo nel browser */
+.striscia{display:flex;align-items:center;gap:12px;width:min(1168px,100% - 32px);margin:14px auto 0;padding:10px 14px;text-align:left;border-radius:12px;background:#2a0d22e6;box-shadow:var(--filetto)}.striscia img{border-radius:10px;flex:none}.striscia b{display:block;font:700 19px/1.15 var(--tit);color:#ffe7b3}.striscia small{font-size:15px;line-height:1.2;display:block}
