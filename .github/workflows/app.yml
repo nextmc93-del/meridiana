@@ -19,7 +19,7 @@ jobs:
           firma() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks prova.jks --ks-pass pass:provaprova --out "$1" "$2"; }
           firma prova.apk uscita/Meridiana-senza-firma.apk
           mkdir v && git archive HEAD | tar -x -C v && echo 'body{filter:invert(1)}' >> v/style.css
-          python3 -c "import json;p='v/elenco.json';d=json.load(open(p));d['n']=0;d['file']={f:('0'*12 if f=='style.css' or f.startswith('carte/') else h) for f,h in d['file'].items()};json.dump(d,open(p,'w'))"
+          python3 -c "import json;p='v/elenco.json';d=json.load(open(p));d['n']=0;d['file']={f:('%012d'%i if f=='style.css' or f.startswith('carte/') else h) for i,(f,h) in enumerate(d['file'].items())};json.dump(d,open(p,'w'))"
           bash android/costruisci.sh v v.apk && firma vecchia.apk v.apk
       - name: Emulatore
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
