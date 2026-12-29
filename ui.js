@@ -208,9 +208,10 @@ const VISTE = {
     const sospeso = leggiLocale('meridiana-duello'), m = S.mazzi[S.scelto].carte, ok = pronto(m), possedute = CARTE.filter(c => S.coll[c.id]).length, gratis = S.omaggi.reduce((a, b) => a + b, 0);
     const L = LIVELLI[S.diff], prossimo = RIVALI.find(r => !S.gradi[r.id][S.diff]), sfida = prossimo || RIVALI[RIVALI.length - 1], guida = [...m].sort((a, b) => DB[b].rar - DB[a].rar)[0] || 'fante';
     const via = sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ok ? `<button class="tasto grosso" data-rivale="${sfida.id}">${prossimo ? 'Sfida' : 'Rigioca contro'} ${sfida.nome}</button>` : '<a class="tasto grosso" href="#mazzo">Completa il mazzo</a>';
+    const entra = !entrata && !ridotto(); entrata = true; // l'apertura si vede una volta sola, all'avvio
     const nuovo = !sospeso && !S.stat.tutorial && prossimo === RIVALI[0]; // chi inizia trova prima il tutorial
-    vista.innerHTML = `<section class="poster"><div class="panorama" aria-hidden="true"></div>
-      <div class="insegna"><h1><img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"></h1><p>Quattro Case si contendono il corso del tempo.</p><div class="tasti">${nuovo ? `<a class="tasto grosso" href="#lezioni">${S.lezioni ? 'Continua il tutorial' : 'Inizia dal tutorial'}</a>${via.replace('tasto grosso', 'tasto vuoto')}` : `${via}<a class="tasto vuoto" href="#lezioni">Tutorial</a>`}</div></div>
+    vista.innerHTML = `<section class="poster ${entra ? 'entra' : ''}"><div class="panorama" aria-hidden="true">${PAESAGGIO}</div>
+      <div class="insegna"><h1><i class="raggiera" aria-hidden="true"></i><img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><i class="lustro" aria-hidden="true"></i><i class="bagliore" aria-hidden="true"></i></h1><p>Quattro Case si contendono il corso del tempo.</p><div class="tasti">${nuovo ? `<a class="tasto grosso" href="#lezioni">${S.lezioni ? 'Continua il tutorial' : 'Inizia dal tutorial'}</a>${via.replace('tasto grosso', 'tasto vuoto')}` : `${via}<a class="tasto vuoto" href="#lezioni">Tutorial</a>`}</div></div>
       <div class="ventaglio">${['serafina', 'helion', 'vesperia', 'noctis'].map((id, h) => `<button data-carta="${id}" style="--i:${h}" aria-label="${DB[id].nome}">${cartina(id)}</button>`).join('')}</div></section>
       <section class="scorci" aria-label="Accesso rapido">
         <a class="scorcio" href="#mazzo">${illustra(guida)}<span><b>${nomeMazzo()}</b><small>${ok ? n1(m.length, 'carta', 'carte') : `${m.length} carte: ne servono almeno ${REGOLE.mazzoMin}`}</small></span></a>
@@ -222,7 +223,7 @@ const VISTE = {
       <section class="rivali"><h2>Scegli il tuo avversario</h2>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
       <div class="livelli" role="group" aria-label="Difficoltà">${LIVELLI.map((x, l) => `<button data-livello="${l}" aria-pressed="${l === S.diff}">${x.nome}<small>${RIVALI.filter(r => S.gradi[r.id][l]).length} di ${RIVALI.length}</small></button>`).join('')}</div><p class="cosaLivello">${L.cosa}</p>
       <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${S.gradi[r.id][S.diff] ? `${n1(S.gradi[r.id][S.diff], 'vittoria', 'vittorie')}. Premio: ${premio(r)} granelli` : `Prima vittoria: ${premio(r) + L.prima} granelli`}. Vita: ${vitaRivale(r, S.diff)}</small></button>`).join('')}</div></section>
-      <section class="traguardi"><h2>Traguardi</h2><ul>${TRAGUARDI.map(([k, n, p, t], i) => { const v = Math.min(n, valoreStat(k)), ok = S.presi.includes(i); return `<li class="${ok ? 'fatto' : ''}"><span>${t}</span><b>${ok ? 'Ottenuto' : `+${p}`}</b><i><u style="width:${v / n * 100}%"></u></i><small>${ok ? n : v} di ${n}</small></li>` }).join('')}</ul></section>`;
+      <section class="traguardi"><h2>Traguardi</h2><ul>${TRAGUARDI.map(([k, n, p, t], i) => { const v = Math.min(n, valoreStat(k)), ok = S.presi.includes(i); return `<li class="${ok ? 'fatto' : ''}"><span>${t}</span><b>${ok ? 'Ottenuto' : `+${p}`}</b><i><u style="width:${v / n * 100}%"></u></i><small>${ok ? n : v} di ${n}</small></li>` }).join('')}</ul></section>`; lontano.disconnect(); lontano.observe($('.poster')); provaFluido();
   },
   mazzo() {
     if (!S) return vai('gioca');
@@ -293,6 +294,24 @@ const VISTE = {
 };
 const premio = (r, l = S.diff) => Math.round((60 + 20 * r.liv) * LIVELLI[l].premio / 5) * 5;
 const CONSIGLIATE = 30, pronto = m => m.length >= REGOLE.mazzoMin && m.length <= REGOLE.mazzoMax;
+// Il paesaggio della schermata principale. Le misure sono quelle di sfondo.webp ridotto a 683 x 1024
+let entrata = false;
+const SCIE = ['M0 612C70 604 130 622 200 660S330 742 400 738', 'M683 408C610 420 560 452 520 480S330 560 304 628S400 716 470 694S640 640 683 622', 'M683 560C660 610 610 600 560 612S420 690 360 672'];
+const PAESAGGIO = `<div class="cornice"><div class="paesaggio"><img src="sfondo.webp" alt=""><i class="ruotaP"></i><i class="lancia"></i>${[[52, 76, 1.9, 13], [65.5, 71.5, 10.5, 22], [85.4, 9.5, 2.2, 13], [74.5, 91, 11.5, 9]].map(([x, y, w, h], i) => `<i class="cascata" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;--d:${1.3 + i * .25}s"></i>`).join('')}<i class="clessidraP"></i><svg viewBox="0 0 683 1024">${SCIE.map((d, i) => `${['scia alone', 'scia'].map(k => `<path class="${k}" pathLength="100" d="${d}" style="--d:${5 + i * 1.7}s"/>`).join('')}`).join('')}</svg>${[[30, 14], [22, 33], [54, 38], [60, 22], [43, 11], [36, 45]].map(([x, y], i) => `<b style="left:${x}%;top:${y}%;--d:${2.2 + i * .6}s"></b>`).join('')}</div></div>${[0, 1, 2, 3].map(h => `<i class="cielo c${h}" style="--i:${h}"></i>`).join('')}<i class="nubi"></i><i class="nubi due"></i>${[...Array(16)].map((_, i) => `<u style="left:${(i * 61 + 7) % 97}%;--d:${7 + i * 5 % 8}s;--r:${-(i * 2.3 % 13).toFixed(1)}s;--s:${2 + i % 4}px;--x:${(i % 2 ? 1 : -1) * (12 + i * 7 % 34)}px"></u>`).join('')}`;
+// Profondità: lo sfondo, il logo e le carte seguono di poco l'inclinazione del telefono, il puntatore e lo scorrimento
+let inclina = [0, 0], basePosa = null, aggiornando = 0;
+const muoviPoster = () => { aggiornando = 0; const p = document.querySelector('.poster'); if (!p || ridotto()) return; p.style.setProperty('--px', inclina[0].toFixed(3)); p.style.setProperty('--py', inclina[1].toFixed(3)); p.style.setProperty('--sy', Math.min(700, scrollY) + 'px') };
+const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'gioca') aggiornando = requestAnimationFrame(muoviPoster) };
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { inclina = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; chiediPoster() } });
+addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster() });
+addEventListener('scroll', chiediPoster, { passive: true });
+// Sui telefoni lenti si tolgono gli effetti più pesanti: si misura una volta, a schermata aperta
+let fluido = null;
+function provaFluido() {
+  if (fluido !== null || ridotto()) return; fluido = true;
+  setTimeout(() => { if (document.body.dataset.vista !== 'gioca' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, 3500);
+}
+const lontano = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('lontano', !e.isIntersecting)));
 const filtro = { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: '' };
 const quante = (m, r) => m.filter(id => DB[id].rar === r).length;
 // Si può aggiungere? copie possedute, 40 carte, limiti di epiche, leggendarie e mitiche
