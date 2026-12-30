@@ -11,11 +11,11 @@ function iniziaDuello(id) {
   V = D.ev[0]?.s || clone(D.G); scelta = null; diario = [`Difficoltà: ${LIVELLI[livello].nome}.`, `${V.primo ? rivale.nome + ' gioca per primo' : 'Giochi per primo'}.`]; finito = false; occupato = false; conto = contoVuoto();
   salvaDuello(); vai('duello');
 }
-const salvaDuello = () => tut || rivale?.amico === 'lontano' || scriviLocale('meridiana-duello', D && !finito ? { G: D.attesa ? D.base : D.G, r: rivale.id, s: rivale.tappa, l: livello, c: conto } : null);
+const salvaDuello = () => tut || rivale?.modo?.t === 'enigma' || rivale?.amico === 'lontano' || scriviLocale('meridiana-duello', D && !finito ? { G: D.attesa ? D.base : D.G, r: rivale.id, s: rivale.tappa, l: livello, c: conto, m: rivale.modo } : null);
 function avviaVistaDuello() {
   if (!S) return vai('gioca');
   if (!D || finito) {
-    const s = leggiLocale('meridiana-duello'), r = s && (s.s >= 0 ? rivaleStoria(s.s) : RIVALI.find(r => r.id === s.r));
+    const s = leggiLocale('meridiana-duello'), r = s && (s.m ? rivaleModo(s.m) : s.s >= 0 ? rivaleStoria(s.s) : RIVALI.find(r => r.id === s.r));
     try { if (!r || s.G.vince !== null || !('arena' in s.G) || !s.G.p.every(p => p.campo.length === 1 + REGOLE.retrovia && [...p.mazzo, ...p.mano, ...p.cimitero, ...p.insidie, ...(p.cielo || []), ...p.campo.filter(Boolean)].every(c => DB[c.id]))) throw 0 } catch { return vai('gioca') }
     rivale = r; livello = LIVELLI[s.l] ? s.l : 1; conto = { ...contoVuoto(), ...s.c }; D = new Duello(s.G); D.umano = 0; V = clone(D.G); diario = ['Duello ripreso.']; finito = false; occupato = false; scelta = null;
   }
@@ -37,7 +37,7 @@ const mosseMie = () => !occupato && !D.attesa && V.attivo === 0 && V.vince === n
 // Un bersaglio è valido se la mossa preparata (attacco, strategia o bonus dell'arena) lo prevede
 // Sul telefono il tocco apre la carta in primo piano (scelta.g); da lì si gioca o si passa alla scelta del bersaglio. Su schermi larghi la carta grande è nella colonna a lato
 const primoPiano = () => innerWidth < 1000;
-const mira = (M, u) => !scelta || scelta.g ? null : M.find(m => m.tg === u && (scelta.k === 'unita' ? m.a === 'attacca' && m.u === scelta.u : scelta.k === 'mano' ? m.a === 'strategia' && m.h === scelta.u && m.s === scelta.s : scelta.k === 'arena' && m.a === 'bonus'));
+const mira = (M, u) => !scelta || scelta.g ? null : M.find(m => m.tg === u && (scelta.k === 'unita' ? m.a === 'attacca' && m.u === scelta.u : scelta.k === 'mano' ? m.a === 'strategia' && m.h === scelta.u && m.s === scelta.s : scelta.k === 'sabbia' ? m.a === 'sabbia' && m.s === scelta.s : scelta.k === 'arena' && m.a === 'bonus'));
 const OCCHIO = '<span class="occhio" title="Scoperta: il rivale la vede"><svg viewBox="0 0 24 24" aria-label="Scoperta"><path d="M1.500 12Q12 1 22.500 12Q12 23 1.500 12Z" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/></svg></span>';
 const fronteDesto = () => V.p[0].campo[0] && !V.p[0].campo[0].sig; // c'è una combattente che può difendere
 function casella(c, lato, k, M) {
@@ -69,8 +69,23 @@ function previsione(a, b) {
 }
 function fascia(i, M) {
   const p = V.p[i], n = i ? rivale.nome : 'Tu', dir = i && scelta?.k === 'unita' && !!mira(M, 'rivale');
-  return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / REGOLE.vita * 100)}%"></i></button>
-    ${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : ''}`;
+  return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / (p.vitaMax || REGOLE.vita) * 100)}%"></i>${tacche(p)}</button>
+    ${segnoPoteri(i)}${orologio(i)}${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : ''}`;
+}
+/* L'orologio di ogni giocatore: la sabbia al centro e, attorno, le quattro ore del quadrante, accese quando la loro prova è compiuta */
+const SPICCHI = ['M4.500 21.500A17.500 17.500 0 0 1 21.500 4.500', 'M26.500 4.500A17.500 17.500 0 0 1 43.500 21.500', 'M43.500 26.500A17.500 17.500 0 0 1 26.500 43.500', 'M21.500 43.500A17.500 17.500 0 0 1 4.500 26.500'];
+const quadranteSvg = q => `<svg viewBox="0 0 48 48" aria-hidden="true">${SPICCHI.map((p, h) => `<path class="o${h} ${q?.[h] ? 'acceso' : ''}" d="${p}"/>`).join('')}</svg>`;
+function orologio(i) {
+  if (V.semplice) return ''; const p = V.p[i], n = oreAccese(V, i), piena = n >= REGOLE.oreMeridiana;
+  return `<button class="orologio ${piena ? 'piena' : ''}" id="tempo${i}" data-tempo="${i}" aria-label="${i ? `Clessidra ${diNome(rivale.nome)}` : 'La tua clessidra'}: ${p.sabbia || 0} di sabbia, ${n1(n, 'ora accesa', 'ore accese')} su 4${piena && !i ? '. Puoi usare un potere della meridiana' : ''}">${quadranteSvg(p.quadrante)}<b>${p.sabbia || 0}</b></button>`;
+}
+function apriTempo(i) {
+  const p = V.p[i], M = i ? [] : mosseMie(), n = oreAccese(V, i), voce = (a, s, nome, testo, costo, k = '') => { const ok = M.some(m => m.a === a && m.s === s); return `<li><button class="potere ${k}" data-potere="${a}" data-s="${s}" ${ok ? '' : 'disabled'}>${costo ? `<i>${costo}</i>` : stemma(s)}<span><b>${nome}</b>${testo}</span></button></li>` };
+  const perche = i ? '' : V.attivo ? 'Potrai usarla nel tuo turno.' : V.fase !== 1 ? 'Si usa nello Schieramento.' : '';
+  const potenti = `<ul class="poteri">${MERIDIANA.map((x, s) => voce('meridiana', s, x.nome, x.testo, 0, 'k' + s)).join('')}</ul>`, piena = n >= REGOLE.oreMeridiana;
+  const quadro = `<h3>${i ? 'Il suo quadrante' : 'Il tuo quadrante'}</h3><p>${piena && !i ? '<b>La meridiana è pronta:</b> scegli un potere. Poi il quadrante si spegne.' : `Compi la prova di un’ora mentre è in corso per accenderla. Con ${REGOLE.oreMeridiana} ore accese su 4 si usa un potere della meridiana.`}</p>${piena && !i ? potenti : ''}<ul class="prove">${PROVE.map((t, h) => `<li class="k${h} ${p.quadrante?.[h] ? 'fatta' : ''} ${h === V.ora ? 'inCorso' : ''}">${stemma(h)}<span><b>${CASE[h].nome}${p.quadrante?.[h] ? ' · accesa' : h === V.ora ? ' · adesso' : ''}</b>${t}.</span></li>`).join('')}</ul>${i || piena ? '' : `<details><summary>I poteri della meridiana</summary>${potenti}</details>`}`;
+  const sabbia = `<h3>${i ? 'La sua sabbia' : 'La tua sabbia'}: ${p.sabbia || 0} di ${REGOLE.sabbiaMax}</h3>${i ? '' : `<p>Ne ricevi ${REGOLE.sabbiaTurno} a ogni tuo turno. ${perche || 'Ogni potere si usa una volta per turno.'}</p><ul class="poteri">${Object.entries(CLESSIDRA).map(([s, x]) => voce('sabbia', s, x.nome, x.testo, x.costo)).join('')}</ul><p class="nota">Una volta per turno puoi anche <b>versare</b> una carta della mano: va al cimitero e ricevi 1 sabbia. Aprila e premi Versa, oppure trascinala sulla clessidra.</p>`}`;
+  apriFinestra(`<div class="guida tempo"><h2>${i ? `Clessidra ${diNome(rivale.nome)}` : 'La tua clessidra'}</h2>${piena && !i ? quadro + sabbia : sabbia + quadro}</div>`);
 }
 // La Casa più presente nel mazzo dà il colore alla propria metà del tappeto
 function casaPrevalente() {
@@ -109,9 +124,11 @@ function consiglio(M) {
   if (!occupato && D.attesa) return `In attesa di ${rivale.nome}.`;
   if (occupato) return '';
   if (scelta?.k === 'unita' && !scelta.g) return 'Scegli il bersaglio dell’attacco.';
+  if (scelta?.k === 'sabbia') return 'Scegli la creatura in viaggio da affrettare.';
   if (scelta?.k === 'arena' && M.some(m => m.a === 'bonus' && m.tg)) return 'Scegli il bersaglio del bonus.';
   if (scelta?.k === 'mano' && M.some(m => m.a === 'strategia' && m.h === scelta.u && m.s === scelta.s && m.tg)) return 'Scegli il bersaglio della strategia.';
-  const v = [M.some(m => m.a === 'schiera') && !fronteDesto() && 'schierare una combattente', M.some(m => m.a === 'evoca') && 'evocare', M.some(m => m.a === 'strategia') && 'usare una strategia', M.some(m => m.a === 'prepara') && 'preparare un’insidia', M.some(m => m.a === 'arena') && 'giocare un’arena', M.some(m => m.a === 'bonus') && 'usare l’arena', M.some(m => m.a === 'attacca') && 'attaccare'].filter(Boolean);
+  const v = [M.some(m => m.a === 'schiera') && !fronteDesto() && 'schierare una combattente', M.some(m => m.a === 'evoca') && 'evocare', M.some(m => m.a === 'strategia') && 'usare una strategia', M.some(m => m.a === 'prepara') && 'preparare un’insidia', M.some(m => m.a === 'arena') && 'giocare un’arena', M.some(m => m.a === 'bonus') && 'usare l’arena', M.some(m => m.a === 'attacca') && 'attaccare', M.some(m => m.a === 'sabbia') && 'usare la clessidra'].filter(Boolean);
+  if (M.some(m => m.a === 'meridiana')) return 'La meridiana è pronta: tocca la clessidra e scegli un potere.';
   if (M.some(m => m.a === 'unisci')) return 'Puoi unire le tue creature: tocca le Costellazioni sopra il mazzo.';
   if (v.length > 3) v.length = 3;
   return v.length ? 'Puoi ' + (v.length > 1 ? v.slice(0, -1).join(', ') + ' o ' + v.at(-1) : v[0]) + '.' : 'Passa alla fase successiva.';
@@ -132,7 +149,8 @@ function perche(u) {
   if (c.nuova) return 'È tornata dal cimitero in questo turno: potrà attaccare dal prossimo.';
   if (V.p[0].usato.no?.includes('attacco')) return 'Hai rinunciato agli attacchi per questo turno.';
   if (c.stanca) return 'Ha già attaccato in questo turno.';
-  return V.fase === 1 ? 'Potrà attaccare nel Confronto.' : '';
+  if (V.fase === 1) return 'Potrà attaccare nel Confronto.';
+  return V.p[0].campo.indexOf(c) ? 'Dalla retrovia si attaccano solo creature: i punti Vita li colpisce chi è in prima linea.' : '';
 }
 function dettaglio(M) {
   if (!scelta) return '';
@@ -146,8 +164,9 @@ function dettaglio(M) {
   const id = idMano(scelta.u); if (!id) return '';
   const c = DB[id], m = M.filter(m => m.h === scelta.u), t = [];
   if (c.tipo === 'creatura') {
-    if (m.some(x => x.a === 'evoca' && !x.off)) t.push(`<button class="tasto" data-fai="evoca">Evoca${c.r || V.p[0].campo[0] ? '' : ' in prima linea'}${c.r ? `, viaggio ${c.r}` : ''}</button>`);
-    for (const x of m.filter(x => x.off)) { const o = V.p[0].campo.find(q => q?.u === x.off); t.push(`<button class="tasto vuoto" data-fai="evoca" data-off="${x.off}">Offri ${nm(o.id)}, viaggio ${Math.max(0, c.r - REGOLE.offerta)}</button>`) }
+    const v = viaggioDi(V, 0, id);
+    if (m.some(x => x.a === 'evoca' && !x.off)) t.push(`<button class="tasto" data-fai="evoca">Evoca${v || V.p[0].campo[0] ? '' : ' in prima linea'}${v ? `, viaggio ${v}` : ''}</button>`);
+    for (const x of m.filter(x => x.off)) { const o = V.p[0].campo.find(q => q?.u === x.off); t.push(`<button class="tasto vuoto" data-fai="evoca" data-off="${x.off}">Offri ${nm(o.id)}, viaggio ${viaggioDi(V, 0, id, true)}</button>`) }
   }
   if (c.tipo === 'arena' && m.some(x => x.a === 'arena')) t.push(`<button class="tasto" data-fai="arena">${V.arena ? 'Sostituisci l’arena attiva' : 'Gioca l’arena'}</button>`);
   if (c.tipo === 'insidia' && m.some(x => x.a === 'prepara')) t.push('<button class="tasto" data-fai="prepara">Prepara coperta</button>');
@@ -156,6 +175,7 @@ function dettaglio(M) {
   else if (usa.length) t.push(usa.some(q => q.s === scelta.s && q.tg) ? invito('Usa la strategia') : '<button class="tasto" data-fai="strategia">Usa la strategia</button>');
   const fuori = c.tipo === 'insidia' ? V.fase !== 3 : V.fase !== 1;
   if (!t.length && !occupato && V.attivo === 0) t.push(`<p>${fuori ? c.tipo === 'insidia' ? 'Si prepara nel Consiglio.' : `Si ${c.tipo === 'strategia' ? 'usa' : 'gioca'} nello Schieramento.` : c.tipo === 'strategia' && V.p[0].usato.strategia ? 'Hai già usato una strategia in questo turno.' : fatto ? { insidie: 'Hai già preparato un’insidia in questo turno.', attacco: 'Hai già attaccato in questo turno.', evoca: 'Hai già evocato una creatura in questo turno.' }[fatto] : no.includes({ creatura: 'evoca', insidia: 'insidie' }[c.tipo]) ? 'Hai rinunciato a questa azione per il turno.' : c.tipo === 'strategia' && (c.need || c.scelte) ? 'Nessun bersaglio valido.' : tut ? 'Segui le indicazioni del tutorial.' : 'Non giocabile in questo turno.'}</p>`);
+  if (m.some(x => x.a === 'versa')) t.push('<button class="tasto vuoto" data-fai="versa">Versa: +1 sabbia</button>');
   return { id, h: `${chiudi}<div class="tasti">${t.join('')}</div>` };
 }
 function disegnaTavolo() {
@@ -168,11 +188,11 @@ function disegnaTavolo() {
   }
   $('#tappeto').dataset.turno = V.attivo;
   const A = V.arena, att = M.some(m => m.a === 'bonus');
-  $('#mezzo').innerHTML = `<button class="ora" data-spiega-ora aria-label="Ora in corso: ${CASE[V.ora].nome}. Come funziona la meridiana">${stemma(V.ora)}<b>${CASE[V.ora].nome}</b><span>+${REGOLE.bonusOra} alla Casa</span></button>${A ? `<button class="arenaA t-arena rar${DB[A.id].rar} ${A.i ? 'sua' : 'mia'} ${att && !scelta ? 'pronta' : ''} ${scelta?.k === 'arena' ? 'sel' : ''}" data-arena aria-label="${nm(A.id)}, ${A.i ? `arena ${diNome(rivale.nome)}` : 'la tua arena'}${att ? '. Puoi usare il bonus' : ''}"><span class="telaA">${illustra(A.id)}${olografia(DB[A.id].rar)}${segnoTipo('arena')}<b>${nm(A.id)}</b>${att ? '<small>Bonus</small>' : ''}</span></button>` : '<span class="arenaA niente">Arena</span>'}<button class="tasto" id="fine" ${V.attivo || occupato || D.attesa || V.vince !== null || (tut && !passoOra()?.fine && !passoOra()?.fase) ? 'disabled' : ''}><small>Passa a</small>${FASI[V.attivo ? 4 : prossima()].nome}</button>`;
+  $('#mezzo').innerHTML = `<button class="ora" data-spiega-ora aria-label="Ora in corso: ${CASE[V.ora].nome}. Come funziona la meridiana">${stemma(V.ora)}<b>${CASE[V.ora].nome}</b>${V.semplice ? '' : `<span>${LEGGI[V.ora].nome}</span>`}</button>${A ? `<button class="arenaA t-arena rar${DB[A.id].rar} ${A.i ? 'sua' : 'mia'} ${att && !scelta ? 'pronta' : ''} ${scelta?.k === 'arena' ? 'sel' : ''}" data-arena aria-label="${nm(A.id)}, ${A.i ? `arena ${diNome(rivale.nome)}` : 'la tua arena'}${att ? '. Puoi usare il bonus' : ''}"><span class="telaA">${illustra(A.id)}${olografia(DB[A.id].rar)}${segnoTipo('arena')}<b>${nm(A.id)}</b>${att ? '<small>Bonus</small>' : ''}</span></button>` : '<span class="arenaA niente">Arena</span>'}<button class="tasto" id="fine" ${V.attivo || occupato || D.attesa || V.vince !== null || (tut && !passoOra()?.fine && !passoOra()?.fase) ? 'disabled' : ''}><small>Passa a</small>${FASI[V.attivo ? 4 : prossima()].nome}</button>`;
   $('#fasi').innerHTML = barraFasi(); $('#fasi').classList.toggle('sue', !!V.attivo);
   $('#consiglio').textContent = avvisoT || consiglio(M); $('#consiglio').classList.toggle('avviso', !!avvisoT);
   const su = $('#suolo'), id = A ? A.id : ''; if (su.dataset.id !== id) { su.dataset.id = id; su.innerHTML = A ? illustra(A.id) : '' }
-  const gioc = new Set(M.filter(m => m.h).map(m => m.h));
+  const gioc = new Set(M.filter(m => m.h && m.a !== 'versa').map(m => m.h));
   $('#mano').style.setProperty('--n', V.p[0].mano.length);
   $('#mano').innerHTML = V.p[0].mano.map(c => `<button class="inMano ${scelta?.u === c.u ? 'sel' : ''} ${gioc.has(c.u) ? '' : 'spenta'}" data-mano="${c.u}" data-u="${c.u}" aria-label="${nm(c.id)}">${cartina(c.id)}</button>`).join('');
   const d = dettaglio(M);
@@ -190,6 +210,8 @@ const velata = u => [V, D?.G].some(G => G && G.p[1].campo.some((c, k) => c?.u ==
 const nv = e => (e.s && e.s.p[1].campo.some((c, k) => c?.u === e.u && coperta(e.s, 1, k))) || (e.t === 'rimanda' && velata(e.u)) ? 'una creatura coperta' : nm(e.id);
 const maiuscola = t => t[0].toUpperCase() + t.slice(1);
 const TESTI = {
+  sabbia: e => e.dono ? `${e.i ? rivale.nome + ' riceve' : 'Ricevi'} ${e.dono} sabbia.` : `${e.i ? rivale.nome + ' usa' : 'Usi'} la clessidra: ${CLESSIDRA[e.potere].nome}.`, versa: e => `${e.i ? rivale.nome + ' versa' : 'Versi'} ${nm(e.id)} nella clessidra.`,
+  prova: e => `${e.i ? rivale.nome + ' accende' : 'Accendi'} l’ora ${CASE[e.ora].nome}.`, legge: e => `${LEGGI[e.ora].nome}.`, meridiana: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} il potere della meridiana: ${MERIDIANA[e.potere].nome}.`,
   ora: e => e.spinta ? `${e.i ? rivale.nome + ' sposta' : 'Sposti'} l’ora: ${CASE[e.ora].nome}.` : `La meridiana segna ${CASE[e.ora].nome}.`,
   turno: e => e.i ? `Turno ${diNome(rivale.nome)}.` : 'Il tuo turno.',
   schiera: e => `${e.i ? rivale.nome + ' schiera' : 'Schieri'} ${nm(e.id)} in prima linea.`, arena: e => e.presa ? `${e.i ? rivale.nome + ' prende' : 'Prendi'} il controllo di ${nm(e.id)}.` : `${e.i ? rivale.nome + ' gioca' : 'Giochi'} l’arena ${nm(e.id)}.`, arenaVia: e => `L’arena ${nm(e.id)} viene distrutta.`, bonus: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} il bonus di ${nm(e.id)}.`,
@@ -197,7 +219,8 @@ const TESTI = {
   cura: e => `${e.i ? rivale.nome + ' recupera' : 'Recuperi'} ${e.n} punti Vita.`, strategia: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} ${nm(e.id)}.`, insidia: e => `${e.i ? 'Insidia ' + diNome(rivale.nome) : 'La tua insidia'}: ${nm(e.id)}.`,
   prepara: e => `${e.i ? rivale.nome + ' prepara' : 'Prepari'} un’insidia.`, evoca: e => e.i ? `${rivale.nome} evoca ${nv(e)}, ora in viaggio.` : `Evochi ${nm(e.id)}, ora in viaggio.`,
   offerta: e => `${e.i ? rivale.nome + ' offre' : 'Offri'} ${nm(e.id)}.`, rimanda: e => `${maiuscola(nv(e))} torna ${DB[e.id].stella ? 'nel Firmamento' : 'in mano'}.`,
-  legame: e => `Legame ${DEGLI[e.arc]}${e.i ? ` ${diNome(rivale.nome)}` : ''}.`, unione: e => `${e.i ? rivale.nome + ' unisce' : 'Unisci'} ${e.mat.map(c => nm(c.id)).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${nm(e.id)}.`, ritorna: e => `${nm(e.id)} torna in mano.`, scarta: e => `${e.i ? rivale.nome + ' scarta' : 'Scarti'} ${nm(e.id)}.`, scudo: e => `Lo scudo protegge ${nv(e)}.`
+  legame: e => `Legame ${DEGLI[e.arc]}${e.i ? ` ${diNome(rivale.nome)}` : ''}.`, unione: e => `${e.i ? rivale.nome + ' unisce' : 'Unisci'} ${e.mat.map(c => nm(c.id)).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${nm(e.id)}.`, ritorna: e => `${nm(e.id)} torna in mano.`, scarta: e => `${e.i ? rivale.nome + ' scarta' : 'Scarti'} ${nm(e.id)}.`, scudo: e => `Lo scudo protegge ${nv(e)}.`,
+  potere: e => `${POTERI[e.pot].nome}${e.i ? `, potere ${diNome(rivale.nome)}` : ''}.`, faseBoss: e => `${rivale.nome}: ${BOSS[rivale.boss].fasi[e.fase].nome}.`, rimescola: e => `${e.i ? rivale.nome + ' rimescola' : 'Rimescoli'} il cimitero nel mazzo.`
 };
 const el = u => $(`.pedina[data-u="${u}"]`);
 // L'effetto si legge in numeri: quanta Forza e quanto Vigore cambiano
@@ -278,9 +301,22 @@ async function anima1(e) {
   if (e.t === 'offerta') { const k = prima.p[e.i].campo.find(c => c && !e.s.p[e.i].campo.some(q => q?.u === c.u)), x = k && el(k.u), q = posto(x); if (x) { suona('magia'); scoppio(q.x, q.y, ['#ffd98a', '#fff3c9', ...TINTE[casa]], { n: 40, vel: 90, g: -340, vita: 1, s: 6, largo: q.w * .4 }); await muta(x, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'translateY(-40px) scale(.9)', filter: 'brightness(4)', opacity: 0 }], 420) } V = e.s; return disegnaTavolo() }
   if (e.t === 'ora') {
     V = e.s; fonte = null; disegnaTavolo(); giraDisco(); suona(SUONO_ORA[e.ora]); const a = $('#annuncio'), q = centroTavolo(); if (!a) return;
-    a.innerHTML = `<div class="nuovaOra k${e.ora}">${raggi(e.ora)}${segno('casa-' + e.ora, 'blasone')}<b>${CASE[e.ora].nome}</b></div>`; lampo(TINTE[e.ora][1], .3); anello(q.x, q.y, TINTE[e.ora][0], q.w * .6, .9);
-    scoppio(q.x, q.y, TINTE[e.ora], { n: 44, vel: 520, g: 40, f: ['p', 's', 't', 'o'][e.ora], s: 6, vita: 1.1 }); await pausa(1050); await muta(a.firstChild, [{ opacity: 1 }, { opacity: 0 }], 160); a.innerHTML = ''; return;
+    a.innerHTML = `<div class="nuovaOra k${e.ora}">${raggi(e.ora)}${segno('casa-' + e.ora, 'blasone')}<b>${CASE[e.ora].nome}</b>${V.semplice ? '' : `<p>${LEGGI[e.ora].testo}</p>`}</div>`; lampo(TINTE[e.ora][1], .3); anello(q.x, q.y, TINTE[e.ora][0], q.w * .6, .9);
+    scoppio(q.x, q.y, TINTE[e.ora], { n: 44, vel: 520, g: 40, f: ['p', 's', 't', 'o'][e.ora], s: 6, vita: 1.1 }); await pausa(V.semplice ? 1050 : 1500); await muta(a.firstChild, [{ opacity: 1 }, { opacity: 0 }], 160); a.innerHTML = ''; return;
   }
+  if (e.t === 'meridiana') {
+    V = e.s; fonte = null; disegnaTavolo(); suona('unione'); const a = $('#annuncio'), q = centroTavolo(), h = e.potere; if (!a) return;
+    a.innerHTML = `<div class="nuovaOra k${h}">${raggi(h)}${segno('casa-' + h, 'blasone')}<b>${MERIDIANA[h].nome}</b><p>${e.i ? `Potere della meridiana ${diNome(rivale.nome)}` : MERIDIANA[h].testo}</p></div>`; lampo(TINTE[h][0], .5); anello(q.x, q.y, '#ffd98a', q.w, 1);
+    scoppio(q.x, q.y, ['#ffd98a', ...TINTE[h]], { n: 70, vel: 640, f: 's', g: 0, s: 6, vita: 1.2 }); await pausa(1700); await muta(a.firstChild, [{ opacity: 1 }, { opacity: 0 }], 200); a.innerHTML = ''; fonte = q; return;
+  }
+  if (e.t === 'sabbia' || e.t === 'versa' || e.t === 'prova') {
+    const g = posto($('#tempo' + e.i)), da = e.t === 'versa' && !e.i ? manoVuota : null; if (da && g) await dardo(da, g, ['#ffe08c', '#d9a548']);
+    V = e.s; disegnaTavolo(); const o = $('#tempo' + e.i), q = posto(o); if (!q) return; const luce = e.t === 'prova' ? TINTE[e.ora] : ['#ffe08c', '#d9a548'];
+    suona(e.t === 'prova' ? 'scudoSu' : e.t === 'versa' ? 'granelli' : 'tic'); anello(q.x, q.y, luce[0], q.w * 1.4, .7); scoppio(q.x, q.y, luce, { n: 18, vel: 150, s: 4, vita: .7 });
+    muta(o, [{ transform: 'none' }, { transform: 'scale(1.3)', filter: 'brightness(1.7)', offset: .4 }, { transform: 'none' }], 420);
+    const t = e.tg && posto(el(e.tg)); if (t) await dardo(q, t, luce); if (e.t === 'sabbia' && e.i) avvisaTavolo(TESTI.sabbia(e)); return pausa(e.t === 'prova' ? 420 : e.i ? 420 : 200);
+  }
+  if (e.t === 'legge') { V = e.s; const x = $('.ora .casata'), q = posto(x); disegnaTavolo(); if (q) { fonte = q; anello(q.x, q.y, TINTE[e.ora][0], q.w * 1.5, .5) } muta($('.ora .casata'), [{ transform: 'none' }, { transform: 'scale(1.5) rotate(25deg)', offset: .4 }, { transform: 'none' }], 360); return pausa(160) }
   if (e.t === 'pesca') {
     V = e.s; disegnaTavolo(); suona('pesca'); const x = e.i ? null : $(`[data-mano="${e.u}"]`);
     if (x && !ridotto()) { const r = posto(x), d = posto($('#mazzo0')), g = document.createElement('div'); g.innerHTML = dorso; g.style.cssText = `position:fixed;left:${r.l}px;top:${r.t}px;width:${r.w}px`; strato.append(g); x.style.visibility = 'hidden'; await muta(g, [{ transform: `translate(${d.x - r.x}px,${d.y - r.y}px) scale(.3) rotate(25deg)` }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(0)' }], 330); g.remove(); x.style.visibility = ''; await muta(x, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 110) } else await pausa(160);
@@ -301,6 +337,9 @@ async function anima1(e) {
   if (e.t === 'potenzia' && q) { fluttua(x, cambio(e), 'lieve ' + (e.su ? 'bene' : 'male')); suona(e.su ? 'potenzia' : 'indebolisce'); scoppio(q.x, q.y + (e.su ? q.h * .3 : -q.h * .3), e.su ? ['#ffd98a', '#c9ff9a'] : ['#b06bd6', '#5a2a7a'], { n: 22, vel: 60, g: e.su ? -420 : 420, vita: .8, s: 5, largo: q.w * .35 }); muta(x, [{ transform: 'none' }, { transform: `scale(${e.su ? 1.12 : .88})`, filter: `brightness(${e.su ? 1.6 : .5})`, offset: .4 }, { transform: 'none' }], 380); return pausa(380) }
   if ((e.t === 'scudato' || e.t === 'scudo') && q) { const via = e.t === 'scudo'; suona(via ? 'scudoRotto' : 'scudoSu'); fluttua(x, via ? 'Scudo infranto' : 'Scudo', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w * (via ? 1.2 : .8), .6); scoppio(q.x, q.y, ['#bfe9ff', '#fff'], { n: via ? 40 : 14, vel: via ? 380 : 120, f: 't', s: 6, largo: q.w * .3 }); return pausa(420) }
   if ((e.t === 'rintocco' || e.t === 'ritardo') && q) { suona('tic'); anello(q.x, q.y, e.t === 'rintocco' ? '#ffd98a' : '#b06bd6', q.w * .6, .4); const s = $('.sigillo svg', x); muta(s, [{ transform: 'scale(2.2) rotate(-30deg)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], 320); return pausa(260) }
+  if (e.t === 'potere') { suona('potenzia'); const y = q ? x : barra(e.i), z = posto(y); fonte = z; if (z) { fluttua(y, POTERI[e.pot].nome, 'lieve ' + (e.i ? 'male' : 'bene')); anello(z.x, z.y, e.i ? '#ff8f7a' : '#ffd98a', z.w * .8, .5) } return pausa(340) }
+  if (e.t === 'rimescola') { suona('mescola'); fluttua($('#mazzo' + e.i), 'Rimescola', 'lieve'); return pausa(620) }
+  if (e.t === 'faseBoss') return annunciaFase(e);
   if (e.t === 'fase') { suona('tic'); muta($('#fasi .ora-fase'), [{ transform: 'scale(1.25)' }, { transform: 'none' }], 260); return pausa(e.f === 4 ? 260 : e.i ? 340 : 120) }
   if (e.t === 'scarta') { suona('indebolisce'); const b = posto(barra(e.i)); scoppio(b.x, b.y, TINTE[casa], { n: 20, f: 't' }); return pausa(420) }
   await pausa(e.i ? 420 : 160);
@@ -341,7 +380,7 @@ function chiediInsidia(q, attivo) {
     f.onclick = e => { const b = e.target.closest('[data-attiva]'); if (b) { e.stopPropagation(); fine(+b.dataset.attiva || null) } };
   });
 }
-function gioca(m, da) { if (occupato || V.attivo || D.attesa) return; manoVuota = da ? da : m.h ? posto($(`[data-mano="${m.h}"]`)) : null; scelta = null; const f = conAmico() && firma(); D.muovi(m); annota({ m }, f); if (tut) { tut.passo++; premiaPasso() } if (D.G.vince === null) salvaDuello(); prosegui() }
+function gioca(m, da) { if (occupato || V.attivo || D.attesa) return; manoVuota = da ? da : m.h ? posto($(`[data-mano="${m.h}"]`)) : null; scelta = null; if (rivale.modo?.t === 'enigma' && (m.a === 'fine' || m.f > 2)) return concludi(false); const f = conAmico() && firma(); D.muovi(m); annota({ m }, f); if (tut) { tut.passo++; premiaPasso() } if (D.G.vince === null) salvaDuello(); prosegui() }
 // Il perdente esplode, poi arriva il verdetto
 async function gran_finale(v) {
   const p = barra(1 - v), q = posto(p); if (!q || ridotto()) return; const x = v === 0 && rivale ? TINTE[rivale.casa] : TINTE[3];
@@ -351,7 +390,9 @@ async function gran_finale(v) {
 }
 function concludi(vinto) {
   if (tut) return fineLezione();
+  missioniDuello(vinto);
   if (rivale.amico) return concludiAmico(vinto);
+  if (rivale.modo) return concludiModo(vinto);
   if (rivale.tappa >= 0) return concludiStoria(vinto);
   finito = true; disegnaTavolo(); let g = vinto ? premio(rivale, livello) : 30, prima = vinto && !S.gradi[rivale.id][livello]; if (prima) g += LIVELLI[livello].prima;
   S.soldi += g; S.partite++; if (vinto) { S.vinte[rivale.id]++; S.gradi[rivale.id][livello]++; S.stat.vittorie++ } const tr = controllaTraguardi(); salva(); salvaDuello(); soldi(); suona(vinto ? 'vince' : 'perde');
@@ -365,9 +406,9 @@ function mostraCielo() {
   apriFinestra(`<div class="guida sceltaC"><h2>Firmamento</h2><p>${nota || 'Unisci le creature indicate, anche in viaggio: vanno al cimitero e la Costellazione entra subito in campo.'}</p><ul class="listaC">${l.map(c => { const x = DB[c.id], g = M.filter(m => m.c === c.u), no = mancanti(x, campo.map(q => q.id)); return `<li class="${g.length ? 'si' : ''}"><button data-vedi="${x.id}" aria-label="Vedi ${x.nome}">${cartina(x.id)}</button><div><b>${x.nome}</b><span>${x.materiali}</span>${no.length ? `<small>In campo manca ${no.map(nomeUnione).join(' e ')}.</small>` : ''}${g.map(m => `<button class="tasto" data-unisci="${m.c}" data-mat="${m.mat}">Unisci ${m.mat.split(',').map(u => { const q = campo.find(q => q.u === +u); return breve(nm(q.id)) + (q.sig ? ' (in viaggio)' : '') }).join(' + ')}</button>`).join('')}</div></li>` }).join('')}</ul></div>`);
 }
 const mostraStoria = () => apriFinestra(`<div class="guida"><h2>Diario del duello</h2><ol class="storia">${diario.filter(Boolean).slice(-80).reverse().map(t => `<li>${t}</li>`).join('')}</ol></div>`);
-const apriMenu = () => apriFinestra(`<div class="guida"><h2>Menu</h2><div class="tasti colonna"><button class="tasto" data-chiudi>Torna al duello</button><button class="tasto vuoto" data-storia>Diario del duello</button><button class="tasto vuoto" data-lapidi="1">Cimitero ${diNome(rivale.nome)}: ${V.p[1].cimitero.length}</button>${comandi()}${tut ? '<a class="tasto vuoto" href="#lezioni">Esci dalla lezione</a>' + (prova ? sceltaProva() : '') : `<a class="tasto vuoto" href="${rivale.tappa >= 0 ? '#storia' : '#gioca'}">Salva ed esci</a>` + '<button class="tasto rischio" data-resa>Arrenditi</button>'}</div></div>`);
+const apriMenu = () => apriFinestra(`<div class="guida"><h2>Menu</h2><div class="tasti colonna"><button class="tasto" data-chiudi>Torna al duello</button><button class="tasto vuoto" data-storia>Diario del duello</button><button class="tasto vuoto" data-lapidi="1">Cimitero ${diNome(rivale.nome)}: ${V.p[1].cimitero.length}</button>${comandi()}${tut ? '<a class="tasto vuoto" href="#lezioni">Esci dalla lezione</a>' + (prova ? sceltaProva() : '') : `<a class="tasto vuoto" href="${rivale.modo ? '#' + VISTA_MODO[rivale.modo.t] : rivale.tappa >= 0 ? '#storia' : '#gioca'}">Salva ed esci</a>` + '<button class="tasto rischio" data-resa>Arrenditi</button>'}</div></div>`);
 function contaEvento(e, prima) {
-  const st = S.stat;
+  const st = S.stat; missioneEvento(e, prima);
   if (conto && e.t === 'danno') conto[e.i ? 'dati' : 'subiti'] += e.n;
   if (conto && e.t === 'morte') conto[e.i ? 'distrutte' : 'perse']++;
   if (e.t === 'apre' && !e.i) st.aperte++;
@@ -378,6 +419,10 @@ function contaEvento(e, prima) {
 }
 finestra.addEventListener('click', e => {
   if (e.target.closest('[data-storia]')) return mostraStoria();
+  const po = e.target.closest('[data-potere]'); if (po) {
+    const a = po.dataset.potere, s = a === 'sabbia' ? po.dataset.s : +po.dataset.s, M = mosseMie().filter(m => m.a === a && m.s === s); finestra.close(); if (!M.length) return;
+    if (M.length === 1) return gioca(M[0]); scelta = { k: 'sabbia', s }; suona('carta'); return disegnaTavolo();
+  }
   const un = e.target.closest('[data-unisci]'); if (un) { finestra.close(); return gioca({ a: 'unisci', c: +un.dataset.unisci, mat: un.dataset.mat }) }
   const lapidi = e.target.closest('[data-lapidi]'); if (lapidi) return mostraCimitero(+lapidi.dataset.lapidi);
   const vedi = e.target.closest('[data-vedi]'); if (vedi) return mostraCarta(vedi.dataset.vedi);
@@ -389,12 +434,14 @@ vista.addEventListener('click', e => {
   const b = e.target.closest('button'); if (scelta?.g && !e.target.closest('.grande,.tasti,.adesso,.glossario,.passo')) { scelta = null; return disegnaTavolo() } if (!b || b.disabled) return; const d = b.dataset, M = mosseMie();
   if (b.id === 'fine') { const f = prossima(); return gioca(f === 4 ? { a: 'fine' } : { a: 'fase', f }) }
   if (b.id === 'fasi') return tut ? undefined : spiegaFasi();
-  if (b.id === 'arrendi') return tut && !finito ? pausaLezione() : finito ? vai('gioca') : apriMenu();
+  if (b.id === 'arrendi') return tut && !finito ? pausaLezione() : finito ? vai(rivale.modo ? VISTA_MODO[rivale.modo.t] : 'gioca') : apriMenu();
   if ('avanti' in d) return avantiPasso();
   if ('indietro' in d) return indietroPasso();
   if ('salta' in d) return pausaLezione();
+  if (d.tempo) return apriTempo(+d.tempo);
   if (d.cimitero) return tut && +d.cimitero ? undefined : mostraCimitero(+d.cimitero);
   if (b.id === 'cielo') return mostraCielo();
+  if (d.poteri) return tut ? undefined : mostraPoteri(+d.poteri);
   if (d.ins) { scelta = null; return mostraCarta(d.ins) }
   if ('mira' in d) { scelta.g = false; suona('carta'); return disegnaTavolo() }
   if ('annulla' in d) { scelta = null; return disegnaTavolo() }
@@ -429,15 +476,16 @@ function solleva(e) {
   z.carta = c.id; z.via = true; const r = z.b.getBoundingClientRect(), g = z.g = z.b.cloneNode(true); g.removeAttribute('data-u'); g.removeAttribute('data-mano'); g.classList.add('sollevata'); g.classList.remove('sel', 'spenta', 'pronta');
   g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; document.body.append(g); document.body.classList.add('trascina');
   try { $('.tavolo').setPointerCapture(z.id) } catch { } // il ridisegno toglie la carta toccata: gli eventi li riceve il tavolo
-  const M = z.M = mosseMie().filter(m => z.mano ? m.h === z.u : m.u === z.u);
+  const mie = mosseMie(), M = z.M = mie.filter(m => m.a !== 'versa' && (z.mano ? m.h === z.u : m.u === z.u)); z.versa = z.mano && mie.find(m => m.a === 'versa' && m.h === z.u);
   scelta = z.mano ? { k: 'mano', u: z.u } : { k: M.some(m => m.a === 'attacca') ? 'unita' : 'guarda', u: z.u, id: c.id }; disegnaTavolo(); suona('carta');
   const segna = (l, t) => l.forEach(x => { x.classList.add('accoglie'); if (t) x.dataset.invito = t }), a = k => M.some(m => m.a === k), D0 = DB[c.id];
-  if (M.some(m => m.a === 'evoca' && !m.off)) segna($$(D0.r || V.p[0].campo[0] ? '#dietroMio .vuoto' : '#davantiMio .vuoto'), 'Evoca');
+  if (M.some(m => m.a === 'evoca' && !m.off)) segna($$(viaggioDi(V, 0, c.id) || V.p[0].campo[0] ? '#dietroMio .vuoto' : '#davantiMio .vuoto'), 'Evoca');
   for (const m of M) if (m.off) segna([el(m.off)?.parentNode].filter(Boolean), 'Offri');
   if (a('prepara')) segna($$('#davantiMio .ins:not(.piena)'), 'Prepara');
   if (a('arena')) segna([$('#mezzo')]);
   if (a('schiera')) segna([$('#davantiMio .pedina')?.parentNode].filter(Boolean), 'Schiera');
   if (a('strategia') && (D0.scelte || M.some(m => !m.tg))) segna([$('.campo')]);
+  if (z.versa) segna([$('#tempo0')]);
   $(`[data-u="${z.u}"]`)?.classList.add('assente');
 }
 const sposta1 = e => { const z = presa; z.g.style.transform = `translate(${e.clientX - z.x0}px,${e.clientY - z.y0 - (e.pointerType === 'touch' ? 26 : 0)}px) scale(1.08)` };
@@ -448,6 +496,7 @@ function esitoPosa(p) {
     if (bers) return sopra(+bers.dataset.u); if (dentroA($('#p1'), p, 14)) return sopra('rivale');
     return dentroA($('#davantiMio .posto:nth-child(2)'), p, 6) ? M.find(m => m.a === 'schiera') : null;
   }
+  if (presa.versa && dentroA($('#tempo0'), p, 10)) return presa.versa;
   if (!dentroA($('.campo'), p)) return null;
   const c = DB[carta];
   if (c.tipo === 'creatura') { const o = $$('#dietroMio .pedina,#davantiMio .pedina').find(x => dentroA(x, p)); return o && M.some(m => m.off === +o.dataset.u) ? 'apri' : M.find(m => m.a === 'evoca' && !m.off) || (M.length ? 'apri' : null) }

@@ -1,13 +1,14 @@
 // Tutte le regole numeriche e le carte stanno qui: cambia questi valori per cambiare il gioco.
 const REGOLE = {
   vita: 1000, manoIniziale: 4, extraPrimo: 1, manoMassima: 7, mazzoMin: 20, mazzoMax: 40, copie: 3,
-  retrovia: 3, postiInsidie: 2, bonusOra: 10, bonusElemento: 20, offerta: 2, fatica: 50
+  retrovia: 3, postiInsidie: 2, bonusOra: 10, bonusElemento: 20, offerta: 2, fatica: 50,
+  sabbiaTurno: 1, sabbiaMax: 6, sabbiaInizio: [0, 2], oreMeridiana: 3, zenit: 20
 };
 // Le fasi del turno, nell'ordine. Adunanza e Riposo si svolgono da sole
 const FASI = [
   { nome: 'Adunanza', cosa: 'Le tue creature in viaggio perdono i rintocchi e peschi una carta.' },
-  { nome: 'Schieramento', cosa: 'Evochi e schieri le creature: se la prima linea è vuota, una creatura evocata con viaggio 0 va subito lì. Può attaccare già in questo turno. Giochi le arene, ne usi il bonus e usi una strategia.' },
-  { nome: 'Confronto', cosa: 'Attacchi con la combattente e con le creature risvegliate della retrovia. Se il difensore ha più Vigore della tua Forza, la differenza la subisci tu.' },
+  { nome: 'Schieramento', cosa: 'Evochi e schieri le creature: se la prima linea è vuota, una creatura evocata con viaggio 0 va subito lì. Può attaccare già in questo turno. Giochi le arene, ne usi il bonus, usi una strategia e i poteri della clessidra.' },
+  { nome: 'Confronto', cosa: 'Attacchi con la combattente e con le creature risvegliate della retrovia, che però colpiscono solo altre creature. Se il difensore ha più Vigore della tua Forza, la differenza la subisci tu.' },
   { nome: 'Consiglio', cosa: 'Prepari le insidie. Potrai attivarle dal turno successivo.' },
   { nome: 'Riposo', cosa: 'Il turno passa all’altro giocatore.' }
 ];
@@ -24,12 +25,34 @@ const ELEMENTI = {
 };
 const PAROLE = {
   guardia: ['Guardia', 'Protegge la retrovia e i tuoi punti Vita: va attaccata per prima, anche dalle Elusive. Se è coperta, si rivela e riceve il colpo al posto del bersaglio scelto.'],
-  elusiva: ['Elusiva', 'Può ignorare le creature che difendono e attaccare direttamente il rivale, salvo Guardia.'],
+  elusiva: ['Elusiva', 'Può ignorare le creature che difendono e attaccare direttamente il rivale, anche dalla retrovia, salvo Guardia.'],
   veleno: ['Veleno', 'Distrugge qualsiasi creatura con cui combatte, sia quando attacca sia quando difende.'],
   vampira: ['Vampira', 'Recuperi punti Vita pari ai danni che infligge al rivale in combattimento.'],
   furia: ['Furia', 'Può attaccare due volte per turno.'],
   errante: ['Errante', 'Nelle Unioni vale come una creatura di qualsiasi archetipo.']
 };
+// La Clessidra: ogni giocatore riceve sabbia a ogni suo turno e la spende nello Schieramento. Ogni potere si usa una volta per turno
+const CLESSIDRA = {
+  affretta: { nome: 'Affretta', costo: 2, need: 'sigillata', testo: 'Una tua creatura in viaggio perde un rintocco.' },
+  lancetta: { nome: 'Muovi la lancetta', costo: 1, testo: 'L’ora avanza di uno.' },
+  riavvolgi: { nome: 'Riavvolgi', costo: 2, testo: 'Riprendi in mano l’ultima creatura finita nel tuo cimitero.' },
+  raddoppia: { nome: 'Raddoppia', costo: 3, testo: 'Puoi evocare un’altra creatura in questo turno.' }
+};
+// Le leggi dell'ora valgono per entrambi. Le prove dell'ora accendono il quadrante di chi le compie
+const LEGGI = [
+  { nome: 'Rugiada', testo: 'La prima creatura che evochi in ogni turno viaggia 1 rintocco in meno.' },
+  { nome: 'Solleone', testo: `Ogni attacco dichiarato infligge ${REGOLE.zenit} danni al rivale, prima dello scontro.` },
+  { nome: 'Doppio gioco', testo: 'Puoi usare due strategie nello stesso turno.' },
+  { nome: 'Veglia', testo: 'La prima volta in ogni turno in cui una tua creatura viene distrutta, peschi una carta.' }
+];
+const PROVE = ['Risveglia una tua creatura', 'Distruggi una creatura del rivale', 'Usa una strategia o attiva un’insidia', 'Manda al cimitero una tua creatura, anche con un’offerta o un’unione'];
+// I poteri della meridiana: con abbastanza ore accese se ne sceglie uno, poi il quadrante si spegne
+const MERIDIANA = [
+  { nome: 'Aurora', fx: [['heal', 150], ['shield', 'aAll']], testo: 'Recuperi 150 punti Vita e le tue creature ottengono Scudo.' },
+  { nome: 'Mezzogiorno', fx: [['temp', 'aAll', 60], ['ancora']], testo: 'Le tue creature ottengono +60 Forza fino a fine turno e la tua combattente può attaccare una volta in più.' },
+  { nome: 'Crepuscolo', fx: [['reseal', 'eStrong', 3], ['draw', 1]], testo: 'La creatura nemica più forte torna in viaggio con 3 rintocchi. Peschi una carta.' },
+  { nome: 'Mezzanotte', fx: [['revive', 3], ['draw', 1]], testo: 'Richiami dal tuo cimitero la creatura più forte con viaggio fino a 3. Peschi una carta.' }
+];
 /* Creatura: r = rintocchi di viaggio, f = Forza, t = Vigore.
    Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta).
    Strategia: fx + need (bersaglio), oppure scelte = [{ fx, need }] fra cui sceglierne una; no = cosa non si può fare nello stesso turno (insidie, attacco, evoca). Insidia: when (attack, direct, open, death) + fx; si può attivare dal turno successivo a quello in cui è preparata.
@@ -46,7 +69,7 @@ const CARTE = [
   C('allodola', 0, 1, 'luce', 'Allodola Araldo', 0, 80, 40, { open: [['tick', 1]], art: ['bird', 'crest'] }),
   C('custode', 0, 1, 'terra', 'Custode del Cancello', 1, 70, 170, { kw: 'guardia', art: ['golem'] }),
   C('ariete', 0, 1, 'luce', 'Ariete di Rame', 1, 140, 110, { art: ['horned', 'ram'] }),
-  C('monaca', 0, 3, 'luce', 'Monaca del Primo Raggio', 1, 120, 170, { start: [['heal', 20]], art: ['robed', 'sun'] }),
+  C('monaca', 0, 3, 'luce', 'Monaca del Primo Raggio', 1, 130, 190, { start: [['heal', 20]], art: ['robed', 'sun'] }),
   C('cervo', 0, 4, 'luce', 'Cervo d’Aurora', 2, 210, 280, { open: [['buff', 'aAll', 20, 20]], art: ['horned', 'stag'] }),
   C('germoglio', 0, 2, 'terra', 'Germoglio Antico', 3, 230, 370, { kw: 'guardia', open: [['heal', 50]], art: ['tree'] }),
   C('solenne', 0, 5, 'luce', 'Solenne, Drago del Mattino', 2, 290, 320, { open: [['heal', 80], ['shield', 'aAll']], art: ['dragon'] }),
@@ -103,7 +126,7 @@ const CARTE = [
   C('ermellino', 0, 1, 'luce', 'Ermellino Candido', 0, 70, 80, { art: ['hare', 'mouse'], storia: 'Attraversa la neve senza lasciare traccia.' }),
   C('cigno', 0, 2, 'acqua', 'Cigno di Brina', 1, 140, 150, { open: [['shield', 'self']], art: ['heron'], storia: 'Il lago gela per tenerlo con sé.' }),
   C('unicorno', 0, 3, 'luce', 'Unicorno del Primo Passo', 2, 230, 240, { open: [['buff', 'aAll', 10, 20]], art: ['horse'], storia: 'Si lascia seguire soltanto da chi non lo insegue.' }),
-  C('orsa', 0, 4, 'terra', 'Orsa della Soglia', 2, 220, 310, { kw: 'guardia', open: [['heal', 60]], art: ['boar'], storia: 'Dorme con un occhio aperto e una zampa sulla porta.' }),
+  C('orsa', 0, 4, 'terra', 'Orsa della Soglia', 2, 230, 330, { kw: 'guardia', open: [['heal', 60]], art: ['boar'], storia: 'Dorme con un occhio aperto e una zampa sulla porta.' }),
   C('serafina', 0, 6, 'luce', 'Serafina, Prima Luce del Mondo', 3, 360, 420, { open: [['heal', 100], ['buff', 'aAll', 20, 20], ['shield', 'aAll']], art: ['robed', 'angel'], storia: 'Prima di lei non esisteva la parola mattino.' }),
   R('raggio', 0, 2, 'Raggio di Grazia', [['heal', 50], ['draw', 1]], { art: ['sunburst'], storia: 'Trova sempre una fessura da cui entrare.' }),
   I('egida', 0, 3, 'Egida dell’Aurora', 'attack', [['stop'], ['buff', 'aAll', 0, 20]], { art: ['star'], storia: 'Il colpo arrivò. La luce era arrivata prima.' }),
@@ -136,7 +159,7 @@ const CARTE = [
   // Alba
   C('ape', 0, 1, 'luce', 'Ape del Polline', 0, 60, 60, { open: [['buff', 'aAll', 10, 0]], art: ['bee'] }),
   C('chiocciola', 0, 2, 'terra', 'Chiocciola Campanaria', 1, 80, 170, { hora: [['heal', 40]], art: ['snail'] }),
-  C('airone', 0, 4, 'luce', 'Airone del Lago Rosa', 2, 270, 230, { hora: [['draw', 1]], art: ['heron'] }),
+  C('airone', 0, 4, 'luce', 'Airone del Lago Rosa', 2, 290, 250, { hora: [['draw', 1]], art: ['heron'] }),
   C('aurelia', 0, 5, 'luce', 'Aurelia, Voce del Primo Canto', 2, 290, 330, { hora: [['buff', 'aAll', 20, 20]], art: ['robed', 'angel'] }),
   R('rugiada', 0, 1, 'Rugiada Condivisa', [['heal', 40], ['tick', 1]], { art: ['drop'] }),
   I('guscio', 0, 3, 'Guscio d’Alba', 'direct', [['stop'], ['heal', 80]], { art: ['egg'] }),
@@ -168,7 +191,7 @@ const CARTE = [
   C('capra', 0, 1, 'terra', 'Capra delle Nevi', 1, 130, 130, { art: ['horned', 'ram'], storia: 'Dove finisce il sentiero comincia il suo.' }),
   C('lontra', 0, 1, 'acqua', 'Lontra del Mulino', 1, 110, 120, { hora: [['heal', 30]], art: ['hare', 'mouse'], storia: 'Tiene il tempo della ruota con la coda.' }),
   R('mattutino', 0, 1, 'Mattutino', [['hour', 0], ['heal', 30]], { art: ['bell'], storia: 'La prima campana perdona, la seconda chiama.' }),
-  C('gru', 0, 2, 'acqua', 'Gru della Risaia', 1, 140, 140, { hora: [['buff', 'self', 10, 10]], art: ['heron'], storia: 'Mille ne furono piegate nella carta. Una sola volò.' }),
+  C('gru', 0, 2, 'acqua', 'Gru della Risaia', 1, 150, 150, { hora: [['buff', 'self', 10, 10]], art: ['heron'], storia: 'Mille ne furono piegate nella carta. Una sola volò.' }),
   C('alce', 0, 2, 'acqua', 'Alce dei Ghiacci', 3, 240, 370, { kw: 'guardia', art: ['horned', 'stag'], storia: 'Il ghiaccio regge finché regge lui.' }),
   I('campanule', 0, 2, 'Canto di Campanule', 'open', [['buff', 'ctx', -30, 0], ['heal', 40]], { art: ['flower'], storia: 'Suonano piano, e la rabbia passa.' }),
   R('semina', 0, 2, 'Semina d’Aprile', [['buff', 'aAll', 10, 20], ['tick', 1]], { art: ['drop'], storia: 'Oggi un gesto, domani un campo.' }),
@@ -454,7 +477,7 @@ const CARTE = [
   C('bue', 0, 2, 'terra', 'Bue del Raccolto', 3, 250, 360, { kw: 'guardia', art: ['horned', 'bull'], storia: 'Il solco è dritto perché lo è lui.' }),
   R('alleanza', 0, 2, 'Giuramento d’Alleanza', [['conquista'], ['buff', 'aAll', 10, 20]], { art: ['vessillo'], storia: 'Due stendardi, la stessa asta.' }),
   C('araldo', 0, 3, 'luce', 'Araldo dell’Aurora', 2, 180, 210, { dom: [['draw', 1]], art: ['knight', 'plume'], storia: 'La sua tromba vale un esercito, il suo silenzio due.' }),
-  C('pegaso', 0, 4, 'aria', 'Pegaso delle Vette', 2, 250, 260, { dom: [['heal', 40], ['shield', 'self']], art: ['horse'], storia: 'Le cime più alte portano il segno dei suoi zoccoli.' }),
+  C('pegaso', 0, 4, 'aria', 'Pegaso delle Vette', 2, 270, 280, { dom: [['heal', 40], ['shield', 'self']], art: ['horse'], storia: 'Le cime più alte portano il segno dei suoi zoccoli.' }),
   C('arborea', 0, 6, 'terra', 'Arborea, Regno Vivente', 3, 360, 440, { kw: 'guardia', dom: [['heal', 50], ['buff', 'aAll', 10, 20]], art: ['tree'], storia: 'Quello che chiamavate foresta era soltanto la sua mano.' }),
   // Zenit
   C('sciacallo', 1, 1, 'terra', 'Sciacallo delle Dune', 0, 80, 60, { dom: [['buff', 'self', 10, 0]], art: ['cat', 'fox'], storia: 'Ringrazia chi combatte al posto suo.' }),
@@ -468,7 +491,7 @@ const CARTE = [
   I('pece', 1, 2, 'Pece Bollente', 'attack', [['hit', 'ctx', 130], ['dmg', 30]], { art: ['barrel'], storia: 'Benvenuti alle mura.' }),
   C('campionessa', 1, 3, 'fuoco', 'Campionessa dell’Arena', 2, 230, 200, { kw: 'furia', dom: [['temp', 'self', 30]], art: ['knight', 'plume'], storia: 'Il pubblico ha smesso di scommettere contro di lei.' }),
   C('manticora', 1, 4, 'fuoco', 'Manticora del Deserto', 2, 280, 230, { dom: [['hit', 'eWeak', 130]], art: ['lion'], storia: 'Volto di re, coda di tradimento.' }),
-  C('bellator', 1, 6, 'fuoco', 'Bellator, Furia dei Regni', 3, 440, 360, { kw: 'furia', dom: [['buff', 'aAll', 20, 0], ['dmg', 40]], art: ['knight', 'plume'], storia: 'Ogni confine sulla mappa è un suo fendente.' }),
+  C('bellator', 1, 6, 'fuoco', 'Bellator, Furia dei Regni', 3, 420, 340, { kw: 'furia', dom: [['buff', 'aAll', 20, 0], ['dmg', 40]], art: ['knight', 'plume'], storia: 'Ogni confine sulla mappa è un suo fendente.' }),
   // Vespro
   C('ladruncolo', 2, 1, 'ombra', 'Ladruncolo dei Mercati', 0, 60, 50, { dom: [['buff', 'eWeak', -10, -10]], art: ['puppet'], storia: 'Mani leggere, tasche pesanti.' }),
   C('nomade', 2, 1, 'aria', 'Nomade dei Venti', 1, 120, 110, { open: [['delay', 1]], art: ['robed', 'oar'], storia: 'La sua casa è la prossima duna.' }),
@@ -520,7 +543,7 @@ const CARTE = [
   A('piazza', 0, 2, 'Piazza delle Feste', { el: ['luce', 'aria'], f: 20, t: 20 }, [['copri', 'aAll'], ['heal', 20]], { storia: 'Le pietre conoscono a memoria ogni passo di danza.' }),
   // Zenit
   C('petardista', 1, 1, 'fuoco', 'Petardista', 0, 80, 40, { arc: 'saltimbanchi', masc: [['dmg', 50]], art: ['puppet'], storia: 'Conta fino a tre. Quasi sempre.' }),
-  C('gallomatto', 1, 1, 'fuoco', 'Gallo Mattacchione', 0, 90, 50, { arc: 'braci', atk: [['temp', 'self', 20]], art: ['bird', 'comb'], storia: 'Canta a mezzogiorno, per dispetto.' }),
+  C('gallomatto', 1, 1, 'fuoco', 'Gallo Mattacchione', 0, 100, 70, { arc: 'braci', atk: [['temp', 'self', 20]], art: ['bird', 'comb'], storia: 'Canta a mezzogiorno, per dispetto.' }),
   C('sbandieratore', 1, 1, 'aria', 'Sbandieratore', 1, 130, 110, { arc: 'saltimbanchi', masc: [['temp', 'aAll', 30]], art: ['knight', 'plume'], storia: 'La bandiera vola, e la lancia era nascosta lì dietro.' }),
   C('torofinto', 1, 1, 'terra', 'Toro di Stoffa', 1, 150, 90, { arc: 'braci', art: ['horned', 'bull'], storia: 'Dentro ci sono due uomini. Forse.' }),
   C('giostraio', 1, 1, 'fuoco', 'Cavaliere della Quintana', 1, 150, 100, { arc: 'saltimbanchi', masc: [['hit', 'eWeak', 100]], art: ['knight', 'plume'], storia: 'Un solo passaggio, un solo anello, nessuna scusa.' }),
@@ -531,7 +554,7 @@ const CARTE = [
   C('capitanfracassa', 1, 3, 'fuoco', 'Capitan Spaccamonti', 2, 260, 130, { arc: 'saltimbanchi', kw: 'furia', art: ['knight', 'plume'], storia: 'Racconta mille vittorie. Stavolta una è vera.' }),
   C('salamandrina', 1, 3, 'fuoco', 'Ballerina delle Braci', 1, 170, 110, { arc: 'saltimbanchi', masc: [['dmg', 40], ['temp', 'self', 40]], art: ['robed', 'mermaid'], storia: 'Danza scalza, e il pavimento si scusa.' }),
   C('dragocarro', 1, 4, 'fuoco', 'Drago del Corteo', 2, 310, 190, { arc: 'braci', masc: [['dmg', 100]], art: ['dragon'], storia: 'Cento piedi umani, un solo respiro di fuoco.' }),
-  C('bragadoro', 1, 5, 'fuoco', 'Bragadoro, Re delle Risse', 2, 340, 240, { arc: 'saltimbanchi', kw: 'furia', masc: [['temp', 'aAll', 60]], art: ['horned', 'bull'], storia: 'La festa finisce quando lo dice lui.' }),
+  C('bragadoro', 1, 5, 'fuoco', 'Bragadoro, Re delle Risse', 2, 320, 230, { arc: 'saltimbanchi', kw: 'furia', masc: [['temp', 'aAll', 60]], art: ['horned', 'bull'], storia: 'La festa finisce quando lo dice lui.' }),
   C('pirandra', 1, 6, 'fuoco', 'Pirandra, l’Ultimo Fuoco', 3, 430, 340, { arc: 'braci', masc: [['hit', 'eAll', 200], ['dmg', 80]], atk: [['dmg', 40]], art: ['dragon', 'moon'], storia: 'Lo spettacolo pirotecnico è lei. Il cielo è solo il palco.' }),
   R('controballo', 1, 1, 'Colpo di Scena', [['svela'], ['temp', 'aAll', 20]], { art: ['mask'], storia: 'Il pubblico applaude. Il rivale un po’ meno.' }),
   R('girandole', 1, 2, 'Girandole Impazzite', [['dmg', 60], ['buff', 'eAll', -10, -10]], { art: ['comet'], storia: 'Dovevano girare tutte dalla stessa parte.' }),
@@ -545,12 +568,12 @@ const CARTE = [
   C('bautta', 2, 1, 'ombra', 'Bautta Silenziosa', 1, 120, 120, { arc: 'maschere', masc: [['draw', 1]], art: ['robed', 'tophat'], storia: 'Ha ascoltato tutto. Non ha detto una parola.' }),
   C('scimmietta', 2, 1, 'aria', 'Scimmietta dell’Organetto', 1, 120, 90, { arc: 'saltimbanchi', masc: [['delay', 1]], art: ['puppet'], storia: 'Porge il cappello. Controllate poi l’orologio.' }),
   C('sosiaspecchio', 2, 1, 'acqua', 'Volto Doppio', 1, 130, 130, { arc: 'maschere', art: ['mirror'], storia: 'Uno dei due è vero. Dipende dal giorno.' }),
-  C('servetta', 2, 2, 'aria', 'Servetta Astuta', 1, 130, 100, { arc: 'maschere', masc: [['bounce', 'eWeak']], art: ['robed', 'queen'], storia: 'Accompagna gli ospiti alla porta. Quella sbagliata.' }),
+  C('servetta', 2, 2, 'aria', 'Servetta Astuta', 1, 120, 90, { arc: 'maschere', masc: [['bounce', 'eWeak']], art: ['robed', 'queen'], storia: 'Accompagna gli ospiti alla porta. Quella sbagliata.' }),
   C('strillone', 2, 2, 'aria', 'Imbonitore di Fiera', 1, 130, 130, { arc: 'compagnia', open: [['copri', 'aAll']], masc: [['draw', 1]], art: ['robed', 'tophat'], storia: 'Venghino, signori: la verità costa solo due soldi.' }),
   C('corvomaschera', 2, 2, 'ombra', 'Corvo dal Volto Bianco', 2, 210, 180, { kw: 'elusiva', arc: 'maschere', art: ['bird', 'crow'], storia: 'Ha rubato una maschera, e adesso pretende l’inchino.' }),
   C('pulcinella', 2, 3, 'ombra', 'Burattino senza Fili', 1, 150, 130, { arc: 'saltimbanchi', masc: [['reseal', 'eWeak', 2]], art: ['puppet'], storia: 'Ha tagliato i fili, e li ha legati a qualcun altro.' }),
   C('contessamaschere', 2, 3, 'ombra', 'Contessa dai Cento Volti', 2, 210, 180, { arc: 'maschere', masc: [['buff', 'eStrong', -60, -40], ['copri', 'self']], art: ['robed', 'queen'], storia: 'Chi crede di averla riconosciuta ha già perso.' }),
-  C('arlequin', 2, 4, 'aria', 'Principe degli Arlecchini', 2, 240, 210, { kw: 'elusiva', arc: 'compagnia', masc: [['bounce', 'eStrong']], art: ['puppet'], storia: 'Cento pezze, cento storie, nessuna sua.' }),
+  C('arlequin', 2, 4, 'aria', 'Principe degli Arlecchini', 2, 220, 200, { kw: 'elusiva', arc: 'compagnia', masc: [['bounce', 'eStrong']], art: ['puppet'], storia: 'Cento pezze, cento storie, nessuna sua.' }),
   C('larvata', 2, 5, 'ombra', 'Larvata, Dama senza Volto', 2, 290, 290, { arc: 'maschere', masc: [['reseal', 'eStrong', 3], ['discard', 1], ['draw', 1]], art: ['robed', 'moon'], storia: 'Ha perso il viso a carte. Ora gioca con i vostri.' }),
   C('momo', 2, 6, 'aria', 'Momo, Signore delle Burle', 3, 370, 370, { arc: 'compagnia', masc: [['bounce', 'eStrong'], ['discard', 1]], start: [['copri', 'self']], art: ['puppet'], storia: 'Gli dèi lo cacciarono perché rideva. Lui li aspettò al varco.' }),
   C('fatamorgana', 2, 6, 'acqua', 'Velia, il Volto Mai Visto', 3, 350, 390, { kw: 'elusiva', arc: 'maschere', masc: [['buff', 'eAll', -50, -50], ['draw', 2]], art: ['robed', 'mermaid'], storia: 'Chi l’ha vista davvero la descrive in modo diverso.' }),
@@ -584,8 +607,8 @@ const CARTE = [
   ]),
   ...serie(7, [
   // Alba
-  C('stellina', 0, 1, 'luce', 'Stella Apprendista', 0, 60, 70, { arc: 'astrali', kw: 'errante', art: ['star'], storia: 'Sta ancora cercando la sua costellazione.' }),
-  C('allodolastro', 0, 1, 'aria', 'Allodola del Firmamento', 0, 70, 60, { arc: 'stormo', cong: [['heal', 80]], art: ['bird', 'crest'], storia: 'Vola così in alto che torna con la brina di stelle.' }),
+  C('stellina', 0, 1, 'luce', 'Stella Apprendista', 0, 70, 90, { arc: 'astrali', kw: 'errante', art: ['star'], storia: 'Sta ancora cercando la sua costellazione.' }),
+  C('allodolastro', 0, 1, 'aria', 'Allodola del Firmamento', 0, 100, 80, { arc: 'stormo', cong: [['heal', 80]], art: ['bird', 'crest'], storia: 'Vola così in alto che torna con la brina di stelle.' }),
   C('astronoma', 0, 1, 'luce', 'Astronoma del Chiostro', 1, 110, 140, { arc: 'astrali', cong: [['draw', 1], ['heal', 40]], art: ['robed', 'scale'], storia: 'Conta le stelle ogni notte. Ne manca sempre una.' }),
   C('torretta', 0, 1, 'terra', 'Golem Osservatorio', 1, 80, 190, { kw: 'guardia', arc: 'custodi', art: ['golem'], storia: 'Porta un telescopio sulla schiena e una grande pazienza.' }),
   C('cignostella', 0, 1, 'acqua', 'Cigno di Rugiada Stellare', 1, 120, 150, { arc: 'stormo', art: ['heron'], storia: 'Ogni sua piuma è una promessa del mattino.' }),
@@ -606,7 +629,7 @@ const CARTE = [
   A('osservatorio', 0, 2, 'Osservatorio dell’Alba', { el: ['luce', 'aria'], f: 20, t: 20 }, [['tick', 1]], { storia: 'La cupola si apre solo per chi sa aspettare.' }),
   // Zenit
   C('scintillastro', 1, 1, 'fuoco', 'Scintilla Vagabonda', 0, 80, 50, { arc: 'meteore', kw: 'errante', art: ['gecko'], storia: 'È caduta dal cielo e ha chiesto indicazioni.' }),
-  C('galletastro', 1, 1, 'fuoco', 'Galletto Meteora', 0, 90, 40, { arc: 'meteore', cong: [['dmg', 60]], art: ['bird', 'comb'], storia: 'Atterra sempre prima di capire dove.' }),
+  C('galletastro', 1, 1, 'fuoco', 'Galletto Meteora', 0, 100, 60, { arc: 'meteore', cong: [['dmg', 60]], art: ['bird', 'comb'], storia: 'Atterra sempre prima di capire dove.' }),
   C('lancierestella', 1, 1, 'fuoco', 'Lanciere della Stella Rossa', 1, 150, 110, { arc: 'legione', cong: [['temp', 'aAll', 40]], art: ['knight', 'plume'], storia: 'Si orienta con una stella che non è sulle mappe.' }),
   C('mozzoastro', 1, 1, 'acqua', 'Mozzo delle Costellazioni', 1, 130, 120, { arc: 'ciurma', cong: [['draw', 1], ['dmg', 20]], art: ['robed', 'oar'], storia: 'Ha imparato a leggere dal cielo, mai dai libri.' }),
   C('cinghialastro', 1, 1, 'terra', 'Cinghiale Meteorite', 1, 170, 90, { arc: 'meteore', art: ['boar'], storia: 'Il cratere è suo. L’ha fatto lui.' }),
@@ -614,7 +637,7 @@ const CARTE = [
   C('leonessastro', 1, 2, 'fuoco', 'Leonessa Siderale', 2, 230, 170, { arc: 'braci', cong: [['hit', 'eStrong', 240]], art: ['lion'], storia: 'Caccia comete. Le piace che scappino.' }),
   C('centurioneastro', 1, 2, 'fuoco', 'Centurione della Volta', 2, 220, 190, { arc: 'legione', cong: [['ancora'], ['dmg', 30]], art: ['knight', 'plume'], storia: 'Tiene la posizione. Anche se la posizione è il cielo.' }),
   C('navigatrice', 1, 3, 'acqua', 'Navigatrice Astrale', 1, 160, 130, { arc: 'ciurma', open: [['draw', 1]], cong: [['dmg', 60]], art: ['robed', 'oar'], storia: 'Se il mare finisce, lei tira dritto.' }),
-  C('toroastro', 1, 3, 'fuoco', 'Toro delle Supernove', 2, 280, 160, { arc: 'meteore', cong: [['dmg', 100]], art: ['horned', 'bull'], storia: 'Quando carica, da qualche parte una stella esplode.' }),
+  C('toroastro', 1, 3, 'fuoco', 'Toro delle Supernove', 2, 290, 180, { arc: 'meteore', cong: [['dmg', 100]], art: ['horned', 'bull'], storia: 'Quando carica, da qualche parte una stella esplode.' }),
   C('sagittaria', 1, 4, 'fuoco', 'Sagittaria, Arco del Sole', 2, 300, 210, { arc: 'legione', atk: [['dmg', 40]], cong: [['hit', 'eAll', 180]], art: ['knight', 'plume'], storia: 'Mira alle stelle. Le stelle si spostano.' }),
   C('regolo', 1, 5, 'fuoco', 'Regolo, Cuore del Leone', 2, 350, 260, { arc: 'meteore', kw: 'furia', cong: [['temp', 'aAll', 60]], art: ['lion', 'crown'], storia: 'La stella più superba, e con ottime ragioni.' }),
   C('ipernova', 1, 6, 'fuoco', 'Ipernova, Furia del Cielo', 3, 450, 330, { arc: 'meteore', open: [['dmg', 80]], cong: [['kill', 'eStrong'], ['dmg', 100]], art: ['dragon'], storia: 'L’ultima luce che vedrai sarà bellissima.' }),
@@ -626,16 +649,16 @@ const CARTE = [
   I('esplosionestellare', 1, 3, 'Morte di una Stella', 'death', [['dmg', 70], ['buff', 'eAll', -20, -20]], { art: ['volcano'], storia: 'Non se ne va in silenzio.' }),
   A('cratere', 1, 2, 'Cratere della Stella Caduta', { el: ['fuoco', 'terra'], f: 30, t: 10 }, [['dmg', 30]], { storia: 'Qui è caduta una stella, e non ha smesso di arrabbiarsi.' }),
   // Vespro
-  C('gattostella', 2, 1, 'ombra', 'Gatto delle Stelle Rubate', 0, 60, 60, { arc: 'ladri', cong: [['draw', 1], ['discard', 1]], art: ['cat'], storia: 'Ne porta sempre una in bocca, e nega tutto.' }),
-  C('saltacometa', 2, 1, 'aria', 'Saltimbanco delle Comete', 0, 80, 50, { arc: 'meteore', cong: [['bounce', 'eWeak']], art: ['puppet'], storia: 'La scia fa parte del numero.' }),
+  C('gattostella', 2, 1, 'ombra', 'Gatto delle Stelle Rubate', 0, 80, 80, { arc: 'ladri', cong: [['draw', 1], ['discard', 1]], art: ['cat'], storia: 'Ne porta sempre una in bocca, e nega tutto.' }),
+  C('saltacometa', 2, 1, 'aria', 'Saltimbanco delle Comete', 0, 100, 80, { arc: 'meteore', cong: [['bounce', 'eWeak']], art: ['puppet'], storia: 'La scia fa parte del numero.' }),
   C('polverina', 2, 1, 'aria', 'Falena Astrale', 1, 120, 110, { arc: 'astrali', kw: 'errante', open: [['buff', 'eStrong', -20, 0]], art: ['moth'], storia: 'Segue ogni luce, e quindi sta bene ovunque.' }),
-  C('ladrameridiana', 2, 1, 'ombra', 'Borseggiatrice della Volta', 1, 130, 110, { arc: 'ladri', cong: [['discard', 1]], art: ['robed', 'moon'], storia: 'Il cielo ha tasche profonde, ma lei ha dita lunghe.' }),
+  C('ladrameridiana', 2, 1, 'ombra', 'Borseggiatrice della Volta', 1, 150, 130, { arc: 'ladri', cong: [['discard', 1]], art: ['robed', 'moon'], storia: 'Il cielo ha tasche profonde, ma lei ha dita lunghe.' }),
   C('ventaglina', 2, 1, 'aria', 'Danzatrice del Vespro', 1, 140, 120, { arc: 'compagnia', art: ['robed', 'mermaid'], storia: 'Fa calare la sera con un gesto del polso.' }),
   C('indovina', 2, 2, 'ombra', 'Indovina degli Astri', 1, 130, 140, { arc: 'astrali', cong: [['draw', 1], ['delay', 1]], art: ['robed', 'candle'], storia: 'Vede il futuro. Lo vende a metà prezzo, perché è brutto.' }),
   C('volpecielo', 2, 2, 'ombra', 'Volpe dell’Aurora Boreale', 2, 210, 180, { arc: 'ladri', kw: 'elusiva', art: ['cat', 'fox'], storia: 'La coda si vede da tre regni di distanza.' }),
   C('giocolierelune', 2, 2, 'aria', 'Giocoliere di Lune', 2, 200, 190, { arc: 'compagnia', cong: [['reseal', 'eStrong', 2]], art: ['puppet'], storia: 'Ne aveva quattro. Le maree ringraziano per la quarta.' }),
   C('specchioastrale', 2, 3, 'acqua', 'Riflesso della Volta', 1, 140, 140, { arc: 'astrali', kw: 'errante', cong: [['bounce', 'eStrong']], art: ['mirror'], storia: 'Prende la forma di chi manca.' }),
-  C('contrabbandiera', 2, 3, 'ombra', 'Contrabbandiera di Stelle', 2, 220, 190, { arc: 'ladri', open: [['draw', 1]], cong: [['discard', 2]], art: ['robed', 'tophat'], storia: 'Merce delicata: tenere al buio.' }),
+  C('contrabbandiera', 2, 3, 'ombra', 'Contrabbandiera di Stelle', 2, 240, 210, { arc: 'ladri', open: [['draw', 1]], cong: [['discard', 2]], art: ['robed', 'tophat'], storia: 'Merce delicata: tenere al buio.' }),
   C('astrologo', 2, 3, 'aria', 'Astrologo di Corte', 2, 200, 220, { arc: 'astrali', open: [['push', 1]], cong: [['draw', 2]], art: ['robed', 'tophat'], storia: 'Il re gli chiede consigli. Il cielo gli chiede il conto.' }),
   C('gemelle', 2, 4, 'aria', 'Le Gemelle Celesti', 2, 250, 240, { arc: 'compagnia', kw: 'elusiva', cong: [['bounce', 'eStrong'], ['draw', 1]], art: ['ballerina'], storia: 'Una dice sempre la verità. Anche l’altra, purtroppo.' }),
   C('cassiopea', 2, 5, 'ombra', 'Cassia, Regina Capovolta', 2, 290, 300, { arc: 'ladri', open: [['discard', 1]], cong: [['buff', 'eAll', -40, -40], ['draw', 2]], art: ['robed', 'queen'], storia: 'Ha rubato un trono di stelle e ci siede al contrario.' }),
@@ -644,11 +667,11 @@ const CARTE = [
   R('voltaceleste', 2, 2, 'Crepa nella Volta', [['reseal', 'T', 1], ['draw', 1]], { need: 'enemy', no: ['evoca'], art: ['door'], storia: 'Nessuno guardi dentro. Nessuno guardi fuori.' }),
   R('eclissitotale', 2, 4, 'Eclissi Totale', [['buff', 'eAll', -50, -30], ['delay', 1], ['draw', 1]], { art: ['mask'], storia: 'Quattro minuti di buio, e il mondo non fu più lo stesso.' }),
   I('polverestelle', 2, 1, 'Polvere negli Occhi', 'attack', [['buff', 'ctx', -50, 0]], { art: ['star'], storia: 'È polvere di stelle. Brucia lo stesso.' }),
-  I('buconero', 2, 3, 'Orizzonte degli Eventi', 'attack', [['stop'], ['bounce', 'ctx']], { art: ['whirl'], storia: 'Ciò che entra torna indietro, ma molto confuso.' }),
+  I('buconero', 2, 3, 'Orizzonte degli Eventi', 'attack', [['stop'], ['bounce', 'ctx'], ['self', 60]], { art: ['whirl'], storia: 'Ciò che entra torna indietro, ma molto confuso.' }),
   A('ponteastri', 2, 2, 'Ponte degli Astri', { el: ['aria', 'ombra'], f: 20, t: 20 }, [['delay', 'T', 1]], { need: 'nemsig', storia: 'Un passo, una stella. Mai guardare giù.' }),
   // Notte
   C('lumecosmico', 3, 1, 'ombra', 'Fuoco Fatuo Siderale', 0, 70, 50, { arc: 'astrali', kw: 'errante', art: ['ghost'], storia: 'Anche le stelle, morendo, lasciano un fantasma.' }),
-  C('topoluna', 3, 1, 'ombra', 'Topo di Luna', 0, 80, 70, { arc: 'defunti', cong: [['dmg', 40], ['heal', 40]], art: ['hare', 'mouse'], storia: 'Ogni notte ne rosicchia uno spicchio.' }),
+  C('topoluna', 3, 1, 'ombra', 'Topo di Luna', 0, 90, 90, { arc: 'defunti', cong: [['dmg', 40], ['heal', 40]], art: ['hare', 'mouse'], storia: 'Ogni notte ne rosicchia uno spicchio.' }),
   C('lupostella', 3, 1, 'ombra', 'Lupo della Prima Stella', 1, 150, 110, { arc: 'meteore', cong: [['hit', 'eWeak', 140]], art: ['cat', 'wolf'], storia: 'Ulula solo quando appare lei.' }),
   C('gufoorrery', 3, 1, 'aria', 'Gufo Planetario', 1, 110, 150, { arc: 'automi', cong: [['tick', 2]], art: ['owl', 'gear'], storia: 'Dentro la testa gli girano otto pianeti.' }),
   C('naufragostelle', 3, 1, 'acqua', 'Naufrago delle Stelle', 1, 140, 120, { arc: 'ciurma', art: ['robed', 'oar'], storia: 'La sua zattera galleggia dove il mare è cielo.' }),
@@ -663,7 +686,7 @@ const CARTE = [
   C('vuoto', 3, 6, 'ombra', 'Nyxar, il Cielo Vuoto', 3, 400, 380, { arc: 'astrali', kw: 'errante', death: [['kill', 'eStrong']], cong: [['kill', 'eStrong'], ['heal', 100]], art: ['dragon', 'moon'], storia: 'Prima delle stelle c’era lui. Dopo, ci sarà di nuovo.' }),
   R('requiemastri', 3, 1, 'Requiem per una Stella', [['dmg', 30], ['heal', 30], ['draw', 1]], { no: ['attacco'], art: ['bell'], storia: 'L’hanno suonato piano, per non svegliare le altre.' }),
   R('lunanera', 3, 2, 'Luna Nera', [['hour', 3], ['buff', 'aAll', 20, 10]], { art: ['gnomon'], storia: 'La notte più lunga comincia senza avvisare.' }),
-  R('ritornoastri', 3, 4, 'Ritorno delle Stelle Perdute', [['revive', 3]], { no: ['attacco'], art: ['star'], storia: 'Erano morte da secoli. La loro luce no.' }),
+  R('ritornoastri', 3, 4, 'Ritorno delle Stelle Perdute', [['revive', 3], ['draw', 1]], { no: ['attacco'], art: ['star'], storia: 'Erano morte da secoli. La loro luce no.' }),
   I('stellacattiva', 3, 1, 'Cattiva Stella', 'open', [['buff', 'ctx', -40, -40]], { art: ['star'], storia: 'Nascere sotto di lei è già un errore.' }),
   I('gravita', 3, 3, 'Gravità Implacabile', 'attack', [['hit', 'ctx', 240]], { art: ['whirl'], storia: 'Tutto cade. È solo questione di quando.' }),
   A('cimiterostelle', 3, 2, 'Mare delle Stelle Spente', { el: ['ombra', 'acqua'], f: 20, t: 20 }, [['heal', 20], ['dmg', 20]], { storia: 'Ogni onda è una luce che ha smesso.' })
@@ -678,7 +701,7 @@ const CARTE = [
   C('driade', 0, 2, 'terra', 'Driade delle Betulle', 1, 120, 150, { arc: 'silvani', rad: [['buff', 'aAll', 0, 10]], art: ['robed', 'sun'], storia: 'Sussurra ai tronchi, e i tronchi si raddrizzano.' }),
   C('picchio', 0, 2, 'aria', 'Picchio Carpentiere', 1, 140, 140, { arc: 'fatati', rad: [['tick', 1]], art: ['bird', 'comb'], storia: 'Costruisce porte per chi deve ancora arrivare.' }),
   C('entelder', 0, 2, 'terra', 'Sambuco Errante', 2, 180, 240, { arc: 'silvani', kw: 'guardia', rad: [['buff', 'self', 10, 20]], art: ['tree'], storia: 'Si è spostato di tre passi. Dal secolo scorso.' }),
-  C('tassosaggio', 0, 3, 'terra', 'Tasso Cantastorie', 1, 140, 170, { arc: 'custodi', rad: [['draw', 1], ['self', 10]], art: ['robed', 'candle'], storia: 'Ogni storia comincia con: “Quando ero piccolo, e c’erano i draghi”.' }),
+  C('tassosaggio', 0, 3, 'terra', 'Tasso Cantastorie', 1, 150, 190, { arc: 'custodi', rad: [['draw', 1], ['self', 10]], art: ['robed', 'candle'], storia: 'Ogni storia comincia con: “Quando ero piccolo, e c’erano i draghi”.' }),
   C('aironebosco', 0, 3, 'acqua', 'Airone delle Sorgenti', 2, 200, 220, { arc: 'stormo', rad: [['heal', 40]], art: ['heron'], storia: 'Sta immobile finché l’acqua non dimentica che c’è.' }),
   C('unicornobosco', 0, 3, 'luce', 'Unicorno Muschiato', 2, 210, 230, { arc: 'fatati', rad: [['shield', 'aWeak'], ['heal', 20]], art: ['horse'], storia: 'Chi lo cerca non lo trova. Chi si perde, sì.' }),
   C('querciamadre', 0, 4, 'terra', 'Quercia dei Mille Nidi', 2, 200, 310, { kw: 'guardia', arc: 'silvani', rad: [['heal', 40], ['buff', 'self', 0, 20]], art: ['tree'], storia: 'Non ha mai cantato. Ma ospita tutti quelli che lo fanno.' }),
@@ -699,7 +722,7 @@ const CARTE = [
   C('tassoardente', 1, 2, 'fuoco', 'Tasso dei Carboni', 1, 140, 140, { arc: 'braci', rad: [['buff', 'self', 20, 10]], art: ['boar'], storia: 'Scava finché non trova qualcosa di caldo.' }),
   C('pianticarnivora', 1, 2, 'terra', 'Pianta Carnivora', 2, 210, 210, { arc: 'silvani', rad: [['hit', 'eWeak', 100]], art: ['thorns'], storia: 'Vegetariana solo per definizione.' }),
   C('centaura', 1, 2, 'fuoco', 'Centaura del Solleone', 2, 240, 180, { arc: 'legione', rad: [['temp', 'aAll', 30], ['dmg', 20]], art: ['horse'], storia: 'Nessuno l’ha mai vista riposare. Eppure è quando è ferma che fa più paura.' }),
-  C('salamandrabosco', 1, 3, 'fuoco', 'Salamandra del Sottobosco', 1, 160, 130, { arc: 'braci', rad: [['dmg', 40]], art: ['gecko'], storia: 'Dove dorme, l’inverno successivo non nevica.' }),
+  C('salamandrabosco', 1, 3, 'fuoco', 'Salamandra del Sottobosco', 1, 170, 150, { arc: 'braci', rad: [['dmg', 40]], art: ['gecko'], storia: 'Dove dorme, l’inverno successivo non nevica.' }),
   C('orsofuoco', 1, 3, 'fuoco', 'Orso degli Incendi', 2, 250, 200, { arc: 'braci', rad: [['buff', 'self', 30, 10]], art: ['boar'], storia: 'Dopo di lui il bosco ricresce più forte. Se ricresce.' }),
   C('generalecervo', 1, 4, 'terra', 'Cervo Volante Corazzato', 2, 290, 230, { arc: 'legione', kw: 'furia', rad: [['buff', 'self', 20, 20]], art: ['beetle'], storia: 'La sua corazza ha le incisioni di quaranta battaglie, tutte vinte di corna.' }),
   C('sirrush', 1, 5, 'fuoco', 'Boscofuoco, Drago delle Resine', 2, 340, 280, { arc: 'braci', rad: [['dmg', 60], ['buff', 'self', 20, 0]], art: ['dragon'], storia: 'È nato da una goccia d’ambra con dentro una scintilla.' }),
@@ -756,7 +779,7 @@ const CARTE = [
   ]),
   ...serie(9, [
   // Alba
-  C('gerboa', 0, 1, 'terra', 'Gerboa dell’Oasi', 0, 80, 90, { arc: 'miraggi', mir: [['heal', 80], ['tick', 1]], art: ['hare'], storia: 'Salta via prima che tu finisca di dire “che carino”.' }),
+  C('gerboa', 0, 1, 'terra', 'Gerboa dell’Oasi', 0, 90, 110, { arc: 'miraggi', mir: [['heal', 80], ['tick', 1]], art: ['hare'], storia: 'Salta via prima che tu finisca di dire “che carino”.' }),
   C('ibis', 0, 1, 'aria', 'Ibis Scriba', 0, 90, 80, { arc: 'dinastia', mir: [['draw', 1]], art: ['heron'], storia: 'Annota tutto. Anche quello che non è ancora successo.' }),
   C('acquaiola', 0, 1, 'acqua', 'Portatrice d’Acqua', 1, 110, 160, { arc: 'custodi', open: [['heal', 30]], mir: [['heal', 40]], art: ['robed', 'scale'], storia: 'Nel deserto è più ricca di un re.' }),
   C('obeliscoguardia', 0, 1, 'terra', 'Obelisco Vigilante', 1, 100, 210, { kw: 'guardia', arc: 'dinastia', art: ['golem'], storia: 'Ha imparato a stare fermo da chi l’ha scolpito.' }),
@@ -777,7 +800,7 @@ const CARTE = [
   I('falsaoasi', 0, 3, 'Falsa Oasi', 'attack', [['stop'], ['heal', 60]], { art: ['mirror'], storia: 'Aveva una sete tale che bevve lo stesso.' }),
   A('oasi', 0, 2, 'Oasi delle Palme', { el: ['acqua', 'luce'], f: 10, t: 30 }, [['heal', 40]], { storia: 'L’unico posto del deserto dove si sussurra.' }),
   // Zenit
-  C('lucertolasole', 1, 1, 'fuoco', 'Lucertola Fulminea', 0, 110, 70, { arc: 'braci', mir: [['dmg', 40]], art: ['gecko'], storia: 'Corre su due zampe, perché le altre due scottano.' }),
+  C('lucertolasole', 1, 1, 'fuoco', 'Lucertola Fulminea', 0, 120, 80, { arc: 'braci', mir: [['dmg', 40]], art: ['gecko'], storia: 'Corre su due zampe, perché le altre due scottano.' }),
   C('predonesabbia', 1, 1, 'fuoco', 'Razziatore delle Dune', 1, 160, 130, { arc: 'legione', mir: [['dmg', 40]], art: ['knight', 'plume'], storia: 'Arriva col vento, e se ne va con le tende.' }),
   C('scarabeofuoco', 1, 1, 'fuoco', 'Scarabeo del Mezzodì', 0, 100, 80, { arc: 'dinastia', mir: [['temp', 'aAll', 30]], art: ['beetle'], storia: 'Spinge il sole un pezzetto alla volta.' }),
   C('fabbroarmi', 1, 1, 'terra', 'Lottatrice delle Carovane', 1, 150, 140, { arc: 'legione', art: ['knight', 'plume'], storia: 'Scorta mercanti. Li scorta anche da se stessi.' }),
@@ -787,7 +810,7 @@ const CARTE = [
   C('scorpionere', 1, 2, 'fuoco', 'Scorpione delle Fornaci', 1, 170, 140, { arc: 'braci', mir: [['hit', 'eWeak', 150]], art: ['scorpion'], storia: 'La sua ombra punge quasi quanto lui.' }),
   C('djinnfuoco', 1, 3, 'fuoco', 'Ifrit della Lampada', 2, 280, 180, { arc: 'miraggi', mir: [['dmg', 100]], art: ['volcano'], storia: 'Esaudisce tre desideri. I suoi.' }),
   C('regineamazzoni', 1, 3, 'terra', 'Capitana delle Sabbie Rosse', 1, 190, 150, { arc: 'legione', atk: [['temp', 'self', 30]], mir: [['temp', 'aAll', 50]], art: ['knight', 'plume'], storia: 'Ha perso una battaglia sola, e l’ha rifatta.' }),
-  C('monteone', 1, 3, 'terra', 'Ariete delle Sabbie Roventi', 2, 270, 190, { arc: 'braci', atk: [['dmg', 20]], mir: [['dmg', 40], ['tick', 1]], art: ['horned', 'ram'], storia: 'Il suo vello è sabbia che ha deciso di arrabbiarsi.' }),
+  C('monteone', 1, 3, 'terra', 'Ariete delle Sabbie Roventi', 2, 290, 210, { arc: 'braci', atk: [['dmg', 20]], mir: [['dmg', 40], ['tick', 1]], art: ['horned', 'ram'], storia: 'Il suo vello è sabbia che ha deciso di arrabbiarsi.' }),
   C('leonesabbia', 1, 4, 'fuoco', 'Leone di Sabbia', 2, 320, 210, { arc: 'braci', death: [['selfhand']], mir: [['dmg', 60]], art: ['lion'], storia: 'Lo disperdi. Si ricompone. Si è offeso.' }),
   C('sekhmira', 1, 5, 'fuoco', 'Sekhara, Ira del Sole', 2, 360, 280, { arc: 'dinastia', kw: 'furia', mir: [['hit', 'eAll', 200], ['dmg', 40]], art: ['lion', 'crown'], storia: 'Il sole l’ha mandata a dare un avvertimento. Lei ha frainteso.' }),
   C('apofis', 1, 6, 'fuoco', 'Azhar, Serpente del Mezzogiorno', 3, 450, 350, { arc: 'braci', open: [['bounce', 'aWeak'], ['hit', 'eStrong', 350]], mir: [['dmg', 150]], art: ['cobra'], storia: 'È lungo quanto l’orizzonte. Quello che chiamavi duna respira.' }),
@@ -807,7 +830,7 @@ const CARTE = [
   C('contrabspezie', 2, 2, 'ombra', 'Trafficante di Spezie', 1, 160, 150, { arc: 'ladri', open: [['bounce', 'aWeak'], ['draw', 1]], art: ['robed', 'tophat'], storia: 'Zafferano fuori, segreti dentro.' }),
   C('sciacallodorato', 2, 2, 'ombra', 'Volpe del Deserto Viola', 2, 220, 200, { kw: 'elusiva', arc: 'miraggi', mir: [['discard', 1]], art: ['cat', 'fox'], storia: 'Lascia sempre orme che tornano indietro.' }),
   C('illusionistad', 2, 3, 'aria', 'Maestra dei Miraggi', 1, 170, 160, { arc: 'miraggi', open: [['bounce', 'aWeak']], mir: [['bounce', 'eStrong']], art: ['robed', 'mermaid'], storia: 'Ha costruito una città intera. Affitti bassi, muri assenti.' }),
-  C('visircorte', 2, 3, 'ombra', 'Visir delle Mille Trame', 2, 220, 230, { arc: 'ladri', open: [['delay', 1]], mir: [['discard', 1], ['draw', 1]], art: ['robed', 'tophat'], storia: 'Consiglia il sultano. Il sultano non ricorda di averlo assunto.' }),
+  C('visircorte', 2, 3, 'ombra', 'Visir delle Mille Trame', 2, 240, 250, { arc: 'ladri', open: [['delay', 1]], mir: [['discard', 1], ['draw', 1]], art: ['robed', 'tophat'], storia: 'Consiglia il sultano. Il sultano non ricorda di averlo assunto.' }),
   C('sfingeviola', 2, 4, 'aria', 'Lamia degli Specchi', 2, 270, 250, { arc: 'compagnia', mir: [['reseal', 'eStrong', 3], ['draw', 1]], art: ['cobra'], storia: 'Ogni specchio ti mostra lei. Lei ti mostra la porta.' }),
   C('scheraza', 2, 5, 'aria', 'Sherade, Mille e Un Inganno', 2, 290, 320, { arc: 'miraggi', open: [['bounce', 'aWeak'], ['draw', 1]], mir: [['reseal', 'eStrong', 2], ['draw', 1]], art: ['robed', 'queen'], storia: 'Il finale arriva domani. Domani, dice, è un’altra storia.' }),
   C('fatamorg', 2, 6, 'acqua', 'Fata Morgana', 3, 360, 410, { arc: 'miraggi', kw: 'elusiva', open: [['bounce', 'aWeak']], mir: [['bounce', 'eStrong'], ['discard', 1], ['draw', 1]], art: ['robed', 'moon'], storia: 'Non è mai esistita. Eppure eccovi qui, a cercarla.' }),
@@ -819,7 +842,7 @@ const CARTE = [
   I('specchiocalore', 2, 3, 'Aria Tremolante', 'attack', [['stop'], ['bounce', 'ctx']], { art: ['mirror'], storia: 'Colpì l’aria. L’aria fece un inchino.' }),
   A('bazar', 2, 2, 'Bazar del Crepuscolo', { el: ['aria', 'ombra'], f: 20, t: 20 }, [['buff', 'eWeak', -20, -20]], { storia: 'Si vende tutto. Soprattutto ciò che era già tuo.' }),
   // Notte
-  C('mummietta', 3, 1, 'terra', 'Mummia Pasticciona', 0, 80, 90, { arc: 'dinastia', mir: [['heal', 30], ['dmg', 20]], art: ['skull'], storia: 'Si srotola a metà delle frasi.' }),
+  C('mummietta', 3, 1, 'terra', 'Mummia Pasticciona', 0, 90, 110, { arc: 'dinastia', mir: [['heal', 30], ['dmg', 20]], art: ['skull'], storia: 'Si srotola a metà delle frasi.' }),
   C('cornacchiad', 3, 1, 'aria', 'Avvoltoio delle Rovine', 0, 100, 70, { arc: 'defunti', mir: [['dmg', 40]], art: ['bird', 'crow'], storia: 'Gira in tondo. È il suo modo di fare la fila.' }),
   C('scarabeonero', 3, 1, 'ombra', 'Scarabeo dei Sepolcri', 1, 130, 150, { arc: 'automi', mir: [['tick', 1], ['heal', 20]], art: ['beetle'], storia: 'Un ingranaggio, sei zampe, tremila anni di garanzia.' }),
   C('sciacallonero', 3, 1, 'ombra', 'Sciacallo della Necropoli', 1, 160, 130, { arc: 'branco', mir: [['hit', 'eWeak', 120]], art: ['cat', 'wolf'], storia: 'Non scava per fame. Scava per curiosità.' }),
@@ -1096,14 +1119,14 @@ const MECCANICHE = {
 // Traguardi: chiave in S.stat, soglia, premio in granelli
 const TRAGUARDI = [
   ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi tutti i 9 rivali'],
-  ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte con una carta'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
+  ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
   ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la prima parte della storia'],
   ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi tutti i 9 rivali a Difficile'],
   ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi tutti i 9 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
-  ['ombre', 40, 250, 'Sposta l’ora 40 volte con una carta'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
+  ['ombre', 40, 250, 'Sposta l’ora 40 volte'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
   ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova tutte le 40 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
   ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia']
 ];
@@ -1187,4 +1210,4 @@ function mazzoStoria(r, liv = 1) {
   }
   MAZZI_RIVALI[r.id] = m; return [...m];
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { CLESSIDRA, LEGGI, PROVE, MERIDIANA, descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
