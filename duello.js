@@ -50,7 +50,7 @@ function casella(c, lato, k, M) {
   const pre = bers && scelta.k === 'unita' ? previsione(V.p[0].campo.find(x => x?.u === scelta.u), c) : '';
   const col = (v, base) => v > base ? 'su' : v < base ? 'giu' : '';
   // La retrovia del rivale resta coperta: si vedono solo i rintocchi di chi è in viaggio
-  const dentro = ignota && !c.sig ? `${dorso}<span class="nome velo">Coperta</span>` : c.sig ? `${ignota ? dorso : illustra(c.id)}<span class="attesaN sigillo">${quadranteR(c.sig, ignota ? 0 : b.r)}</span><span class="nome velo">In viaggio</span>` : `${illustra(c.id)}${olografia(b.rar)}<span class="nome">${breve(b.nome)}</span>${b.kw ? `<span class="kw">${PAROLE[b.kw][0]}</span>` : ''}${c.scudo ? '<span class="scudo" title="Scudo"></span>' : ''}${statistiche(F, T, col(F, b.f), col(T, b.t))}${elemento(b.el)}${nota ? OCCHIO : ''}`;
+  const dentro = ignota && !c.sig ? `${dorso}<span class="nome velo">Coperta</span>` : c.sig ? `${ignota ? dorso : illustra(c.id)}<span class="attesaN sigillo">${quadranteR(c.sig, ignota ? 0 : b.r)}</span><span class="nome velo">In viaggio</span>` : `${illustra(c.id)}${olografia(b.rar)}<span class="nome">${breve(b.nome)}</span>${b.kw ? `<span class="kw">${PAROLE[b.kw][0]}</span>` : ''}${c.scudo ? '<span class="scudo" title="Scudo"></span>' : ''}${statistiche(F, T, col(F, b.f), col(T, b.t))}<span class="attesaN sigillo desta">${b.stella ? STELLA : quadranteR(0, b.r)}</span>${elemento(b.el)}${nota ? OCCHIO : ''}`;
   const et = ignota && !c.sig ? 'Creatura coperta' : c.sig ? `${ignota ? 'Creatura coperta in viaggio' : b.nome + ' in viaggio'}, ${c.sig} rintocchi` : `${b.nome}, ${ELEMENTI[b.el].nome}, Forza ${F}, Vigore ${T}`;
   return `<div class="posto"><button class="pedina ${b.stella ? 'stella' : ''} ${ignota ? '' : 'k' + b.casa} ${ignota ? '' : 'rar' + b.rar} ${c.sig ? 'chiusa' : ''} ${ignota ? 'coperta' : ''} ${cls.join(' ')}" data-u="${c.u}" data-lato="${lato}" aria-label="${et}${bers ? ', bersaglio valido' : ''}${pre ? '. ' + pre.join(', ') : ''}">${dentro}</button>${pre ? `<span class="previsione">${pre.join('<br>')}</span>` : ''}</div>`;
 }
@@ -74,6 +74,12 @@ function fascia(i, M) {
 // Il pulsante porta alla prossima fase in cui puoi fare qualcosa; nel tutorial, a quella indicata dal passo
 const prossima = () => tut ? passoOra()?.fase || 4 : new Duello(clone(V)).prossimaFase();
 const barraFasi = () => FASI.map((f, n) => `<span class="${n === V.fase ? 'ora-fase' : n < V.fase ? 'passata' : ''}">${f.nome}</span>`).join('');
+// Sul tavolo gli avvisi si leggono nella riga dei consigli, così non coprono il campo
+let avvisoT = '', timerT;
+function avvisaTavolo(t) {
+  const c = $('#consiglio'); if (!c) return; avvisoT = t; c.textContent = t; c.classList.add('avviso'); $('#voce').textContent = t;
+  clearTimeout(timerT); timerT = setTimeout(() => { avvisoT = ''; const x = $('#consiglio'); if (x && V) { x.classList.remove('avviso'); x.textContent = consiglio(mosseMie()) } }, 4200);
+}
 function consiglio(M) {
   if (V.vince !== null) return 'Duello concluso.';
   if (tut && !V.attivo) return occupato ? '' : 'Segui le indicazioni.';
@@ -142,7 +148,7 @@ function disegnaTavolo() {
   const A = V.arena, att = M.some(m => m.a === 'bonus');
   $('#mezzo').innerHTML = `<button class="ora" data-spiega-ora aria-label="Ora in corso: ${CASE[V.ora].nome}. Come funziona la meridiana">${stemma(V.ora)}<b>${CASE[V.ora].nome}</b><span>+${REGOLE.bonusOra} alla Casa</span></button>${A ? `<button class="arenaA t-arena ${A.i ? 'sua' : 'mia'} ${att && !scelta ? 'pronta' : ''} ${scelta?.k === 'arena' ? 'sel' : ''}" data-arena>${illustra(A.id)}${segnoTipo('arena')}<span><b>${nm(A.id)}</b><small>${A.i ? `Arena ${diNome(rivale.nome)}` : att ? 'Usa il bonus' : 'La tua arena'}</small></span></button>` : '<span class="arenaA niente">Nessuna arena</span>'}<button class="tasto" id="fine" ${V.attivo || occupato || D.attesa || V.vince !== null || (tut && !passoOra()?.fine && !passoOra()?.fase) ? 'disabled' : ''}><small>Passa a</small>${FASI[V.attivo ? 4 : prossima()].nome}</button>`;
   $('#fasi').innerHTML = barraFasi(); $('#fasi').classList.toggle('sue', !!V.attivo);
-  $('#consiglio').textContent = consiglio(M);
+  $('#consiglio').textContent = avvisoT || consiglio(M); $('#consiglio').classList.toggle('avviso', !!avvisoT);
   const su = $('#suolo'), id = A ? A.id : ''; if (su.dataset.id !== id) { su.dataset.id = id; su.innerHTML = A ? illustra(A.id) : '' }
   const gioc = new Set(M.filter(m => m.h).map(m => m.h));
   $('#mano').style.setProperty('--n', V.p[0].mano.length);
@@ -177,7 +183,11 @@ const segnato = n => (n > 0 ? '+' : '−') + Math.abs(n);
 const cambio = e => e.ancora ? 'Attacca ancora' : [e.f && segnato(e.f) + ' Forza', e.vg && segnato(e.vg) + ' Vigore'].filter(Boolean).join('\n') || (e.su ? 'Più forte' : 'Più debole');
 function fluttua(dove, testo, cls) {
   const t = $('.tavolo'); if (!dove || !t) return; const a = dove.getBoundingClientRect(), b = t.getBoundingClientRect(), s = document.createElement('span');
-  s.className = 'fluttua ' + cls; s.textContent = testo; t.append(s); const m = s.offsetWidth / 2 + 6; s.style.left = Math.max(m, Math.min(b.width - m, a.left - b.left + a.width / 2)) + 'px'; s.style.top = dove.id === 'p1' ? a.bottom - b.top + 48 + 'px' : a.top - b.top + a.height / 2 + 'px'; // sotto la barra del rivale, non sopra al suo nome
+  s.className = 'fluttua ' + cls; s.textContent = testo; t.append(s);
+  // Danni e cure ai duellanti: il numero prende per un attimo il posto di “mano e mazzo”, accanto alla Vita
+  const conti = /^p[01]$/.test(dove.id) && $('.conti', dove.parentNode);
+  if (conti) { const r = conti.getBoundingClientRect(), f = dove.parentNode; s.classList.add('inFascia'); s.style.left = r.left - b.left + r.width / 2 + 'px'; s.style.top = a.top - b.top + a.height / 2 + 'px'; f.classList.add('colpita'); clearTimeout(f.colpo); f.colpo = setTimeout(() => f.classList.remove('colpita'), 1100); setTimeout(() => s.remove(), 1100); return }
+  const m = s.offsetWidth / 2 + 6; s.style.left = Math.max(m, Math.min(b.width - m, a.left - b.left + a.width / 2)) + 'px'; s.style.top = a.top - b.top + a.height / 2 + 'px';
   setTimeout(() => s.remove(), 1100);
 }
 async function annuncia(id, i, frase, tipo) {

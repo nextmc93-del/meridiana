@@ -47,6 +47,8 @@ function quadranteR(n, tot = n) {
   return `<svg class="quadranteR" viewBox="0 0 100 100" role="img" aria-label="Viaggio ${n}"><circle class="cassa" cx="50" cy="50" r="48"/><g class="spicchi">${spicchi}</g><text x="50" y="52">${n}</text></svg>`;
 }
 const STELLA = '<svg class="ic" viewBox="0 0 20 20" aria-label="Costellazione"><path d="M10 0L12.4 7.600L20 10L12.4 12.400L10 20L7.6 12.400L0 10L7.6 7.600Z"/></svg>';
+// Il segno in alto a sinistra di ogni carta: i rintocchi per le creature, la stella per le Costellazioni, il simbolo del tipo per le altre
+const distintivo = c => c.tipo === 'creatura' ? `<span class="attesaN">${c.stella ? STELLA : quadranteR(c.r)}</span>` : segnoTipo(c.tipo);
 const testoCarta = c => (c.stella ? `<strong>Unione:</strong> ${c.materiali}.<br>` : '') + testoBase(c);
 const testoBase = c => c.tipo === 'arena' ? `<strong>Bonus arena:</strong> ${c.bonusArena}<br><strong>Bonus possessore:</strong> ${c.bonusPossessore}` : (c.kw ? `<strong>${PAROLE[c.kw][0]}.</strong> ` : '') + evidenzia(c.testo);
 const espansione = c => c.stella ? { nome: 'Firmamento' } : ESPANSIONI[(c.serie || 1) - 1];
@@ -89,7 +91,7 @@ const glossario = id => { const c = DB[id], v = [c.el && [`Elemento ${ELEMENTI[c
 const statistiche = (f, t, cf = '', ct = '') => `<span class="ft"><b class="nf ${cf}">${ICONA.spada}${f}</b><b class="nt ${ct}">${ICONA.scudo}${t}</b></span>`;
 function cartina(id, pigra) {
   const c = DB[id];
-  return `<span class="cartina t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar}"><span class="interno">${illustra(id, pigra)}${olografia(c.rar)}<span class="targa"><span class="nome ${/\S{12}/.test(breve(c.nome)) ? 'n4' : breve(c.nome).length > 19 || /\S{10}/.test(breve(c.nome)) ? 'n3' : ''}">${breve(c.nome)}</span>${c.tipo === 'creatura' ? statistiche(c.f, c.t) : `<span class="ft tipo">${TIPI[c.tipo]}</span>`}</span>${c.tipo === 'creatura' ? `<span class="attesaN">${c.stella ? STELLA : quadranteR(c.r)}</span>${elemento(c.el)}` : segnoTipo(c.tipo)}${c.stella ? '' : gemma(c.rar)}</span></span>`;
+  return `<span class="cartina t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar}"><span class="interno">${illustra(id, pigra)}${olografia(c.rar)}<span class="targa"><span class="nome ${/\S{12}/.test(breve(c.nome)) ? 'n4' : breve(c.nome).length > 19 || /\S{10}/.test(breve(c.nome)) ? 'n3' : ''}">${breve(c.nome)}</span>${c.tipo === 'creatura' ? statistiche(c.f, c.t) : `<span class="ft tipo">${TIPI[c.tipo]}</span>`}</span>${distintivo(c)}${c.tipo === 'creatura' ? elemento(c.el) : ''}${c.stella ? '' : gemma(c.rar)}</span></span>`;
 }
 const dorso = `<span class="dorso">${segno('dorso', '')}</span>`;
 
@@ -117,7 +119,7 @@ finestra.addEventListener('click', e => {
   const y = scrollY; VISTE[document.body.dataset.vista](); scrollTo(0, y);
 });
 let timerAvviso;
-function avvisa(t) { const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
+function avvisa(t) { if ($('#duello') && !finestra.open) return avvisaTavolo(t); const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
 function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('bene') } return n }
 
 function soldi() { $('#soldi').innerHTML = S ? `<b>${S.soldi}</b> granelli` : '' }
@@ -256,7 +258,7 @@ const infoPosto = (id, ferma, m) => { if (!id) return ferma ? '<div>Tocca una ca
   return `<div><b>${breve(c.nome)}</b>${c.stella ? 'Costellazione' : TIPI[c.tipo]}, ${RARITA[c.rar]}${c.tipo === 'creatura' ? `, ${c.f}/${c.t}` : ''}</div>${ferma ? '' : `<button class="mini" data-carta="${id}">Vedi</button>${c.stella ? `<button class="mini" data-via-cielo="${id}">Togli</button>` : `<button class="mini" data-meno="${id}">Togli</button><button class="mini" data-metti="${id}" ${entra(m, id) ? '' : 'disabled'} aria-label="Aggiungi un’altra copia">+1</button>`}`}` };
 function tavolaMazzo(m, cielo, { base = null, ferma = false } = {}) {
   const l = inOrdine(m), k = {}, prima = {}; if (base) for (const id of base) prima[id] = (prima[id] || 0) + 1;
-  const sel = ferma ? null : postoScelto, posto = (id, i, extra = '') => `<button class="postoM r${DB[id].rar} k${DB[id].casa} ${extra} ${sel && sel[0] === id && sel[1] === i ? 'scelto' : ''}" data-slot="${id}" data-i="${i}" aria-label="${DB[id].nome}">${illustra(id, ferma)}</button>`;
+  const sel = ferma ? null : postoScelto, posto = (id, i, extra = '') => `<button class="postoM r${DB[id].rar} k${DB[id].casa} ${extra} ${sel && sel[0] === id && sel[1] === i ? 'scelto' : ''}" data-slot="${id}" data-i="${i}" aria-label="${DB[id].nome}">${illustra(id, ferma)}${distintivo(DB[id])}</button>`;
   const barra = `<div class="barraG"><b>${m.length}</b><span>di ${REGOLE.mazzoMax}${m.length < REGOLE.mazzoMin ? `, min ${REGOLE.mazzoMin}` : ''}</span><i>${[4, 5, 6].map(q => `<span title="${RARITA[q]}" class="${quante(m, q) >= LIMITI[q] ? 'max' : ''}">${gemma(q)}${quante(m, q)}/${LIMITI[q]}</span>`).join('')}</i>${ferma ? '' : `<button class="mini" data-annulla ${passati[S.scelto]?.length ? '' : 'disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6v-4h5a4 4 0 0 1 0 8h-3v2h3a6 6 0 0 0 0-12H9z"/></svg>Annulla</button>`}</div>`;
   const griglia = barra + `<div class="postiM" role="group" aria-label="Carte del mazzo: ${m.length} di ${REGOLE.mazzoMax}">${Array.from({ length: Math.max(REGOLE.mazzoMax, l.length) }, (_, i) => { const id = l[i]; if (id) { k[id] = (k[id] || 0) + 1; return posto(id, i, base && k[id] > (prima[id] || 0) ? 'nuovo' : '') } return ferma ? '<span class="postoM libero"></span>' : `<button class="postoM libero ${i === l.length ? 'primo' : ''}" data-libero aria-label="Posto vuoto: vai alle tue carte">+</button>` }).join('')}</div>`, info = `<div class="infoM" aria-live="polite">${infoPosto(sel?.[0], ferma, m)}</div>`;
   const stelle = `<div class="cieloM"><p><b>Costellazioni</b> ${cielo.length} di ${FIRMAMENTO}${ferma || S.mazzi[S.scelto].cielo ? '' : ', automatiche'}</p>${Array.from({ length: FIRMAMENTO }, (_, i) => cielo[i] ? posto(cielo[i], 'c' + i, 'stellaM ' + (mancanti(DB[cielo[i]], m).length ? 'senza' : '')) : ferma ? '<span class="postoM libero"></span>' : '<button class="postoM libero" data-cielo aria-label="Posto vuoto: scegli una Costellazione">+</button>').join('')}</div>`;
