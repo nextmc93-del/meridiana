@@ -21,7 +21,7 @@ function avviaVistaDuello() {
   }
   prepara([...V.p.flatMap(p => [...p.mazzo, ...p.mano, ...p.cimitero, ...p.insidie, ...(p.cielo || []), ...p.campo.filter(Boolean)].map(c => c.id)), ...(V.arena ? [V.arena.id] : [])]);
   vista.innerHTML = `<section id="duello"><div class="tavolo"><div class="disco" id="disco">${segno('quadrante', '')}</div><div class="suolo" id="suolo"></div>
-    <div class="fascia" id="lui"></div><div class="campo"><div class="fila dietro" id="dietroLui"></div><div class="fila davanti" id="davantiLui"></div><div class="mezzo" id="mezzo"></div><div class="fila davanti" id="davantiMio"></div><div class="fila dietro" id="dietroMio"></div></div><div class="stato"><button class="fasi" id="fasi" aria-label="Fasi del turno: come funzionano"></button><p class="consiglio" id="consiglio"></p></div><div class="fascia" id="io"></div><div class="mano" id="mano"></div><div class="foglio" id="foglio"></div><div class="annuncio" id="annuncio"></div><div class="domanda" id="domanda" role="dialog" aria-label="Attivare un’insidia?" hidden></div></div><div id="faro" hidden></div><div class="passo" id="passo" hidden></div><aside><div id="lato"></div><ol id="diario"></ol></aside></section>`;
+    <div class="fascia" id="lui"></div><div class="campo"><div class="tappeto" id="tappeto"><i class="k${rivale.casa ?? 3}"></i><i class="k${casaPrevalente()}"></i></div><div class="fila dietro" id="dietroLui"></div><div class="fila davanti" id="davantiLui"></div><div class="mezzo" id="mezzo"></div><div class="fila davanti" id="davantiMio"></div><div class="fila dietro" id="dietroMio"></div></div><div class="stato"><button class="fasi" id="fasi" aria-label="Fasi del turno: come funzionano"></button></div><div class="miaRiga"><div class="fascia" id="io"></div><p class="consiglio" id="consiglio"></p></div><div class="mano" id="mano"></div><div class="foglio" id="foglio"></div><div class="annuncio" id="annuncio"></div><div class="domanda" id="domanda" role="dialog" aria-label="Attivare un’insidia?" hidden></div></div><div id="faro" hidden></div><div class="passo" id="passo" hidden></div><aside><div id="lato"></div><ol id="diario"></ol></aside></section>`;
   giraDisco(true); disegnaTavolo();
   if (ridotto() && !S.anim) avvisa('Le animazioni sono ridotte dalle impostazioni del dispositivo. Puoi attivarle dal Menu.');
   prosegui();
@@ -41,7 +41,7 @@ const OCCHIO = '<span class="occhio" title="Scoperta: il rivale la vede"><svg vi
 const fronteDesto = () => V.p[0].campo[0] && !V.p[0].campo[0].sig; // c'è una combattente che può difendere
 function casella(c, lato, k, M) {
   const schiera = scelta?.k === 'guarda' && !lato && !k && M.find(m => m.a === 'schiera' && m.u === scelta.u);
-  if (!c) return `<div class="posto"><button class="vuoto ${schiera ? 'bers' : ''}" ${schiera ? 'data-schiera' : 'disabled'}>${schiera ? 'Schiera qui' : k ? '' : 'Prima linea'}</button></div>`;
+  if (!c) return `<div class="posto"><button class="vuoto ${schiera ? 'bers' : ''}" ${schiera ? 'data-schiera' : 'disabled'} aria-label="${k ? 'Retrovia' : 'Prima linea'}, posto libero">${schiera ? 'Schiera qui' : k ? INCISE.retrovia : INCISE.prima + '<small>Prima linea</small>'}</button></div>`;
   const b = DB[c.id], F = forzaDi(V, c), T = vigoreDi(V, c), cls = [];
   const sel = scelta && scelta.u === c.u, bers = !!mira(M, c.u);
   const pronta = !lato && !scelta && (M.some(m => m.a === 'attacca' && m.u === c.u) || !fronteDesto() && M.some(m => m.a === 'schiera' && m.u === c.u));
@@ -54,7 +54,7 @@ function casella(c, lato, k, M) {
   const et = ignota && !c.sig ? 'Creatura coperta' : c.sig ? `${ignota ? 'Creatura coperta in viaggio' : b.nome + ' in viaggio'}, ${c.sig} rintocchi` : `${b.nome}, ${ELEMENTI[b.el].nome}, Forza ${F}, Vigore ${T}`;
   return `<div class="posto"><button class="pedina ${b.stella ? 'stella' : ''} ${ignota ? '' : 'k' + b.casa} ${ignota ? '' : 'rar' + b.rar} ${c.sig ? 'chiusa' : ''} ${ignota ? 'coperta' : ''} ${cls.join(' ')}" data-u="${c.u}" data-lato="${lato}" aria-label="${et}${bers ? ', bersaglio valido' : ''}${pre ? '. ' + pre.join(', ') : ''}">${dentro}</button>${pre ? `<span class="previsione">${pre.join('<br>')}</span>` : ''}</div>`;
 }
-const trappola = (i, k) => { const c = V.p[i].insidie[k]; return `<div class="posto">${c ? i ? `<span class="ins piena">${dorso}</span>` : `<button class="ins piena mia t-insidia" data-ins="${c.id}" aria-label="Insidia: ${nm(c.id)}">${illustra(c.id)}${segnoTipo('insidia')}<small>${nm(c.id)}</small></button>` : '<span class="ins">Insidia</span>'}</div>` };
+const trappola = (i, k) => { const c = V.p[i].insidie[k]; return `<div class="posto">${c ? i ? `<span class="ins piena">${dorso}</span>` : `<button class="ins piena mia t-insidia" data-ins="${c.id}" aria-label="Insidia: ${nm(c.id)}">${illustra(c.id)}${segnoTipo('insidia')}<small>${nm(c.id)}</small></button>` : `<span class="ins" role="img" aria-label="Posto per un’insidia">${INCISE.insidia}<small>Insidia</small></span>`}</div>` };
 // Cosa succede se attacchi: conta le statistiche visibili, non le insidie coperte
 function previsione(a, b) {
   if (V.p[1].campo.indexOf(b) > 0 && !b.vista) return ['Attacca'];
@@ -69,8 +69,21 @@ function previsione(a, b) {
 function fascia(i, M) {
   const p = V.p[i], n = i ? rivale.nome : 'Tu', dir = i && scelta?.k === 'unita' && !!mira(M, 'rivale');
   return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / REGOLE.vita * 100)}%"></i></button>
-    <span class="conti">${i ? `mano ${p.mano.length}, ` : ''}mazzo ${p.mazzo.length}</span>${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : `${p.cielo?.length ? `<button class="mini cielo ${M.some(m => m.a === 'unisci') ? 'pronta' : ''}" id="cielo" aria-label="Firmamento: ${n1(p.cielo.length, 'Costellazione', 'Costellazioni')}">${STELLA}${p.cielo.length}</button>` : ''}<button class="mini" id="cimitero">Cimitero ${p.cimitero.length}</button>`}`;
+    ${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : `${p.cielo?.length ? `<button class="mini cielo ${M.some(m => m.a === 'unisci') ? 'pronta' : ''}" id="cielo" aria-label="Firmamento: ${n1(p.cielo.length, 'Costellazione', 'Costellazioni')}">${STELLA}${p.cielo.length}</button>` : ''}`}`;
 }
+// La Casa più presente nel mazzo dà il colore alla propria metà del tappeto
+function casaPrevalente() {
+  const p = V.p[0], n = [0, 0, 0, 0]; for (const c of [...p.mazzo, ...p.mano]) n[DB[c.id].casa]++;
+  return n.indexOf(Math.max(...n));
+}
+const ventaglio = n => `<span class="ventaglioR" aria-hidden="true">${Array(Math.min(n, 5)).fill(dorso).join('')}</span>`;
+// Le pile ai lati della retrovia: il mazzo, che si assottiglia, e il cimitero con l'ultima carta caduta
+function pila(i, tipo) {
+  const l = V.p[i][tipo], n = l.length;
+  if (tipo === 'mazzo') return `<div class="posto lato"><span class="pila mazzoP ${n > 20 ? 'alta' : n > 8 ? 'media' : ''} ${n ? '' : 'finita'}" id="mazzo${i}" role="img" aria-label="${i ? 'Mazzo del rivale' : 'Il tuo mazzo'}: ${n1(n, 'carta', 'carte')}">${n ? dorso : ''}<b>${n}</b></span></div>`;
+  return `<div class="posto lato"><button class="pila cimP ${n ? '' : 'finita'}" ${i ? '' : 'id="cimitero"'} data-cimitero="${i}" aria-label="${i ? 'Cimitero del rivale' : 'Il tuo cimitero'}: ${n1(n, 'carta', 'carte')}">${n ? illustra(l.at(-1).id) : LAPIDE}<b>${n}</b></button></div>`;
+}
+const LAPIDE = '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M12 7v7M9.500 10h5"/></svg>', INCISE = { prima: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M20 4L8 16M13 19l6-6M11 19l-6-6M17 17l3 3M7 17l-3 3"/></svg>', insidia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500L21 12L12 21.500L3 12ZM12 7.500v5M12 15.800v.4"/></svg>', retrovia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.500 3c0 5 9 7 9 9s-9 4-9 9M16.500 3c0 5-9 7-9 9s9 4 9 9"/></svg>' };
 // Il pulsante porta alla prossima fase in cui puoi fare qualcosa; nel tutorial, a quella indicata dal passo
 const prossima = () => tut ? passoOra()?.fase || 4 : new Duello(clone(V)).prossimaFase();
 const barraFasi = () => FASI.map((f, n) => `<span class="${n === V.fase ? 'ora-fase' : n < V.fase ? 'passata' : ''}">${f.nome}</span>`).join('');
@@ -143,8 +156,9 @@ function disegnaTavolo() {
   $('#lui').innerHTML = fascia(1, M); $('#io').innerHTML = fascia(0, M);
   for (const i of [0, 1]) {
     const L = i ? 'Lui' : 'Mio', K = V.p[i].campo;
-    $('#davanti' + L).innerHTML = trappola(i, 0) + casella(K[0], i, 0, M) + trappola(i, 1); $('#dietro' + L).innerHTML = [1, 2, 3].map(k => casella(K[k], i, k, M)).join('');
+    $('#davanti' + L).innerHTML = trappola(i, 0) + casella(K[0], i, 0, M) + trappola(i, 1); $('#dietro' + L).innerHTML = pila(i, i ? 'mazzo' : 'cimitero') + [1, 2, 3].map(k => casella(K[k], i, k, M)).join('') + pila(i, i ? 'cimitero' : 'mazzo');
   }
+  $('#tappeto').dataset.turno = V.attivo;
   const A = V.arena, att = M.some(m => m.a === 'bonus');
   $('#mezzo').innerHTML = `<button class="ora" data-spiega-ora aria-label="Ora in corso: ${CASE[V.ora].nome}. Come funziona la meridiana">${stemma(V.ora)}<b>${CASE[V.ora].nome}</b><span>+${REGOLE.bonusOra} alla Casa</span></button>${A ? `<button class="arenaA t-arena rar${DB[A.id].rar} ${A.i ? 'sua' : 'mia'} ${att && !scelta ? 'pronta' : ''} ${scelta?.k === 'arena' ? 'sel' : ''}" data-arena aria-label="${nm(A.id)}, ${A.i ? `arena ${diNome(rivale.nome)}` : 'la tua arena'}${att ? '. Puoi usare il bonus' : ''}"><span class="telaA">${illustra(A.id)}${olografia(DB[A.id].rar)}${segnoTipo('arena')}<b>${nm(A.id)}</b>${att ? '<small>Bonus</small>' : ''}</span></button>` : '<span class="arenaA niente">Arena</span>'}<button class="tasto" id="fine" ${V.attivo || occupato || D.attesa || V.vince !== null || (tut && !passoOra()?.fine && !passoOra()?.fase) ? 'disabled' : ''}><small>Passa a</small>${FASI[V.attivo ? 4 : prossima()].nome}</button>`;
   $('#fasi').innerHTML = barraFasi(); $('#fasi').classList.toggle('sue', !!V.attivo);
@@ -185,8 +199,8 @@ function fluttua(dove, testo, cls) {
   const t = $('.tavolo'); if (!dove || !t) return; const a = dove.getBoundingClientRect(), b = t.getBoundingClientRect(), s = document.createElement('span');
   s.className = 'fluttua ' + cls; s.textContent = testo; t.append(s);
   // Danni e cure ai duellanti: il numero prende per un attimo il posto di “mano e mazzo”, accanto alla Vita
-  const conti = /^p[01]$/.test(dove.id) && $('.conti', dove.parentNode);
-  if (conti) { const r = conti.getBoundingClientRect(), f = dove.parentNode; s.classList.add('inFascia'); s.style.left = r.left - b.left + r.width / 2 + 'px'; s.style.top = a.top - b.top + a.height / 2 + 'px'; f.classList.add('colpita'); clearTimeout(f.colpo); f.colpo = setTimeout(() => f.classList.remove('colpita'), 1100); setTimeout(() => s.remove(), 1100); return }
+  const conti = /^p[01]$/.test(dove.id) && (dove.id === 'p0' ? $('#consiglio') : $('.conti', dove.parentNode));
+  if (conti) { const r = conti.getBoundingClientRect(), f = conti.parentNode; s.classList.add('inFascia'); s.style.left = r.left - b.left + r.width / 2 + 'px'; s.style.top = a.top - b.top + a.height / 2 + 'px'; f.classList.add('colpita'); clearTimeout(f.colpo); f.colpo = setTimeout(() => f.classList.remove('colpita'), 1100); setTimeout(() => s.remove(), 1100); return }
   const m = s.offsetWidth / 2 + 6; s.style.left = Math.max(m, Math.min(b.width - m, a.left - b.left + a.width / 2)) + 'px'; s.style.top = a.top - b.top + a.height / 2 + 'px';
   setTimeout(() => s.remove(), 1100);
 }
@@ -261,7 +275,7 @@ async function anima1(e) {
   }
   if (e.t === 'pesca') {
     V = e.s; disegnaTavolo(); suona('carta'); const x = e.i ? null : $(`[data-mano="${e.u}"]`);
-    if (x && !ridotto()) { const r = posto(x), d = posto($('#io .conti')), g = document.createElement('div'); g.innerHTML = dorso; g.style.cssText = `position:fixed;left:${r.l}px;top:${r.t}px;width:${r.w}px`; strato.append(g); x.style.visibility = 'hidden'; await muta(g, [{ transform: `translate(${d.x - r.x}px,${d.y - r.y}px) scale(.3) rotate(25deg)` }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(0)' }], 330); g.remove(); x.style.visibility = ''; await muta(x, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 110) } else await pausa(160);
+    if (x && !ridotto()) { const r = posto(x), d = posto($('#mazzo0')), g = document.createElement('div'); g.innerHTML = dorso; g.style.cssText = `position:fixed;left:${r.l}px;top:${r.t}px;width:${r.w}px`; strato.append(g); x.style.visibility = 'hidden'; await muta(g, [{ transform: `translate(${d.x - r.x}px,${d.y - r.y}px) scale(.3) rotate(25deg)` }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(0)' }], 330); g.remove(); x.style.visibility = ''; await muta(x, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 110) } else await pausa(160);
     return;
   }
   const sua = e.u && el(e.u);
@@ -371,7 +385,7 @@ vista.addEventListener('click', e => {
   if ('avanti' in d) return avantiPasso();
   if ('indietro' in d) return indietroPasso();
   if ('salta' in d) return pausaLezione();
-  if (b.id === 'cimitero') return mostraCimitero(0);
+  if (d.cimitero) return tut && +d.cimitero ? undefined : mostraCimitero(+d.cimitero);
   if (b.id === 'cielo') return mostraCielo();
   if (d.ins) { scelta = null; return mostraCarta(d.ins) }
   if ('mira' in d) { scelta.g = false; suona('carta'); return disegnaTavolo() }
