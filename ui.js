@@ -446,6 +446,7 @@ const VISTE = {
         modo('href="#storia"', illustra(cap.sfondo), 'Storia', p >= tot ? 'Due parti, dieci capitoli' : cap.nome, p >= tot ? 'Completata' : `${p} duelli vinti su ${tot}`),
         modo('href="#avversari"', illustra('helion'), 'Avversari', 'Nove rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
         modo('data-amici="lontano"', illustra('gemelli' in DB ? 'gemelli' : 'vesperia'), 'Multigiocatore', 'Sfida altre persone a distanza', 'Entra nella lobby'),
+        modo('href="#scambio"', illustra('mercante'), 'Scambio', 'Scambia le carte con altre persone', S.sospesi.length ? n1(S.sospesi.length, 'scambio in sospeso', 'scambi in sospeso') : scambioVivo() ? 'Scambio in corso' : 'Con un codice'),
         modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in otto lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div>${sezioneModi(modo)}</section>`;
   },
   avversari() {
@@ -458,7 +459,7 @@ const VISTE = {
   traguardi() {
     if (!S) return vai('gioca');
     const presi = S.presi.length, tot = TRAGUARDI.length, vinti = S.presi.reduce((a, i) => a + TRAGUARDI[i][2], 0);
-    vista.innerHTML = `<section class="traguardi"><h1>Traguardi</h1><p>I granelli si ricevono da soli appena raggiungi un obiettivo.</p><div class="sommaT"><div class="cerchioT" style="--p:${presi / tot * 100}%"><b>${Math.floor(presi / tot * 100)}%</b></div><dl><div><dt>Raggiunti</dt><dd>${presi} di ${tot}</dd></div><div><dt>Granelli ottenuti</dt><dd>${vinti}</dd></div></dl></div>
+    vista.innerHTML = `<section class="traguardi">${schedeObiettivi('traguardi')}<h1>Traguardi</h1><p>I granelli si ricevono da soli appena raggiungi un obiettivo.</p><div class="sommaT"><div class="cerchioT" style="--p:${presi / tot * 100}%"><b>${Math.floor(presi / tot * 100)}%</b></div><dl><div><dt>Raggiunti</dt><dd>${presi} di ${tot}</dd></div><div><dt>Granelli ottenuti</dt><dd>${vinti}</dd></div></dl></div>
       ${SEZIONI_TRAGUARDI.map(([nome, f]) => `<h2>${nome}</h2><ul>${Object.entries(f).map(([k, n]) => famigliaT(k, n)).join('')}</ul>`).join('')}</section>`;
   },
   impostazioni() {
@@ -505,6 +506,8 @@ const VISTE = {
       ${[carte.filter(c => !c.stella), carte.filter(c => c.stella)].map((gruppo, g) => `${g ? '<h2>Costellazioni</h2>' : ''}<div class="griglia">${gruppo.map(c => { const h = S.coll[c.id] || 0; return `<div class="voce ${h ? '' : 'manca'}"><button data-carta="${c.id}" aria-label="${c.numero}, ${c.nome}${h ? '' : ', non ottenuta'}">${cartina(c.id, true)}</button><small>${c.numero}/${carte.length}${h ? ` · ${n1(h, 'copia', 'copie')}` : ''}</small></div>` }).join('')}</div>`).join('')}</section>`;
   },
   storia() { vistaStoria() },
+  missioni() { vistaMissioni() },
+  scambio() { vistaScambio() },
   lezioni() {
     if (!S) return vai('gioca');
     LEZIONI = lezioniPer(S.base); const prossima = LEZIONI.findIndex((_, i) => !(S.lezioni >> i & 1));
@@ -533,6 +536,8 @@ const VISTE = {
     <h2>Parole chiave</h2><dl>${[...Object.values(PAROLE), ...Object.entries(MECCANICHE)].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
     <h2>Inizio della partita</h2><p>Chi inizia è deciso a caso: riceve ${REGOLE.manoIniziale + REGOLE.extraPrimo} carte e non può attaccare nel primo turno. Chi gioca per secondo riceve ${REGOLE.manoIniziale} carte e nel suo primo turno può evocare una creatura aggiuntiva con viaggio 0 o 1.</p>
     <h2>Multigiocatore</h2><p>Ognuno gioca dal proprio dispositivo. Nella lobby puoi registrare la tua sfida oppure accettarne una aperta. Per una sfida privata, uno crea un codice e l’altro lo inserisce. Le carte in mano, nel mazzo e le insidie restano segrete. Se il collegamento cade, la sfida si riprende dalla scheda Gioca. Dal sesto turno in poi si ricevono 100 granelli per la vittoria e 50 per la sconfitta.</p>
+    <h2>Scambio di carte</h2><p>Dalla scheda Gioca crei uno scambio e dai il codice all’altra persona. Ognuno offre fino a ${MAX_SCAMBIO} carte, che passano di mano solo quando confermate tutti e due. Se una proposta cambia, bisogna confermare di nuovo. Se il collegamento cade a metà, lo scambio resta in sospeso e si completa quando vi ritrovate.</p>
+    <h2>Missioni</h2><p>Ogni giorno ricevi tre missioni da ${PAGA_MISSIONI.g.granelli} granelli, ogni lunedì altre tre da ${PAGA_MISSIONI.s.granelli}. Se le completi tutte ottieni anche ${n1(PAGA_MISSIONI.g.buste, 'bustina', 'bustine')} per quelle del giorno e ${n1(PAGA_MISSIONI.s.buste, 'bustina', 'bustine')} per quelle della settimana. Una volta al giorno puoi cambiare una missione.</p>
     <h2>Difficoltà</h2><p>Ogni avversario si può affrontare a quattro difficoltà, che scegli prima del duello. Cambiano il suo mazzo, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
     <h2>Composizione del mazzo</h2><p>Un mazzo contiene da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} carte, con un massimo di ${REGOLE.copie} copie della stessa carta. Può includere fino a ${LIMITI[4]} epiche, al massimo 2 copie di ciascuna, e fino a ${LIMITI[5]} leggendarie, 1 sola copia di ciascuna. È ammessa <b>1 sola carta mitica</b> per mazzo. Le Costellazioni si contano a parte: fino a ${FIRMAMENTO}, di qualsiasi rarità, e non tolgono posto a epiche, leggendarie e mitica del mazzo. La Prima Ombra, l’avversaria finale, non rispetta questi limiti.</p><p>Quando il mazzo è esaurito, ogni pesca infligge danni crescenti: ${REGOLE.fatica}, poi ${REGOLE.fatica * 2} e così via.</p>
     <p class="tasti"><a class="tasto" href="#lezioni">Vai al tutorial</a></p></article>`;
@@ -582,10 +587,10 @@ const vai = n => { if (location.hash === '#' + n) mostra(); else location.hash =
 function mostra() {
   let n = location.hash.slice(1); if (!VISTE[n]) n = 'inizio';
   document.body.dataset.vista = n; if (n !== 'duello') document.body.dataset.ora = 2;
-  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : ['storia', 'avversari', 'lezioni', 'spedizione', 'boss', 'draft', 'settimana', 'enigmi'].includes(n) ? 'gioca' : n)));
+  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : n === 'traguardi' ? 'missioni' : ['scambio', 'storia', 'avversari', 'lezioni', 'spedizione', 'boss', 'draft', 'settimana', 'enigmi'].includes(n) ? 'gioca' : n)));
   if (finestra.open) finestra.close(); sacco = null; scena = null; document.body.classList.remove('apre', 'inScena');
   if (n !== 'duello') chiudiTutorial(); if (n !== 'duello' && n !== 'lezioni') esciProva(); if (n !== 'gioca') ricomincia = false;
-  if (S && ['gioca', 'traguardi'].includes(n) && premia().length) salva(); disegnaPieno();
+  if (n !== 'duello') passaMissioni(); if (S && ['gioca', 'traguardi'].includes(n) && premia().length) salva(); disegnaPieno();
   VISTE[n](); soldi(); disegnaNota(); aggiornaMoto();
   if (n !== 'duello') { scegliTema('menu'); impostaClima(-1); strato.replaceChildren() } if (n !== 'duello') scrollTo(0, 0);
 }
@@ -618,7 +623,7 @@ async function apriBustine(serie, n = 1, gratis = false) {
     const h = S.coll[id] || 0; S.coll[id] = h + 1;
     return { id, nuova: !h, nota: !h ? '' : h < maxCopie(id) ? `Copia ${h + 1} di ${maxCopie(id)}` : `In eccesso: ${h + 1 - maxCopie(id)}` };
   })) };
-  premia(); salva(); soldi(); document.body.classList.add('apre');
+  premia(); segna('bustine', n); passaMissioni(); salva(); soldi(); document.body.classList.add('apre');
   let a = $('#apertura'); if (!a) { a = document.createElement('div'); a.id = 'apertura'; a.setAttribute('role', 'region'); a.setAttribute('aria-label', 'Apertura delle bustine'); $('.bustine').append(a) }
   a.className = `s${serie}`; await avantiBustina();
 }
@@ -762,6 +767,7 @@ vista.addEventListener('click', e => {
   else if (d.arcaico) { Object.assign(filtro, { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: d.arcaico }); schedaM = 'collezione'; vai('mazzo') }
   else if (d.elenco) { elencoDi = +d.elenco; vai('elenco') }
   else if (d.riscuoti) { const n = riscuoti(+d.riscuoti), y = scrollY; if (n) { suona('granelli'); VISTE.elenco(); scrollTo(0, y); avvisa(`Hai ricevuto ${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[d.riscuoti - 1].nome}.`) } }
+  else if (d.cambiaMissione) cambiaMissione(+d.cambiaMissione);
   else if (d.gira) gira(b);
   else if ('tutte' in d) rivelaTutte();
   else if (d.mazzo || d.piu || d.meno || 'svuota' in d) {

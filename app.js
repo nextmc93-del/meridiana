@@ -16,7 +16,7 @@
   });
   if (app) navigator.storage?.persist?.().catch(() => { });
   // In un duello, in un dialogo, tra le bustine o mentre si scrive il gioco non si ricarica
-  function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
+  function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || scambioVivo() || document.body.dataset.vista === 'scambio' && !!SC || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
   // Dentro l'app Android: caricamento, tasto Indietro, aggiornamenti, inviti e progressi in arrivo, condivisione
   function nativa() {
     const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}:is(.scorci,.portaStoria,.rivale,.modo){animation:none!important}.coperto .entra,.coperto .entra *,.coperto .entra *::before,.coperto .entra *::after{animation-play-state:paused!important}#aggiorna{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff3dc;background:linear-gradient(#1b0a14a0,#1b0a14e8 60%),url(sfondo.webp) 50% 12%/cover #1b0a14}#aggiorna img{width:min(74vw,340px);height:auto}#aggiorna h2{margin:6px 0 0;font:700 min(23px,5.6vw)/1.2 var(--tit);color:#ffe7b3}#aggiorna .cento{font:700 52px/1 var(--tit);color:#ffd98a;font-variant-numeric:tabular-nums}#aggiorna p{margin:0;min-height:1.4em;font-variant-numeric:tabular-nums}.barraA{width:min(82vw,380px);height:16px;padding:3px;border-radius:12px;background:#0008;box-shadow:0 0 0 1.5px #d9a94f,0 4px 18px #0008;overflow:hidden}.barraA i{display:block;height:100%;width:0;min-width:10px;border-radius:9px;background:linear-gradient(#ffeaa8,#f0b94e 55%,#c98427);box-shadow:0 0 12px #ffc23d;transition:width .3s linear}#segnalino{position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:900;padding:9px 16px;border:1.5px solid #d9a94f;border-radius:20px;background:#2a1020f2;color:#ffe7b3;font:700 15px/1 inherit;font-family:inherit}#versione{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:26px 0 8px}#versione .tasto{white-space:nowrap;padding:9px 16px;min-height:44px;font-size:15px}'; document.head.append(pieno);
@@ -46,8 +46,8 @@
       setTimeout(() => { if (finestra.open && document.getElementById('appNuova')) seguiApp() }, 300);
     }
     window.meridianaArrivo = async () => {
-      const [, cosa, dati] = N.arrivo().match(/^meridiana:\/\/(sfida|progressi)\/(.+)$/s) || []; if (!cosa) return;
-      if (cosa === 'sfida') return invito(dati);
+      const [, cosa, dati] = N.arrivo().match(/^meridiana:\/\/(sfida|scambio|progressi)\/(.+)$/s) || []; if (!cosa) return;
+      if (cosa === 'sfida') return invito(dati); if (cosa === 'scambio') return invitoScambio(dati);
       const t = decodeURIComponent(dati); if (!await leggiProgressi(t)) return avvisa('Il trasferimento non è riuscito: riprova dal sito.');
       apriFinestra(`<div class="guida modulo"><h2>Progressi in arrivo</h2><p>${S ? 'Sostituiscono quelli presenti nell’app.' : 'Collezione, mazzi e granelli passano nell’app.'}</p><textarea id="testo-p" hidden></textarea><div class="tasti"><button class="tasto" data-usa>${S ? 'Sostituisci' : 'Continua'}</button></div></div>`); document.getElementById('testo-p').value = t;
     };
@@ -119,5 +119,12 @@
     if (N || !android) return dopo();
     apriFinestra(`<div class="guida"><h2>Hai ricevuto una sfida</h2><p>Codice: <b>${q}</b></p><div class="tasti colonna"><a class="tasto" href="${nellApp('sfida/' + q)}">Apri nell’app</a><button class="tasto vuoto" data-chiudi>Gioca qui</button></div></div>`); finestra.addEventListener('close', dopo);
   }
-  const q = new URLSearchParams(location.search).get('sfida'); if (q) { history.replaceState(null, '', location.pathname + location.hash); invito(q) }
+  // ?scambio=CODICE apre lo scambio con il codice già scritto
+  function invitoScambio(q) {
+    q = (q || '').toUpperCase(); if (!/^[A-HJKMNP-Z2-9]{5}$/.test(q)) return; codiceScambio = q;
+    if (!S) return avvisa('Hai ricevuto un invito a scambiare carte. Prima scegli il tuo mazzo, poi apri Scambio.');
+    if (document.body.dataset.vista !== 'duello') vai('scambio'); if (N || !android) return;
+    apriFinestra(`<div class="guida"><h2>Invito a scambiare carte</h2><p>Codice: <b>${q}</b></p><div class="tasti colonna"><a class="tasto" href="${nellApp('scambio/' + q)}">Apri nell’app</a><button class="tasto vuoto" data-chiudi>Continua qui</button></div></div>`);
+  }
+  const pq = new URLSearchParams(location.search), q = pq.get('sfida'), qs = pq.get('scambio'); if (q || qs) { history.replaceState(null, '', location.pathname + location.hash); q ? invito(q) : invitoScambio(qs) }
 })();
