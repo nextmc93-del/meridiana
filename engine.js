@@ -245,6 +245,7 @@ class Duello {
       else if (op === 'self') this.danno(i, a);
       else if (op === 'heal') this.cura(i, a);
       else if (op === 'draw') this.pesca(i, a);
+      else if (op === 'sabbia') { const p = G.p[i]; if (!G.semplice) { p.sabbia = Math.min(REGOLE.sabbiaMax, (p.sabbia || 0) + a); this.emit('sabbia', { i, dono: a }) } }
       else if (op === 'stop') x.stop = true;
       else if (op === 'hour' || op === 'push') this.cambiaOra(op === 'hour' ? a : (G.ora + a) % 4, { i, spinta: true });
       else if (op === 'tick') for (const s of this.sigillate(i)) this.rintocca(i, s, a);
@@ -273,8 +274,8 @@ class Duello {
     if (G.turno === 1 || !c || k < 0 || c.sig || c.stanca || c.nuova) return [];
     const u = l => l.map(e => e.u), elusiva = DB[c.id].kw === 'elusiva', guardia = e => DB[e.id].kw === 'guardia';
     const dietro = n.slice(1).filter(e => e && !e.sig), guardie = dietro.filter(e => e.vista && guardia(e)); // di una Guardia coperta non si sa nulla finché non si rivela
-    // Dalla retrovia si colpiscono solo creature: prima la retrovia, poi la prima linea. Il rivale lo colpisce solo la combattente
-    if (k) return guardie.length ? u(guardie) : dietro.length ? u(dietro) : davanti ? [davanti.u] : [];
+    // Dalla retrovia si colpiscono solo creature: prima la retrovia, poi la prima linea. Il rivale lo colpiscono solo la combattente e le Elusive
+    if (k) return guardie.length ? u(guardie) : [...(dietro.length ? u(dietro) : davanti ? [davanti.u] : []), ...(elusiva && !(davanti && guardia(davanti)) ? ['rivale'] : [])];
     // Difende la prima linea; se è vuota, le risvegliate della retrovia, Guardie per prime. Senza difese si colpisce il rivale
     if (davanti && (!elusiva || guardia(davanti))) return [davanti.u];
     if (guardie.length) return [...(davanti ? [davanti.u] : []), ...u(guardie)];
