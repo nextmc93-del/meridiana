@@ -1110,33 +1110,63 @@ const INIZIALI = [
   { nome: 'Veglia dei Defunti', copertina: 'lupo', stile: 'Veleno e rinascita', come: 'Logora il rivale con il Veleno e richiama dal cimitero le creature perdute.', mazzo: 'topo3 civetta2 lupo3 ragno2 cenere2 cripta2 nebbia2 mozzo2 gufo2 becchino2 esodo medusa2 pendolo2 imboscata vedova patto' }
 ];
 const mazzoIniziale = casa => leggi(INIZIALI[casa].mazzo), mazzoNormale = r => leggi(r.mazzo);
-/* Difficoltà. Il mazzo scritto a mano di ogni rivale è quello Normale; gli altri livelli scambiano le carte con altre dello stesso tipo e della stessa Casa, più comuni o più rare.
-   passi = di quanto cambia la rarità. errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
+/* I mazzi dei rivali, difficoltà per difficoltà: Normale, Difficile, Estremo. Vuoto = il mazzo scritto accanto al rivale, che resta quello della storia.
+   La forza è misurata con migliaia di duelli simulati: a ogni livello il mazzo vince più spesso del precedente */
+const MAZZI_LIVELLO = {
+  brina: [
+    '',
+    'tritone orsa2 leonealato2 germoglio3 monaca3 fauna quercia2 tassosaggio3 gigantone2 acquaiola3 ramose coroceleste oasi2 cerchiofate guscio faro meteorabianca',
+    'elianto ramose sfingebianca2 celeste aurigastra santuario2 fauna danzatricevento3 farfalla3 osservatorio gruomira germoglio2 monaca bilancia carroaurora2 coroceleste2 risvegliobosco cerchiofate guscio meteorabianca falsaoasi'],
+  rocco: [
+    '',
+    'leonesabbia vulcana monteone3 sekhmira minotauro2 incantaserpenti3 scorpionere2 regineamazzoni3 fenice2 lucertolasole3 tigre viadeicarri piramide gallomatto3 scambiocarovana3',
+    'orione regolo forgiastelle3 bragadoro sekhmira vulcana condottiera2 regineamazzoni3 sagittaria2 tauron navigatrice3 viadeicarri piramide granfinale2 bagliore2 solespietato costumebruciato2 esplosionestellare alveare'],
+  calante: [
+    '',
+    'oberonte morganae scheraza sfingeviola2 illusionistad3 sciacallodorato3 venditoretappeti3 fatamira picco2 labirintoverde2 rospomago porta corvo scimmiabazar2 labirinto botola buconero maschere2 minuti',
+    'fatamorgana larvata contessamaschere3 servetta3 scheraza morganae strillone3 arlequin2 ballomascherato2 pulcinella3 carroaurora2 picco2 granfinale cassiopea porta2 gorgo labirinto'],
+  campanaro: [
+    'scogliera2 cornacchia2 ramato2 topo2 civetta2 lupamannara2 ragno balena cavaliere vedova cenere2 fossa2 rintocco nebbia vendetta ossolino2 medusa2 nerezza traghettatore marionetta2 volpe2 esodo2',
+    'cerbero orsamaggiore2 alcenera2 nefti ombrano iguanacosmica3 lupamannara3 sciacallonero3 cannibalelune2 fondale nottedeilupi paludenera2 appello2 proibito2 ancora3 sepolturaviva',
+    'fenrisalva orsamaggiore2 iguanacosmica3 cerbero2 alcenera2 lupamannara3 ombrano lince3 cannibalelune2 nottedeilupi2 abisso2 richiamocaccia3 sarcofago3 egida'],
+  salmastra: [
+    '',
+    'tizzone ramiro sekhmira regolo navigatrice3 bucaniera3 mozzoastro3 regineamazzoni3 piranha3 tamburi3 viadeicarri piramide granfinale2 condottiera granchio scatola2',
+    'aragosta regolo bragadoro sekhmira regineamazzoni3 condottiera2 vulcana domatrice3 tauron salamandrina3 sagittaria granfinale2 viadeicarri piramide campionessa arrembaggio2 nottedeilupi costumebruciato esplosionestellare controfiamma alveare'],
+  duccio: [
+    'giardino2 chiostro rovi2 brina2 rugiada2 promessa miraggio2 allodola2 cervo2 lepre2 monaca2 ariete2 tigre2 fante2 vipera2 chiocciola2 solenne aurelia marisol tregua',
+    'cervo ramose sfingebianca2 celeste aurigastra danzatricevento3 gruomira farfalla3 bilancia germoglio2 gerboa2 monaca santuario2 carroaurora coroceleste guscio faro2 meteorabianca cerchiofate falsaoasi semina',
+    'elianto ramose sfingebianca2 celeste aurigastra santuario2 fauna danzatricevento3 farfalla3 osservatorio gruomira germoglio2 monaca bilancia carroaurora2 coroceleste2 risvegliobosco cerchiofate guscio meteorabianca falsaoasi'],
+  rotella: [
+    'teatro picco arlecchino cucu2 chiavetta2 prestigiatore2 illusionista cavalluccio ingranaggio2 voci2 maschere2 minuti2 soldatino2 rinoceronte2 riflesso scatola ballerina2 dondolo2 polpo2 carosello visircorte sospensione',
+    'sfingeviola gemelle2 arlequin2 scheraza illusionistad3 scacco spadaccina3 arlecchino3 giocolierelune2 picco2 cittaperduta2 scimmiabazar bibliotecasabbia svanire labirinto botola buconero voceingannevole maschere',
+    'fatamorgana larvata contessamaschere3 servetta3 scheraza celeste strillone3 arlequin2 carroaurora2 ballomascherato2 pulcinella3 picco2 granfinale morganae porta2 gorgo labirinto'],
+  custodessa: [
+    'scogliera abisso cripta conte sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 faraonemorto2 cannibalelune carceriere proibito2',
+    'devoratrice moros babamorta fantasmaastro3 quaresima topoluna3 danzamacabra3 marchesamorte cornacchiad3 scheletrino2 scarabeonecro3 nottedeilupi2 abisso2 relitto testamentomaschera sepolcro appello',
+    'noctis moros babamorta quaresima devoratrice2 fantasmaastro3 danzamacabra3 scarabeonecro3 marchesamorte2 abisso2 fondale nottedeilupi2 ushabti carroaurora2 appello sarcofago sepolturaviva vendetta invitofatale']
+};
+/* errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
 const LIVELLI = [
-  { nome: 'Facile', passi: -2, errore: 7, vita: -100, premio: .7, prima: 80, cosa: 'I rivali usano soltanto carte comuni e non comuni.' },
-  { nome: 'Normale', passi: 0, errore: 0, vita: 0, premio: 1, prima: 150, cosa: 'Ogni rivale usa il proprio mazzo abituale.' },
-  { nome: 'Difficile', passi: 1, errore: -3, vita: 0, tetto: { 4: 6, 5: 2 }, premio: 1.6, prima: 250, cosa: 'I mazzi hanno carte più rare, comprese epiche e leggendarie.' },
-  { nome: 'Estremo', passi: 2, errore: -9, vita: 150, premio: 2.5, prima: 400, cosa: 'Mazzi pieni di epiche e leggendarie, con una mitica. Serve una grande collezione.' }
+  { nome: 'Facile', errore: 7, vita: -100, premio: .7, prima: 80, cosa: 'Mazzi semplici, con carte comuni e non comuni.' },
+  { nome: 'Normale', errore: 0, vita: 0, premio: 1, prima: 150, cosa: 'Mazzi equilibrati, con qualche carta rara.' },
+  { nome: 'Difficile', errore: -3, vita: 0, premio: 2, prima: 300, cosa: 'Mazzi forti, con carte epiche e leggendarie.' },
+  { nome: 'Estremo', errore: -9, vita: 150, premio: 3, prima: 500, cosa: 'I mazzi migliori, pieni di carte epiche e leggendarie. Serve una grande collezione.' }
 ];
 const vitaRivale = (r, liv) => (r.vita || REGOLE.vita) + LIVELLI[liv].vita, erroreRivale = (r, liv) => Math.max(0, r.errore + LIVELLI[liv].errore);
 const MAZZI_RIVALI = {};
-function mazzoRivale(r, liv = 1) {
-  if (liv === 1) return mazzoNormale(r);
-  const chiave = r.id + liv; if (MAZZI_RIVALI[chiave]) return [...MAZZI_RIVALI[chiave]];
-  const base = r.liv > 4 ? 2 : 1, L = LIVELLI[liv], m = [], k = {}, perRar = {}, vale = c => c.tipo === 'creatura' ? c.f + c.t - c.r * 60 + (c.kw ? 25 : 0) : 0;
-  const quante = {}; for (const id of mazzoNormale(r)) quante[DB[id].rar] = (quante[DB[id].rar] || 0) + 1;
-  const entra = c => (k[c.id] || 0) < maxCopie(c.id) && (!LIMITI[c.rar] || (perRar[c.rar] || 0) < Math.max(quante[c.rar] || 0, L.tetto?.[c.rar] || LIMITI[c.rar]));
-  const metti = c => { m.push(c.id); k[c.id] = (k[c.id] || 0) + 1; perRar[c.rar] = (perRar[c.rar] || 0) + 1 };
-  // Prima le carte più rare, così i posti limitati vanno a quelle che contano
+const mazzoRivale = (r, liv = 1) => liv && MAZZI_LIVELLO[r.id]?.[liv - 1] ? leggi(MAZZI_LIVELLO[r.id][liv - 1]) : mazzoStoria(r, liv);
+// Il mazzo abituale, oppure la sua versione Facile: stesse carte, ma le più rare lasciano il posto a comuni e non comuni della stessa Casa
+function mazzoStoria(r, liv = 1) {
+  if (liv) return mazzoNormale(r);
+  if (MAZZI_RIVALI[r.id]) return [...MAZZI_RIVALI[r.id]];
+  const base = r.liv > 4 ? 2 : 1, m = [], k = {}, vale = c => c.tipo === 'creatura' ? c.f + c.t - c.r * 60 + (c.kw ? 25 : 0) : 0;
   for (const c of mazzoNormale(r).map(id => DB[id]).sort((a, b) => b.rar - a.rar || (a.id < b.id ? -1 : 1))) {
-    const meta = L.passi < 0 ? Math.min(base, c.rar) : Math.min(5, c.rar + L.passi);
-    let n = L.passi < 0 && c.rar <= base ? c : null;
-    for (let q = meta; !n && q > 0; q--) n = CARTE.filter(x => x.rar === q && x.tipo === c.tipo && entra(x) && (c.tipo !== 'creatura' || x.r <= Math.max(2, c.r)))
+    let n = c.rar <= base ? c : null;
+    for (let q = Math.min(base, c.rar); !n && q > 0; q--) n = CARTE.filter(x => x.rar === q && x.tipo === c.tipo && (k[x.id] || 0) < maxCopie(x.id) && (c.tipo !== 'creatura' || x.r <= Math.max(2, c.r)))
       .sort((x, y) => (y.casa === c.casa) - (x.casa === c.casa) || (k[x.id] || 0) - (k[y.id] || 0) || vale(y) - vale(x) || (x.id < y.id ? -1 : 1))[0];
-    metti(n || c);
+    n ||= c; m.push(n.id); k[n.id] = (k[n.id] || 0) + 1;
   }
-  // La mitica della Casa prende il posto dell'ultima creatura
-  if (liv === 3) { const x = CARTE.filter(c => c.rar === 6 && c.tipo === 'creatura').sort((a, b) => (b.casa === r.casa) - (a.casa === r.casa) || (a.serie === (r.serie || 1) ? -1 : 0) - (b.serie === (r.serie || 1) ? -1 : 0))[0], q = m.map(id => DB[id].tipo).lastIndexOf('creatura'); if (!m.some(id => DB[id].rar === 6)) m[q] = x.id }
-  MAZZI_RIVALI[chiave] = m; return [...m];
+  MAZZI_RIVALI[r.id] = m; return [...m];
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, LIVELLI, vitaRivale, erroreRivale }); require('./archetipi.js') }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, vitaRivale, erroreRivale }); require('./archetipi.js') }

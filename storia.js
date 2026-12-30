@@ -82,7 +82,7 @@ function rivaleStoria(n) {
 }
 function duelloStoria(n, mazzo, alleato, aiuto, cielo = cieloDi(mazzo)) {
   const t = TAPPE_STORIA[n], R = t.regole, r = rivaleStoria(n);
-  const liv = FIGURE[t.con] ? 1 : t.mz || 0, suo = mazzoRivale(FIGURE[t.con] ? r : RIVALI.find(x => x.id === t.con), liv);
+  const liv = FIGURE[t.con] ? 1 : t.mz || 0, suo = mazzoStoria(FIGURE[t.con] ? r : RIVALI.find(x => x.id === t.con), liv);
   return Duello.nuovo(mazzo, suo, Math.random() * 2 | 0, t.vita, (G, crea) => {
     const sveglia = id => ({ ...unita(crea(id)), vista: true });
     if (R.fissa !== undefined) G.ora = G.fissa = R.fissa; else if (R.ora !== undefined) G.ora = R.ora;

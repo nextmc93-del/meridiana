@@ -217,7 +217,7 @@ const VISTE = {
       return;
     }
     const sospeso = leggiLocale('meridiana-duello'), m = S.mazzi[S.scelto].carte, ok = pronto(m), possedute = CARTE.filter(c => S.coll[c.id]).length, gratis = S.omaggi.reduce((a, b) => a + b, 0);
-    const L = LIVELLI[S.diff], prossimo = RIVALI.find(r => !S.gradi[r.id][S.diff]), sfida = prossimo || RIVALI[RIVALI.length - 1], guida = [...m].sort((a, b) => DB[b].rar - DB[a].rar)[0] || 'fante';
+    const prossimo = RIVALI.find(r => !S.gradi[r.id].some(Boolean)) || RIVALI.find(r => !S.gradi[r.id][S.diff]), sfida = prossimo || RIVALI[RIVALI.length - 1], guida = [...m].sort((a, b) => DB[b].rar - DB[a].rar)[0] || 'fante';
     const via = sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ok ? `<button class="tasto grosso" data-rivale="${sfida.id}">${prossimo ? 'Sfida' : 'Rigioca contro'} ${sfida.nome}</button>` : '<a class="tasto grosso" href="#mazzo">Completa il mazzo</a>';
     const entra = !entrata && !ridotto(); entrata = true; // l'apertura si vede una volta sola, all'avvio
     const nuovo = !sospeso && !S.stat.tutorial && prossimo === RIVALI[0]; // chi inizia trova prima il tutorial
@@ -232,8 +232,8 @@ const VISTE = {
       <a class="portaStoria" href="#storia">${illustra(STORIA[Math.min(STORIA.length - 1, TAPPE_STORIA[S.storia.passo]?.cap ?? 9)].sfondo)}<span><small>Modalità storia</small><b>${S.storia.passo >= TAPPE_STORIA.length ? 'Il tredicesimo rintocco' : STORIA[TAPPE_STORIA[S.storia.passo].cap].nome}</b><i>${S.storia.passo >= TAPPE_STORIA.length ? 'Completata: rivedi le scene' : S.storia.passo ? `Capitolo ${TAPPE_STORIA[S.storia.passo].cap + 1}, ${S.storia.passo} duelli vinti su ${TAPPE_STORIA.length}` : 'Cinque capitoli, 15 duelli speciali'}</i></span></a>
       ${riquadroAmici()}
       <section class="rivali"><h2>Scegli il tuo avversario</h2>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
-      <div class="livelli" role="group" aria-label="Difficoltà">${LIVELLI.map((x, l) => `<button data-livello="${l}" aria-pressed="${l === S.diff}">${x.nome}<small>${RIVALI.filter(r => S.gradi[r.id][l]).length} di ${RIVALI.length}</small></button>`).join('')}</div><p class="cosaLivello">${L.cosa}</p>
-      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${S.gradi[r.id][S.diff] ? `${n1(S.gradi[r.id][S.diff], 'vittoria', 'vittorie')}. Premio: ${premio(r)} granelli` : `Prima vittoria: ${premio(r) + L.prima} granelli`}. Vita: ${vitaRivale(r, S.diff)}</small></button>`).join('')}</div></section>
+      <p class="cosaLivello">Tocca un avversario e scegli tra quattro difficoltà: più è alta, più il suo mazzo è forte e più granelli vinci.</p>
+      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${gradiVinti(r)}Da ${premio(r, 0)} a ${premio(r, 3)} granelli</small></button>`).join('')}</div></section>
       <section class="traguardi"><h2>Traguardi</h2><ul>${TRAGUARDI.map(([k, n, p, t], i) => { const v = Math.min(n, valoreStat(k)), ok = S.presi.includes(i); return `<li class="${ok ? 'fatto' : ''}"><span>${t}</span><b>${ok ? 'Ottenuto' : `+${p}`}</b><i><u style="width:${v / n * 100}%"></u></i><small>${ok ? n : v} di ${n}</small></li>` }).join('')}</ul></section>`; lontano.disconnect(); lontano.observe($('.poster')); provaFluido();
   },
   mazzo() {
@@ -297,12 +297,20 @@ const VISTE = {
     <h2>Parole chiave</h2><dl>${[...Object.values(PAROLE), ...Object.entries(MECCANICHE)].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
     <h2>Inizio della partita</h2><p>Chi inizia è deciso a caso: riceve ${REGOLE.manoIniziale + REGOLE.extraPrimo} carte e non può attaccare nel primo turno. Chi gioca per secondo riceve ${REGOLE.manoIniziale} carte e nel suo primo turno può evocare una creatura aggiuntiva con viaggio 0 o 1.</p>
     <h2>Multigiocatore</h2><p>Ognuno gioca dal proprio dispositivo. Nella lobby puoi registrare la tua sfida oppure accettarne una aperta. Per una sfida privata, uno crea un codice e l’altro lo inserisce. Le carte in mano, nel mazzo e le insidie restano segrete. Se il collegamento cade, la sfida si riprende dalla schermata principale. Dal sesto turno in poi si ricevono 100 granelli per la vittoria e 50 per la sconfitta.</p>
-    <h2>Difficoltà</h2><p>Ogni rivale si può affrontare a quattro livelli. Cambiano le carte del suo mazzo, la sua Vita, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
+    <h2>Difficoltà</h2><p>Ogni avversario si può affrontare a quattro difficoltà, che scegli prima del duello. Cambiano il suo mazzo, la sua Vita, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
     <h2>Composizione del mazzo</h2><p>Un mazzo contiene da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} carte, con un massimo di ${REGOLE.copie} copie della stessa carta. Può includere fino a ${LIMITI[4]} epiche, al massimo 2 copie di ciascuna, e fino a ${LIMITI[5]} leggendarie, 1 sola copia di ciascuna. È ammessa <b>1 sola carta mitica</b> per mazzo. Le Costellazioni si contano a parte: fino a ${FIRMAMENTO}, di qualsiasi rarità, e non tolgono posto a epiche, leggendarie e mitica del mazzo. La Prima Ombra, l’avversaria finale, non rispetta questi limiti.</p><p>Quando il mazzo è esaurito, ogni pesca infligge danni crescenti: ${REGOLE.fatica}, poi ${REGOLE.fatica * 2} e così via.</p>
     <p class="tasti"><a class="tasto" href="#lezioni">Vai al tutorial</a></p>${S ? `<h2>Suono e animazioni</h2><div class="tasti">${comandi()}</div><h2>Trasferisci i progressi</h2><p>Copia i progressi da qui e incollali nell’altra versione del gioco, per esempio nell’app.</p><p class="tasti"><button class="tasto vuoto" data-esporta>Copia i progressi</button><button class="tasto vuoto" data-importa>Incolla i progressi</button></p><h2>Nuova partita</h2><p>Ricomincia scegliendo uno dei quattro mazzi iniziali.</p><p class="tasti"><button class="tasto rischio" data-nuova>Ricomincia da capo</button></p>` : ''}</article>`;
   },
   duello() { avviaVistaDuello() }
 };
+// Quattro tacche: accese le difficoltà già superate
+const gradiVinti = r => `<i class="gradi" role="img" aria-label="Difficoltà superate: ${S.gradi[r.id].filter(Boolean).length} di 4">${S.gradi[r.id].map((v, l) => `<u class="${v ? 'si' : ''} l${l}"></u>`).join('')}</i>`;
+// La scelta della difficoltà, prima di ogni duello: rarità del mazzo, Vita e premio
+function scegliLivello(id) {
+  const r = RIVALI.find(r => r.id === id);
+  apriFinestra(`<div class="guida sceltaL k${r.casa}"><header>${ritratto(r)}<div><h2>${r.nome}</h2><p>${r.titolo}</p></div></header><div class="gradiL">${LIVELLI.map((x, l) => { const m = mazzoRivale(r, l), v = S.gradi[id][l]; return `<button class="l${l} ${l === S.diff ? 'ultimo' : ''}" data-grado="${l}" data-contro="${id}"><span class="tacche" aria-hidden="true">${'<u></u>'.repeat(l + 1)}</span><b>${x.nome}</b><strong>+${premio(r, l)}</strong><span class="mazzoL"><span class="sr">Mazzo: </span>${[1, 2, 3, 4, 5, 6].map(q => [q, quante(m, q)]).filter(q => q[1]).slice(-4).map(([q, n]) => `<span>${gemma(q)}${n}</span>`).join('')}</span><small>Vita ${vitaRivale(r, l)}</small><small class="prima">${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: +${x.prima}`}</small></button>` }).join('')}</div><p class="nota">I simboli mostrano le carte più rare del suo mazzo. I premi sono in granelli.</p></div>`);
+}
+finestra.addEventListener('click', e => { const b = e.target.closest('[data-grado]'); if (!b) return; S.diff = +b.dataset.grado; salva(); finestra.close(); iniziaDuello(b.dataset.contro) });
 const premio = (r, l = S.diff) => Math.round((60 + 20 * r.liv) * LIVELLI[l].premio / 5) * 5;
 const CONSIGLIATE = 30, pronto = m => m.length >= REGOLE.mazzoMin && m.length <= REGOLE.mazzoMax;
 // Il paesaggio della schermata principale. Le misure sono quelle di sfondo.webp ridotto a 683 x 1024
@@ -496,8 +504,7 @@ vista.addEventListener('click', e => {
   else if ('importa' in d) apriFinestra(`<div class="guida modulo"><h2>Incolla i progressi</h2>${S ? '<p>I progressi incollati sostituiscono quelli attuali.</p>' : ''}<label for="testo-p">Testo copiato dall’altra versione</label><textarea id="testo-p" rows="5" spellcheck="false"></textarea><div class="tasti"><button class="tasto" data-usa>${S ? 'Sostituisci' : 'Continua'}</button></div></div>`);
   else if (d.lezione) iniziaLezione(+d.lezione);
   else if (d.carta) mostraCarta(d.carta);
-  else if (d.livello) { S.diff = +d.livello; const y = scrollY; suona('carta'); salva(); VISTE.gioca(); scrollTo(0, y); $(`[data-livello="${d.livello}"]`)?.focus({ preventScroll: true }) }
-  else if (d.rivale) iniziaDuello(d.rivale);
+  else if (d.rivale) { suona('carta'); scegliLivello(d.rivale) }
   else if (d.bustina) apriBustine(+d.bustina, +d.n || 1, 'gratis' in d);
   else if ('avantiB' in d) avantiBustina();
   else if ('riepilogo' in d) riepilogo();
