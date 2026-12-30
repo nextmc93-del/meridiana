@@ -1,0 +1,11 @@
+12-30 20:38:29.121  3955  3955 I chromium: [INFO:CONSOLE(1)] "Illustrazione 720x1006", source: https://nextmc93-del.github.io/meridiana/ (1)
+12-30 20:38:29.170  3955  3955 I chromium: [INFO:CONSOLE(1)] "Tipo image/avif", source: https://nextmc93-del.github.io/meridiana/ (1)
+--------- beginning of main
+12-30 20:38:26.384  3955  3955 I Meridiana: In uso la versione 999999
+12-30 20:38:26.643  3955  3955 I Meridiana: In uso la versione 999999
+12-30 20:38:51.340  3955  4612 I Meridiana: App scaricata: 77096543 byte
+12-30 20:38:52.256  3955  3955 I Meridiana: Installazione: esito 5 INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.meridiana.gioco signatures do not match newer version; ignoring!
+    versionCode=3 minSdk=24 targetSdk=35
+12-30 20:39:15.439  4993  5448 I Meridiana: App scaricata: 439131 byte
+12-30 20:39:15.700  4993  4993 I Meridiana: Installazione: esito -1 null
+    versionCode=3 minSdk=24 targetSdk=35
