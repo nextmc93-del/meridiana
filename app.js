@@ -19,7 +19,7 @@
   function impegnato() { return document.body.dataset.vista === 'duello' || finestra.open || !!document.querySelector('#apertura:not([hidden])') || !!document.activeElement?.matches('input,textarea') }
   // Dentro l'app Android: caricamento, tasto Indietro, aggiornamenti, inviti e progressi in arrivo, condivisione
   function nativa() {
-    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}:is(.scorci,.portaStoria,.rivale,.traguardi li){animation:none!important}.coperto .entra,.coperto .entra *,.coperto .entra *::before,.coperto .entra *::after{animation-play-state:paused!important}#aggiorna{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff3dc;background:linear-gradient(#1b0a14a0,#1b0a14e8 60%),url(sfondo.webp) 50% 12%/cover #1b0a14}#aggiorna img{width:min(74vw,340px);height:auto}#aggiorna h2{margin:6px 0 0;font:700 min(23px,5.6vw)/1.2 var(--tit);color:#ffe7b3}#aggiorna .cento{font:700 52px/1 var(--tit);color:#ffd98a;font-variant-numeric:tabular-nums}#aggiorna p{margin:0;min-height:1.4em;font-variant-numeric:tabular-nums}.barraA{width:min(82vw,380px);height:16px;padding:3px;border-radius:12px;background:#0008;box-shadow:0 0 0 1.5px #d9a94f,0 4px 18px #0008;overflow:hidden}.barraA i{display:block;height:100%;width:0;min-width:10px;border-radius:9px;background:linear-gradient(#ffeaa8,#f0b94e 55%,#c98427);box-shadow:0 0 12px #ffc23d;transition:width .3s linear}#segnalino{position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:900;padding:9px 16px;border:1.5px solid #d9a94f;border-radius:20px;background:#2a1020f2;color:#ffe7b3;font:700 15px/1 inherit;font-family:inherit}#versione{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:26px 0 8px}#versione .tasto{white-space:nowrap;padding:9px 16px;min-height:44px;font-size:15px}'; document.head.append(pieno);
+    const pieno = document.createElement('style'); pieno.textContent = '[data-pieno]{display:none!important}#testa{padding-top:8px}:is(.scorci,.portaStoria,.rivale,.modo){animation:none!important}.coperto .entra,.coperto .entra *,.coperto .entra *::before,.coperto .entra *::after{animation-play-state:paused!important}#aggiorna{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff3dc;background:linear-gradient(#1b0a14a0,#1b0a14e8 60%),url(sfondo.webp) 50% 12%/cover #1b0a14}#aggiorna img{width:min(74vw,340px);height:auto}#aggiorna h2{margin:6px 0 0;font:700 min(23px,5.6vw)/1.2 var(--tit);color:#ffe7b3}#aggiorna .cento{font:700 52px/1 var(--tit);color:#ffd98a;font-variant-numeric:tabular-nums}#aggiorna p{margin:0;min-height:1.4em;font-variant-numeric:tabular-nums}.barraA{width:min(82vw,380px);height:16px;padding:3px;border-radius:12px;background:#0008;box-shadow:0 0 0 1.5px #d9a94f,0 4px 18px #0008;overflow:hidden}.barraA i{display:block;height:100%;width:0;min-width:10px;border-radius:9px;background:linear-gradient(#ffeaa8,#f0b94e 55%,#c98427);box-shadow:0 0 12px #ffc23d;transition:width .3s linear}#segnalino{position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:900;padding:9px 16px;border:1.5px solid #d9a94f;border-radius:20px;background:#2a1020f2;color:#ffe7b3;font:700 15px/1 inherit;font-family:inherit}#versione{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;margin:26px 0 8px}#versione .tasto{white-space:nowrap;padding:9px 16px;min-height:44px;font-size:15px}'; document.head.append(pieno);
     navigator.share = async d => N.condividi([d.text, d.url].filter(Boolean).join(' '));
     try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => N.copia(t) } }) } catch { }
     const sveglio = () => N.sveglio(document.body.dataset.vista === 'duello'); new MutationObserver(sveglio).observe(document.body, { attributes: true, attributeFilter: ['data-vista'] }); sveglio();
@@ -28,7 +28,7 @@
       const v = document.body.dataset.vista, a = document.querySelector('#apertura');
       if (v === 'duello') { document.getElementById('arrendi')?.click(); return true }
       if (a) { a.querySelector('[data-chiudi-b]')?.click(); return true }
-      if (v && v !== 'gioca') { vai('gioca'); return true } return false;
+      if (v && v !== 'gioca' && v !== 'inizio') { vai(v === 'elenco' ? 'bustine' : 'gioca'); return true } return false;
     };
     let aspetta = 0, applico = false;
     window.meridianaNuova = () => {
@@ -82,20 +82,20 @@
       }
       if (attivo) orologio = setTimeout(segui, 250);
     }
-    // In fondo alla schermata principale: versione in uso e controllo a richiesta
+    // In fondo alle impostazioni: versione in uso e controllo a richiesta
     let esito = '';
     function versione() {
       if (!N.numero) return; const n = N.numero(), prima = +localStorage.getItem('meridiana-versione'); if (prima !== n) { localStorage.setItem('meridiana-versione', n); if (prima) setTimeout(() => avvisa(`Gioco aggiornato alla versione ${n}.`), 1800) }
-      if (document.body.dataset.vista !== 'gioca') return; let p = document.getElementById('versione'); if (!p) { p = document.createElement('p'); p.id = 'versione'; document.getElementById('vista').append(p) }
+      if (document.body.dataset.vista !== 'impostazioni') return; let p = document.getElementById('versione'); if (!p) { p = document.createElement('p'); p.id = 'versione'; document.getElementById('vista').append(p) }
       const s = stato().s; p.innerHTML = `<span>Versione ${n}${esito ? `. ${esito}` : ''}</span><button class="tasto vuoto"${s === 'cerca' ? ' disabled' : ''}>${s === 'cerca' ? 'Controllo…' : 'Controlla aggiornamenti'}</button>`;
       p.querySelector('button').addEventListener('click', async () => { inFondo = false; N.cerca(); do { versione(); await new Promise(r => setTimeout(r, 300)) } while (stato().s === 'cerca'); const s = stato().s; esito = s === 'fermo' ? 'Tutto aggiornato' : s === 'errore' ? 'Rete assente, riprova più tardi' : ''; if (s === 'pronta') meridianaNuova(); else segui() });
     }
-    if (N.numero) { const gioca = VISTE.gioca; VISTE.gioca = function () { gioca.call(this); setTimeout(versione) } }
+    if (N.numero) { const prima = VISTE.impostazioni; VISTE.impostazioni = function () { prima.call(this); setTimeout(versione) } }
   }
   let proposta = null; const b = document.getElementById('installa');
   // Fuori dall'app Android la schermata principale propone di installarla
   if (!N && (android || !app)) {
-    const gioca = VISTE.gioca, striscia = () => { const p = document.querySelector('.poster') || document.querySelector('.inizio>p'); if (!p || document.querySelector('.striscia')) return; p.insertAdjacentHTML('afterend', `<button class="striscia"><img src="icone/192.png" alt="" width="44" height="44"><span><b>${android ? 'Scarica l’app Android' : 'Installa l’app'}</b><small>Si apre a schermo intero, senza browser, e funziona anche senza rete</small></span></button>`); document.querySelector('.striscia').addEventListener('click', installa) };
+    const gioca = VISTE.gioca, striscia = () => { const p = document.querySelector('.modi') || document.querySelector('.inizio>p'); if (!p || document.querySelector('.striscia')) return; p.insertAdjacentHTML('afterend', `<button class="striscia"><img src="icone/192.png" alt="" width="44" height="44"><span><b>${android ? 'Scarica l’app Android' : 'Installa l’app'}</b><small>Si apre a schermo intero, senza browser, e funziona anche senza rete</small></span></button>`); document.querySelector('.striscia').addEventListener('click', installa) };
     VISTE.gioca = function () { gioca.call(this); striscia() }; if (document.body.dataset.vista === 'gioca') striscia();
   }
   async function installa() {

@@ -8,12 +8,8 @@ let codiceRicevuto = ''; // arrivato con il link d'invito
 const NOME = 'meridiana-nome', SFIDA = 'meridiana-sfida';
 const mazziPronti = () => S.mazzi.map((m, i) => ({ k: 'm' + i, nome: nomeMazzo(i), carte: m.carte, cielo: cieloMazzo(i) })).filter(m => pronto(m.carte));
 
-/* Riquadro nella schermata principale */
-function riquadroAmici() {
-  const x = leggiLocale(SFIDA), con = x?.via && pulisciNome(x.lui);
-  return `<section class="amici"><h2>Multigiocatore</h2>${con ? `<p class="tasti"><button class="tasto" data-amici="riprendi">Riprendi la sfida con ${con}</button></p>` : ''}<div>
-    <button data-amici="lontano"><b>Entra nella lobby</b><small>Scegli una sfida aperta o registra la tua</small></button></div></section>`;
-}
+// Il nome dell'altro, se c'è una sfida a distanza da riprendere
+const sfidaSospesa = () => { const x = leggiLocale(SFIDA); return x?.via ? pulisciNome(x.lui) : '' };
 const sceltaMazzo = (id, etichetta, l, k) => `<label for="${id}">${etichetta}</label><select id="${id}">${l.map(m => `<option value="${m.k}" ${m.k === k ? 'selected' : ''}>${m.nome}</option>`).join('')}</select>`;
 const campoNome = (id, etichetta, v) => `<label for="${id}">${etichetta}</label><input id="${id}" maxlength="16" autocomplete="off" value="${v}">`;
 /* A distanza. I due giochi tengono la stessa lista di mosse e la rifanno ciascuno per conto proprio, ma ognuno conosce solo le proprie carte.

@@ -394,7 +394,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .poster .ventaglio .cartina::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;animation:lampoC 16s linear infinite;animation-delay:calc(var(--i)*4s - 1s)}@keyframes lampoC{0%,7%{transform:translateX(-100%)}19%,100%{transform:translateX(100%)}}.poster .ventaglio .cartina{overflow:hidden}
 .insegna .tasto.grosso{position:relative;overflow:hidden;isolation:isolate}.insegna .tasto.grosso::after{content:"";position:absolute;inset:0;z-index:-1;animation:lustro 4.2s 1s ease-in-out infinite}.insegna .tasti{position:relative}.insegna .tasti::before{content:"";position:absolute;z-index:-1;inset:-22px 4% 40%;background:radial-gradient(closest-side,#ffc95cb0,#ffc95c00);animation:pulsa 1.6s ease-in-out infinite alternate}.insegna .tasto:active{scale:.97}
 .scorcio .art img,.portaStoria .art img{animation:avanza 13s ease-in-out infinite alternate}.scorcio:nth-child(2) .art img{animation-delay:-5s}.scorcio:nth-child(3) .art img{animation-delay:-9s}.scorcio:active,.portaStoria:active{scale:.97}
-@supports(animation-timeline:view()){body:not(.fermo) :is(.scorci,.portaStoria,.rivale,.traguardi li){animation:affiora linear both;animation-timeline:view();animation-range:entry 0% entry 70%}@keyframes affiora{from{opacity:.15;translate:0 34px}}}
+@supports(animation-timeline:view()){body:not(.fermo) :is(.modo,.rivale,.traguardi li){animation:affiora linear both;animation-timeline:view();animation-range:entry 0% entry 70%}@keyframes affiora{from{opacity:.15;translate:0 34px}}}
 /* Apertura, una volta per avvio */
 .entra .cornice{animation:schiude 1.5s ease-out}@keyframes schiude{from{opacity:0;scale:1.35;filter:brightness(3)}}
 .entra .insegna h1{animation:calaLogo .9s .25s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes calaLogo{from{opacity:0;transform:scale(1.7);filter:brightness(4)}}
@@ -806,3 +806,43 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 @media(min-width:900px){.vaP .numP{bottom:45%}}
 
 .griglia+h2{margin-top:26px}h2+.griglia,p+.griglia{margin-top:12px}
+
+/* Schermata del titolo: a tutto schermo, senza menù */
+[data-vista=inizio] #testa{display:none}
+[data-vista=inizio] .poster{min-height:100dvh;box-sizing:border-box;cursor:pointer;padding-block:max(26px,env(safe-area-inset-top)) max(34px,env(safe-area-inset-bottom))}
+.poster .ventaglio .cartaI{display:block;position:relative;flex:none;width:clamp(110px,12.5vw,168px);margin-inline:-16px;transform:rotate(calc((var(--i) - 1.5)*7deg)) translateY(calc((var(--i) - 1.5)*(var(--i) - 1.5)*7px));filter:drop-shadow(0 8px 12px #0009)}
+.entra .ventaglio .cartaI{animation:distribuisci .7s cubic-bezier(.2,1.25,.4,1) backwards;animation-delay:calc(.85s + var(--i)*.13s)}
+@media(max-width:760px){[data-vista=inizio] .poster{align-content:space-evenly}.poster .ventaglio .cartaI{width:min(27vw,150px);margin-inline:-6px}}
+.insegna .tasto.grosso{font-size:20px}
+
+/* Intestazione: cinque schede e le impostazioni */
+#ingranaggio{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:6px}#ingranaggio svg{width:25px;height:25px;fill:currentColor}
+[data-vista=impostazioni] #ingranaggio{color:var(--segno)}
+@media(max-width:560px){#ingranaggio{width:36px;height:40px}#testa nav{gap:0}#testa nav a{padding:5px 8px;font-size:15.5px}}
+@media(max-width:345px){#testa nav a{padding-inline:5px;font-size:14.5px}}
+
+/* Gioca: solo le modalità */
+.modi{max-width:900px}.modi h1{margin-bottom:14px}.modi>.tasto{display:flex;margin:4px 4px 18px}
+.listaModi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.modo{position:relative;isolation:isolate;display:flex;align-items:end;min-height:min(210px,30vh);padding:0;border-radius:14px;overflow:hidden;text-align:left;text-decoration:none;color:var(--carta);box-shadow:var(--filetto),0 8px 16px #0006;transition:transform .15s}
+.modo:active{transform:scale(.975)}.modo:hover{box-shadow:var(--filetto),0 0 22px #ffd98a80}.modo.primo{box-shadow:0 0 0 2px #1b0a14,0 0 0 4px var(--segno),0 0 22px #ffd98a80}
+.modo .art{position:absolute;inset:0;z-index:-1;height:100%}.modo .art img{object-position:50% 22%}.modo .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1b0a14d9,#1b0a1430 75%),linear-gradient(#1b0a1400 30%,#1b0a14d0)}
+.testoM{display:block;padding:14px 18px;line-height:1.2;text-shadow:0 1px 3px #000}.testoM>*{display:block;font-style:normal}.testoM b{font:700 27px/1.1 var(--tit);color:#ffe7b3}.testoM i{font-size:16.5px;font-weight:600;margin:3px 0 2px}.testoM small{font-size:14.5px;font-weight:700;color:var(--segno)}
+@media(max-width:620px){.listaModi{grid-template-columns:minmax(0,1fr);gap:15px}.modo{min-height:clamp(112px,17.5dvh,150px)}.testoM b{font-size:24px}.testoM{padding:11px 16px}}
+
+/* Traguardi */
+.traguardi{max-width:1000px;padding-block:clamp(20px,4vw,44px) 60px}.traguardi>p{margin:6px 0 14px}.traguardi h2{margin:26px 0 0}
+.sommaT{display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:14px;background:var(--fumo);box-shadow:var(--filetto)}
+.cerchioT{flex:none;display:grid;place-items:center;width:78px;height:78px;border-radius:50%;background:radial-gradient(closest-side,#2a1022 76%,#0000 78%),conic-gradient(#ffd98a var(--p),#0007 0)}.cerchioT b{font:700 19px/1 var(--tit);color:#ffe7b3}
+.sommaT dl{display:grid;gap:6px;margin:0;flex:1}.sommaT dl div{display:flex;justify-content:space-between;gap:10px}.sommaT dt{font-weight:600}.sommaT dd{margin:0;font-weight:800;color:var(--segno)}
+.traguardi ul{gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr))}
+.traguardi li{grid-template-columns:50px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:11px 13px;border-radius:12px;background:var(--fumo);box-shadow:inset 0 0 0 1.5px #c9943c66}
+.traguardi li.fatto{opacity:1;box-shadow:inset 0 0 0 1.5px #ffd98a,0 0 14px #ffd98a26}
+.traguardi h3{margin:0;font:700 17.5px/1.15 var(--tit);color:#ffe7b3}.traguardi li p{margin:2px 0 0;font-size:15px;line-height:1.2;font-weight:500}
+.corsaT{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:6px}.traguardi .corsaT u{border-radius:4px;background:var(--oro)}.corsaT small{white-space:nowrap}
+.traguardi .premioT{display:grid;justify-items:end;gap:3px;line-height:1.05;text-align:right}.traguardi .premioT b{font-size:17px}.traguardi .fatto .premioT b{font-size:13.5px}
+.traguardi .tacche{display:flex;gap:4px;margin-top:3px}.traguardi .tacche u{width:9px;height:9px;transform:rotate(45deg);background:#0007;box-shadow:inset 0 0 0 1.5px #c9943c}.traguardi .tacche u.si{background:#ffd98a}
+.medaglia{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:radial-gradient(#4a2340,#1b0a14);box-shadow:inset 0 0 0 2px #7d6a70}.medaglia svg{width:26px;height:26px;fill:#9c8790}
+.m1{box-shadow:inset 0 0 0 3px #b87343}.m1 svg{fill:#e0a072}.m2{box-shadow:inset 0 0 0 3px #b9c3d2}.m2 svg{fill:#e4ebf5}.m3{background:radial-gradient(#8a5a1c,#3a1408);box-shadow:inset 0 0 0 3px #ffd98a,0 0 12px #ffcf6a66}.m3 svg{fill:#ffe9a4}
+@media(max-width:400px){.traguardi li{grid-template-columns:44px minmax(0,1fr) auto;gap:0 10px;padding:10px}.medaglia{width:44px;height:44px}}
+.traguardi .tacche{width:auto;margin-left:0;justify-self:end;justify-content:flex-end}

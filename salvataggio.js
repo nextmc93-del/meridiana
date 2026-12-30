@@ -60,7 +60,7 @@ async function collegaRemoto() { // restituisce true se ha trovato progressi piÃ
   if (S && !prova && (!r || S.rev > r.rev)) salva();
   return false;
 }
-const valoreStat = k => k === 'storia' ? S.storia.passo : k === 'rivali' ? RIVALI.filter(r => S.vinte[r.id]).length : k === 'leggende' || k === 'mitiche' ? RACCOLTA.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && S.coll[c.id]).length : k === 'carte' ? RACCOLTA.filter(c => S.coll[c.id]).length : S.stat[k];
+const valoreStat = k => k === 'storia' ? S.storia.passo : k === 'rivali' ? RIVALI.filter(r => S.vinte[r.id]).length : k === 'difficile' || k === 'estremo' ? RIVALI.filter(r => S.gradi[r.id][k === 'estremo' ? 3 : 2]).length : k === 'stelle' ? COSTELLAZIONI.filter(c => S.coll[c.id]).length : k === 'leggende' || k === 'mitiche' ? RACCOLTA.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && S.coll[c.id]).length : k === 'carte' ? RACCOLTA.filter(c => S.coll[c.id]).length : S.stat[k];
 function controllaTraguardi() { // assegna i premi raggiunti e restituisce quelli nuovi
   const nuovi = TRAGUARDI.map((t, i) => i).filter(i => !S.presi.includes(i) && valoreStat(TRAGUARDI[i][0]) >= TRAGUARDI[i][1]);
   for (const i of nuovi) { S.presi.push(i); S.soldi += TRAGUARDI[i][2] }

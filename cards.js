@@ -1,6 +1,6 @@
 // Tutte le regole numeriche e le carte stanno qui: cambia questi valori per cambiare il gioco.
 const REGOLE = {
-  vita: 800, manoIniziale: 4, extraPrimo: 1, manoMassima: 7, mazzoMin: 20, mazzoMax: 40, copie: 3,
+  vita: 1000, manoIniziale: 4, extraPrimo: 1, manoMassima: 7, mazzoMin: 20, mazzoMax: 40, copie: 3,
   retrovia: 3, postiInsidie: 2, bonusOra: 10, bonusElemento: 20, offerta: 2, fatica: 50
 };
 // Le fasi del turno, nell'ordine. Adunanza e Riposo si svolgono da sole
@@ -1058,15 +1058,15 @@ const RARITA = ['', 'Comune', 'Non comune', 'Rara', 'Epica', 'Leggendaria', 'Mit
 const LIMITI = { 4: 10, 5: 5, 6: 1 }; // massimo di epiche, leggendarie e mitiche in un mazzo
 const maxCopie = id => DB[id].stella ? 1 : ({ 4: 2, 5: 1, 6: 1 })[DB[id].rar] || REGOLE.copie; // tre copie, due se epica, una se leggendaria o mitica
 const RIVALI = [
-  { id: 'brina', nome: 'Brina', titolo: 'Novizia di Alba', casa: 0, liv: 1, errore: 9, vita: 600, art: ['robed', 'sun'], frase: 'Il chiostro mi ha insegnato la pazienza.', mazzo: 'chiostro2 lepre2 allodola2 custode2 ariete2 germoglio gallo2 rovi ape2 stella2 vipera2 galletto2 fante2 scorpione2 chiocciola2 monaca' },
-  { id: 'rocco', nome: 'Rocco Solleone', titolo: 'Maestro delle Fornaci', casa: 1, liv: 2, errore: 5, vita: 600, art: ['knight', 'plume'], frase: 'Il mio fuoco non attende nessuno.', mazzo: 'fucina2 brace gladiatore vipera2 galletto2 fante2 scorpione2 toro2 colpo2 riflesso2 geco2 cinghiale2 leone2 fuoco2 lepre2 ariete2 custode2 ignazar granchio azzardo2' },
-  { id: 'calante', nome: 'Donna Calante', titolo: 'Signora del Crepuscolo', casa: 2, liv: 3, errore: 2, vita: 650, art: ['robed', 'queen'], frase: 'Il tuo tempo ormai mi appartiene.', mazzo: 'teatro2 gabbiano2 picco gatto2 volpe2 marionetta2 corvo2 mercante2 polpo2 spinta2 contrattempo2 maschere lanterna porta topo2 lupo2 ragno2 pipistrello2 rana2 zefira doppiogioco2' },
-  { id: 'campanaro', nome: 'Il Campanaro', titolo: 'Voce dei Defunti', casa: 3, liv: 4, errore: 1, vita: 700, art: ['knight', 'hollow'], frase: 'Il dodicesimo rintocco sarà per te.', mazzo: 'cripta2 cornacchia2 gufo2 topo2 civetta2 lupo2 ragno balena cavaliere vedova cenere2 fossa2 rintocco nebbia vendetta ossolino2 medusa2 nerezza traghettatore marionetta2 volpe2 esodo2' },
+  { id: 'brina', nome: 'Brina', titolo: 'Novizia di Alba', casa: 0, liv: 1, errore: 9, art: ['robed', 'sun'], frase: 'Il chiostro mi ha insegnato la pazienza.', mazzo: 'chiostro2 lepre2 allodola2 custode2 ariete2 germoglio gallo2 rovi ape2 stella2 vipera2 galletto2 fante2 scorpione2 chiocciola2 monaca' },
+  { id: 'rocco', nome: 'Rocco Solleone', titolo: 'Maestro delle Fornaci', casa: 1, liv: 2, errore: 5, art: ['knight', 'plume'], frase: 'Il mio fuoco non attende nessuno.', mazzo: 'fucina2 brace gladiatore vipera2 galletto2 fante2 scorpione2 toro2 colpo2 riflesso2 geco2 cinghiale2 leone2 fuoco2 lepre2 ariete2 custode2 ignazar granchio azzardo2' },
+  { id: 'calante', nome: 'Donna Calante', titolo: 'Signora del Crepuscolo', casa: 2, liv: 3, errore: 2, art: ['robed', 'queen'], frase: 'Il tuo tempo ormai mi appartiene.', mazzo: 'teatro2 gabbiano2 picco gatto2 volpe2 marionetta2 corvo2 mercante2 polpo2 spinta2 contrattempo2 maschere lanterna porta topo2 lupo2 ragno2 pipistrello2 rana2 zefira doppiogioco2' },
+  { id: 'campanaro', nome: 'Il Campanaro', titolo: 'Voce dei Defunti', casa: 3, liv: 4, errore: 1, art: ['knight', 'hollow'], frase: 'Il dodicesimo rintocco sarà per te.', mazzo: 'cripta2 cornacchia2 gufo2 topo2 civetta2 lupo2 ragno balena cavaliere vedova cenere2 fossa2 rintocco nebbia vendetta ossolino2 medusa2 nerezza traghettatore marionetta2 volpe2 esodo2' },
   { id: 'salmastra', nome: 'Capitana Salmastra', titolo: 'Dominatrice degli Abissi', casa: 1, serie: 3, liv: 5, errore: 0, art: ['robed', 'oar'], frase: 'La marea risponde al mio comando.', mazzo: 'scogliera2 abisso granchio2 spadaccino2 aragosta2 ramiro mina2 maremoto2 colpo2 stella2 cavalluccio2 tartaruga2 fante2 vipera2 lanternaio2 mozzo2 cinghiale2 ignazar saccheggio2' },
   { id: 'nino', nome: 'Cavalier Nino', titolo: 'Voce della Legione', casa: 1, serie: 7, liv: 5.5, errore: 0, art: ['knight', 'sun'], frase: 'Ascolta bene: la strada è quella, e passa da te.', mazzo: 'soldatino2 fante3 mercenario2 predone2 trombettiere2 lottatore2 vespone2 domatrice2 centurioneastro campionessa gladiatore condottiera custode galletto2 viadeicarri fucina bagliore2 riflesso2' },
   { id: 'duccio', nome: 'Priore Duccio', titolo: 'Custode della Prima Luce', casa: 0, liv: 6, errore: 0, art: ['robed', 'angel'], frase: 'L’alba torna sempre. Io con lei.', mazzo: 'giardino2 chiostro rovi2 brina2 rugiada2 promessa miraggio2 allodola2 cervo2 lepre2 monaca2 ariete2 tigre2 fante2 vipera2 chiocciola2 solenne aurelia marisol tregua' },
-  { id: 'rotella', nome: 'Mastro Ottone', titolo: 'Architetto degli Ingranaggi', casa: 2, serie: 4, liv: 7, errore: 0, vita: 850, art: ['robed', 'tophat'], frase: 'Ogni tua mossa è già stata calcolata.', mazzo: 'teatro picco arlecchino cucu2 chiavetta2 prestigiatore2 scacco cavalluccio ingranaggio2 contrario2 maschere2 minuti2 soldatino2 rinoceronte2 scatola2 ballerina2 dondolo2 polpo2 celeste sibillo sospensione' },
-  { id: 'custodessa', nome: 'La Prima Ombra', titolo: 'Origine della Notte', casa: 3, liv: 8, errore: 0, vita: 950, art: ['robed', 'oar'], frase: 'Esistevo prima del sole.', mazzo: 'abisso2 cripta moros sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 nerezza ombrano abissio orazero proibito2' }
+  { id: 'rotella', nome: 'Mastro Ottone', titolo: 'Architetto degli Ingranaggi', casa: 2, serie: 4, liv: 7, errore: 0, art: ['robed', 'tophat'], frase: 'Ogni tua mossa è già stata calcolata.', mazzo: 'teatro picco arlecchino cucu2 chiavetta2 prestigiatore2 scacco cavalluccio ingranaggio2 contrario2 maschere2 minuti2 soldatino2 rinoceronte2 scatola2 ballerina2 dondolo2 polpo2 celeste sibillo sospensione' },
+  { id: 'custodessa', nome: 'La Prima Ombra', titolo: 'Origine della Notte', casa: 3, liv: 8, errore: 0, art: ['robed', 'oar'], frase: 'Esistevo prima del sole.', mazzo: 'abisso2 cripta moros sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 nerezza ombrano abissio orazero proibito2' }
 ];
 const dellaCasa = (h, rar, serie = 1) => CARTE.filter(c => c.casa === h && c.rar === rar && (c.serie || 1) === serie).map(c => c.id);
 const ESPANSIONI = [
@@ -1099,7 +1099,19 @@ const TRAGUARDI = [
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte con una carta'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
-  ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la storia']
+  ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la storia'],
+  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi tutti i 9 rivali a Difficile'],
+  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi tutti i 9 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
+  ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
+  ['ombre', 40, 250, 'Sposta l’ora 40 volte con una carta'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
+  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova tutte le 40 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia']
+];
+// Come si presentano nella scheda: sezioni e famiglie
+const SEZIONI_TRAGUARDI = [
+  ['Duelli', { vittorie: 'Vittorie', rivali: 'Rivali sconfitti', difficile: 'Sfide difficili', estremo: 'Sfide estreme', strappo: 'Colpo più forte' }],
+  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami' }],
+  ['Collezione', { carte: 'Carte diverse', leggende: 'Leggendarie', mitiche: 'Mitiche', stelle: 'Costellazioni' }],
+  ['Percorso', { tutorial: 'Tutorial', storia: 'Storia' }]
 ];
 // Mazzi scritti a mano: la cifra in coda è il numero di copie
 const leggi = t => t.split(' ').flatMap(x => { const [, id, n] = x.match(/^(.+?)([23])?$/); return Array(+n || 1).fill(id) });
@@ -1153,12 +1165,12 @@ const MAZZI_LIVELLO = {
 };
 /* errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
 const LIVELLI = [
-  { nome: 'Facile', errore: 7, vita: -100, premio: .7, prima: 80, cosa: 'Mazzi semplici, con carte comuni e non comuni.' },
-  { nome: 'Normale', errore: 0, vita: 0, premio: 1, prima: 150, cosa: 'Mazzi equilibrati, con qualche carta rara.' },
-  { nome: 'Difficile', errore: -3, vita: 0, premio: 2, prima: 300, cosa: 'Mazzi forti, con carte epiche e leggendarie.' },
-  { nome: 'Estremo', errore: -9, vita: 150, premio: 3, prima: 500, cosa: 'I mazzi migliori, pieni di carte epiche e leggendarie. Serve una grande collezione.' }
+  { nome: 'Facile', errore: 7, premio: .7, prima: 80, cosa: 'Mazzi semplici, con carte comuni e non comuni.' },
+  { nome: 'Normale', errore: 0, premio: 1, prima: 150, cosa: 'Mazzi equilibrati, con qualche carta rara.' },
+  { nome: 'Difficile', errore: -3, premio: 2, prima: 300, cosa: 'Mazzi forti, con carte epiche e leggendarie.' },
+  { nome: 'Estremo', errore: -9, premio: 3, prima: 500, cosa: 'I mazzi migliori, pieni di carte epiche e leggendarie. Serve una grande collezione.' }
 ];
-const vitaRivale = (r, liv) => (r.vita || REGOLE.vita) + LIVELLI[liv].vita, erroreRivale = (r, liv) => Math.max(0, r.errore + LIVELLI[liv].errore);
+const erroreRivale = (r, liv) => Math.max(0, r.errore + LIVELLI[liv].errore);
 const MAZZI_RIVALI = {};
 const mazzoRivale = (r, liv = 1) => liv && MAZZI_LIVELLO[r.id]?.[liv - 1] ? leggi(MAZZI_LIVELLO[r.id][liv - 1]) : mazzoStoria(r, liv);
 // Il mazzo abituale, oppure la sua versione Facile: stesse carte, ma le più rare lasciano il posto a comuni e non comuni della stessa Casa
@@ -1174,4 +1186,4 @@ function mazzoStoria(r, liv = 1) {
   }
   MAZZI_RIVALI[r.id] = m; return [...m];
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, vitaRivale, erroreRivale }); require('./archetipi.js') }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }

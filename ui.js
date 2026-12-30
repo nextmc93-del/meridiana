@@ -120,7 +120,7 @@ finestra.addEventListener('click', e => {
 });
 let timerAvviso;
 function avvisa(t) { if ($('#duello') && !finestra.open) return avvisaTavolo(t); const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
-function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('bene') } return n }
+function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.length > 2 ? `${n.length} traguardi raggiunti: +${n.reduce((a, t) => a + t[2], 0)} granelli` : n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('bene') } return n }
 
 function soldi() { $('#soldi').innerHTML = S ? `<b>${S.soldi}</b> granelli` : '' }
 
@@ -411,31 +411,57 @@ finestra.addEventListener('click', e => {
 });
 const elencoArchetipi = () => `<div class="archetipi">${Object.values(ARCHETIPI).map(a => `<article class="k${a.casa}"><h3>${a.nome}<small>${a.stile}, ${a.carte.length} carte</small></h3><p><b>Legame.</b> ${a.legame}</p><button class="mini" data-arcaico="${a.id}">Vedi le carte</button></article>`).join('')}</div>`;
 /* Viste */
+// Medaglie dei traguardi
+const SEGNI_T = {
+  vittorie: 'M7 3h10v2h4v3c0 3-2 5-4.500 5.300C15.600 15 14.500 16 13 16.300V19h4v2H7v-2h4v-2.700C9.500 16 8.400 15 7.500 13.300 5 13 3 11 3 8V5h4zM5 7v1c0 1.500.7 2.700 2 3.100V7zm14 0h-2v4.100c1.300-.4 2-1.600 2-3.100z', rivali: 'M5 2h2v2h12l-3 4.500L19 13H7v9H5z', difficile: 'M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zm0 3.200L7 7v4c0 3.500 2 6.200 5 7.900z',
+  estremo: 'M13 1c1 4 6 6.500 6 13a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500C8.300 9.500 9 11 10.500 11 12 8 10.500 4.500 13 1z', strappo: 'M14 1L4 14h6l-2 9L20 9h-7z', aperte: 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM3.500 5L5 3.500 7.800 6.300 6.300 7.800zM16.200 17.700l1.500-1.500L20.500 19 19 20.500zM3.500 19l2.800-2.800 1.500 1.500L5 20.500zM16.200 6.300L19 3.500 20.500 5l-2.800 2.800z',
+  insidie: 'M1 13C4 5 20 5 23 13l-3-1-2 4-3-4-3 4-3-4-3 4-2-4zM3 17c4 5 14 5 18 0l-2.500.8L16 16l-4 3-4-3-2.500 1.800z', ombre: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zM11 7h2v4.500l3.200 2-1 1.700L11 12.600z', richiami: 'M12 2a2 2 0 0 1 2 2c3 1 4.500 3.500 4.500 7v4l2 3h-17l2-3v-4c0-3.500 1.500-6 4.500-7a2 2 0 0 1 2-2zM9.500 19.500h5a2.500 2.500 0 0 1-5 0z',
+  carte: 'M4 4l9-2 3.500 15-9 2zM15 4h5v17h-9l7-1.700z', leggende: 'M2 19L1 6l6 4 5-8 5 8 6-4-1 13zM2 20.500h20V23H2z', mitiche: 'M7 3h10l5 6-10 13L2 9zm.8 2.500L5.500 8.500h3.200zm8.400 0l-.9 3h3.200zM9 10.500l3 8 3-8z', stelle: 'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',
+  tutorial: 'M2 4c4-1 7-.5 9 1.500V21c-2-2-5-2.500-9-1.500zM22 4c-4-1-7-.5-9 1.500V21c2-2 5-2.500 9-1.500z', storia: 'M6 2h13v15h2v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2zm2 4v2h8V6zm0 4v2h8v-2zm0 4v2h5v-2z'
+};
+// Ogni famiglia mostra il gradino successivo; le tacche dicono quanti ne sono stati raggiunti
+function famigliaT(k, nome) {
+  const l = TRAGUARDI.map((t, i) => [...t, i]).filter(t => t[0] === k).sort((a, b) => a[1] - b[1]), presi = l.filter(t => S.presi.includes(t[4])).length, p = l.find(t => !S.presi.includes(t[4])), t = p || l.at(-1), v = Math.min(t[1], valoreStat(k));
+  return `<li class="${p ? '' : 'fatto'}"><span class="medaglia m${Math.round(presi / l.length * 3)}" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${SEGNI_T[k]}"/></svg></span><div><h3>${nome}</h3><p>${t[3]}</p>${p ? `<div class="corsaT"><i><u style="width:${v / t[1] * 100}%"></u></i><small>${v} di ${t[1]}</small></div>` : ''}</div><div class="premioT">${p ? `<b>+${t[2]}</b><small>granelli</small>` : '<b>Completato</b>'}${l.length > 1 ? `<span class="tacche" role="img" aria-label="${presi} obiettivi raggiunti su ${l.length}">${l.map((_, n) => `<u class="${n < presi ? 'si' : ''}"></u>`).join('')}</span>` : ''}</div></li>`;
+}
 const VISTE = {
+  // La schermata del titolo: un tocco in qualunque punto porta al gioco
+  inizio() {
+    const entra = !entrata && !ridotto(); entrata = true;
+    vista.innerHTML = `<section class="poster ${entra ? 'entra' : ''}" data-entra><div class="panorama" aria-hidden="true">${PAESAGGIO}</div>
+      <div class="insegna"><h1><i class="raggiera" aria-hidden="true"></i><img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><i class="lustro" aria-hidden="true"></i><i class="bagliore" aria-hidden="true"></i></h1><p>Quattro Case si contendono il corso del tempo.</p><div class="tasti"><button class="tasto grosso" data-entra>Tocca per giocare</button></div></div>
+      <div class="ventaglio" aria-hidden="true">${['serafina', 'helion', 'vesperia', 'noctis'].map((id, h) => `<span class="cartaI" style="--i:${h}">${cartina(id)}</span>`).join('')}</div></section>`;
+    lontano.disconnect(); lontano.observe($('.poster')); provaFluido();
+  },
   gioca() {
     if (!S || ricomincia) {
-      vista.innerHTML = `<section class="inizio"><img class="logo" src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><h1>Scegli il tuo primo mazzo</h1><p>Quattro mazzi pronti da 30 carte, tutti con 5 carte non comuni e 2 rare. Toccane uno per vedere le carte, provarlo nel tutorial o ottenerlo subito.</p><div class="scelte">${INIZIALI.map((m, h) => `<button class="scelta k${h}" data-casa="${h}">${illustra(m.copertina)}<b>${m.nome}</b><i>${stemma(h)}Casa ${CASE[h].nome}</i><span>${m.stile}</span></button>`).join('')}</div>${S ? '<p class="tasti"><button class="tasto vuoto" data-torna>Annulla e torna alla partita attuale</button></p>' : '<p class="tasti"><button class="tasto vuoto" data-importa>Hai già una partita? Incolla i progressi</button></p>'}</section>`;
+      vista.innerHTML = `<section class="inizio"><h1>Scegli il tuo primo mazzo</h1><p>Quattro mazzi pronti da 30 carte, tutti con 5 carte non comuni e 2 rare. Toccane uno per vedere le carte, provarlo nel tutorial o ottenerlo subito.</p><div class="scelte">${INIZIALI.map((m, h) => `<button class="scelta k${h}" data-casa="${h}">${illustra(m.copertina)}<b>${m.nome}</b><i>${stemma(h)}Casa ${CASE[h].nome}</i><span>${m.stile}</span></button>`).join('')}</div>${S ? '<p class="tasti"><button class="tasto vuoto" data-torna>Annulla e torna alla partita attuale</button></p>' : '<p class="tasti"><button class="tasto vuoto" data-importa>Hai già una partita? Incolla i progressi</button></p>'}</section>`;
       return;
     }
-    const sospeso = leggiLocale('meridiana-duello'), m = S.mazzi[S.scelto].carte, ok = pronto(m), possedute = RACCOLTA.filter(c => S.coll[c.id]).length, gratis = S.omaggi.reduce((a, b) => a + b, 0);
-    const prossimo = RIVALI.find(r => !S.gradi[r.id].some(Boolean)) || RIVALI.find(r => !S.gradi[r.id][S.diff]), sfida = prossimo || RIVALI[RIVALI.length - 1], guida = aspetto(S.scelto).img || 'fante';
-    const via = sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ok ? `<button class="tasto grosso" data-rivale="${sfida.id}">${prossimo ? 'Sfida' : 'Rigioca contro'} ${sfida.nome}</button>` : '<a class="tasto grosso" href="#mazzo">Completa il mazzo</a>';
-    const entra = !entrata && !ridotto(); entrata = true; // l'apertura si vede una volta sola, all'avvio
-    const nuovo = !sospeso && !S.stat.tutorial && prossimo === RIVALI[0]; // chi inizia trova prima il tutorial
-    vista.innerHTML = `<section class="poster ${entra ? 'entra' : ''}"><div class="panorama" aria-hidden="true">${PAESAGGIO}</div>
-      <div class="insegna"><h1><i class="raggiera" aria-hidden="true"></i><img src="grafica/logo.webp" alt="Meridiana" width="1000" height="655"><i class="lustro" aria-hidden="true"></i><i class="bagliore" aria-hidden="true"></i></h1><p>Quattro Case si contendono il corso del tempo.</p><div class="tasti">${nuovo ? `<a class="tasto grosso" href="#lezioni">${S.lezioni ? 'Continua il tutorial' : 'Inizia dal tutorial'}</a>${via.replace('tasto grosso', 'tasto vuoto')}` : `${via}<a class="tasto vuoto" href="#lezioni">Tutorial</a>`}</div></div>
-      <div class="ventaglio">${['serafina', 'helion', 'vesperia', 'noctis'].map((id, h) => `<button data-carta="${id}" style="--i:${h}" aria-label="${DB[id].nome}">${cartina(id)}</button>`).join('')}</div></section>
-      <section class="scorci" aria-label="Accesso rapido">
-        <a class="scorcio" href="#mazzo">${illustra(guida)}<span><b>${nomeMazzo()}</b><small>${ok ? n1(m.length, 'carta', 'carte') : `${m.length} carte: ne servono almeno ${REGOLE.mazzoMin}`}</small></span></a>
-        <a class="scorcio" href="#bustine">${illustra('ferragor')}<span><b>Bustine</b><small>${gratis ? `${n1(gratis, 'gratuita', 'gratuite')} da aprire` : S.soldi >= 100 ? `Puoi aprirne ${Math.floor(S.soldi / 100)}` : '100 granelli l’una'}</small></span></a>
-        <button class="scorcio" data-elenco="${elencoDi}">${illustra('nautheron')}<span><b>Collezione</b><small>${possedute} di ${RACCOLTA.length} carte</small></span></button>
-      </section>
-      <a class="portaStoria" href="#storia">${illustra(STORIA[Math.min(STORIA.length - 1, TAPPE_STORIA[S.storia.passo]?.cap ?? 9)].sfondo)}<span><small>Modalità storia</small><b>${S.storia.passo >= TAPPE_STORIA.length ? 'Il tredicesimo rintocco' : STORIA[TAPPE_STORIA[S.storia.passo].cap].nome}</b><i>${S.storia.passo >= TAPPE_STORIA.length ? 'Completata: rivedi le scene' : S.storia.passo ? `Capitolo ${TAPPE_STORIA[S.storia.passo].cap + 1}, ${S.storia.passo} duelli vinti su ${TAPPE_STORIA.length}` : 'Cinque capitoli, 15 duelli speciali'}</i></span></a>
-      ${riquadroAmici()}
-      <section class="rivali"><h2>Scegli il tuo avversario</h2>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
+    const sospeso = leggiLocale('meridiana-duello'), p = S.storia.passo, tot = TAPPE_STORIA.length, cap = STORIA[TAPPE_STORIA[Math.min(p, tot - 1)].cap], vinti = RIVALI.filter(r => S.gradi[r.id].some(Boolean)).length, fatte = LEZIONI.filter((_, i) => S.lezioni >> i & 1).length, amico = sfidaSospesa();
+    const modo = (attr, arte, nome, testo, nota, cl = '') => `<${attr.startsWith('href') ? 'a' : 'button'} class="modo ${cl}" ${attr}>${arte}<span class="testoM"><b>${nome}</b><i>${testo}</i><small>${nota}</small></span></${attr.startsWith('href') ? 'a' : 'button'}>`;
+    vista.innerHTML = `<section class="modi"><h1>Gioca</h1>${sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ''}${amico ? `<button class="tasto grosso" data-amici="riprendi">Riprendi la sfida con ${amico}</button>` : ''}
+      <div class="listaModi">${[
+        modo('href="#storia"', illustra(cap.sfondo), 'Storia', p >= tot ? 'Il tredicesimo rintocco' : cap.nome, p >= tot ? 'Completata' : `${p} duelli vinti su ${tot}`),
+        modo('href="#avversari"', illustra('helion'), 'Avversari', 'Nove rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
+        modo('data-amici="lontano"', illustra('gemelli' in DB ? 'gemelli' : 'vesperia'), 'Multigiocatore', 'Sfida altre persone a distanza', 'Entra nella lobby'),
+        modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in sette lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div></section>`;
+  },
+  avversari() {
+    if (!S) return vai('gioca');
+    const m = S.mazzi[S.scelto].carte, ok = pronto(m), prossimo = RIVALI.find(r => !S.gradi[r.id].some(Boolean)) || RIVALI.find(r => !S.gradi[r.id][S.diff]);
+    vista.innerHTML = `<section class="rivali"><h1>Avversari</h1>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
       <p class="cosaLivello">Tocca un avversario e scegli tra quattro difficoltà: più è alta, più il suo mazzo è forte e più granelli vinci.</p>
-      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${gradiVinti(r)}Da ${premio(r, 0)} a ${premio(r, 3)} granelli</small></button>`).join('')}</div></section>
-      <section class="traguardi"><h2>Traguardi</h2><ul>${TRAGUARDI.map(([k, n, p, t], i) => { const v = Math.min(n, valoreStat(k)), ok = S.presi.includes(i); return `<li class="${ok ? 'fatto' : ''}"><span>${t}</span><b>${ok ? 'Ottenuto' : `+${p}`}</b><i><u style="width:${v / n * 100}%"></u></i><small>${ok ? n : v} di ${n}</small></li>` }).join('')}</ul></section>`; lontano.disconnect(); lontano.observe($('.poster')); provaFluido();
+      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${gradiVinti(r)}Da ${premio(r, 0)} a ${premio(r, 3)} granelli</small></button>`).join('')}</div></section>`;
+  },
+  traguardi() {
+    if (!S) return vai('gioca');
+    const presi = S.presi.length, tot = TRAGUARDI.length, vinti = S.presi.reduce((a, i) => a + TRAGUARDI[i][2], 0);
+    vista.innerHTML = `<section class="traguardi"><h1>Traguardi</h1><p>I granelli si ricevono da soli appena raggiungi un obiettivo.</p><div class="sommaT"><div class="cerchioT" style="--p:${presi / tot * 100}%"><b>${Math.floor(presi / tot * 100)}%</b></div><dl><div><dt>Raggiunti</dt><dd>${presi} di ${tot}</dd></div><div><dt>Granelli ottenuti</dt><dd>${vinti}</dd></div></dl></div>
+      ${SEZIONI_TRAGUARDI.map(([nome, f]) => `<h2>${nome}</h2><ul>${Object.entries(f).map(([k, n]) => famigliaT(k, n)).join('')}</ul>`).join('')}</section>`;
+  },
+  impostazioni() {
+    vista.innerHTML = `<article class="regole impostazioni"><h1>Impostazioni</h1>${S ? `<h2>Suono e animazioni</h2><div class="tasti">${comandi()}</div><h2>Trasferisci i progressi</h2><p>Copia i progressi da qui e incollali nell’altra versione del gioco, per esempio nell’app.</p><p class="tasti"><button class="tasto vuoto" data-esporta>Copia i progressi</button><button class="tasto vuoto" data-importa>Incolla i progressi</button></p><h2>Nuova partita</h2><p>Ricomincia scegliendo uno dei quattro mazzi iniziali.</p><p class="tasti"><button class="tasto rischio" data-nuova>Ricomincia da capo</button></p>` : '<p>Le impostazioni compaiono dopo la scelta del primo mazzo.</p>'}</article>`;
   },
   mazzo() {
     if (!S) return vai('gioca');
@@ -485,7 +511,7 @@ const VISTE = {
       <ol class="corsi">${LEZIONI.map((l, i) => { const ok = S.lezioni >> i & 1; return `<li class="${ok ? 'fatta' : ''}"><button data-lezione="${i}"><b>${i + 1}. ${l.nome}</b><span>${l.riassunto}</span><small>${(g => g ? `Fino a +${g} granelli` : 'Granelli riscossi')(Math.max(0, l.passi.length - S.passi[i]) * PREMIO_PASSO + (ok ? 0 : PREMIO_LEZIONE))}</small><i>${ok ? 'Completata' : i === prossima ? 'Inizia' : 'Apri'}</i></button></li>` }).join('')}</ol></section>`;
   },
   regole() {
-    vista.innerHTML = `<article class="regole"><h1>Regolamento</h1><p class="grosso">Vince chi riduce a zero i ${REGOLE.vita} punti Vita dell’avversario.</p>
+    vista.innerHTML = `<article class="regole"><h1>Regolamento</h1><p class="grosso">Ognuno comincia con ${REGOLE.vita} punti Vita. Vince chi porta a zero quelli dell’avversario.</p>
     <div class="ore">${CASE.map((c, h) => `<div class="k${h}">${illustra(dellaCasa(h, 5)[0])}${segno('casa-' + h, 'blasone')}<b>${c.nome}</b><span>${c.motto}</span></div>`).join('')}</div>
     <h2>Il campo</h2><div class="pianta" aria-label="Schema del campo"><span>Insidia</span><span class="cap">Combattente</span><span>Insidia</span><span>Creatura</span><span>Creatura</span><span>Creatura</span></div>
     <p><b>Prima linea.</b> Un solo posto per la combattente. Se è vuoto, una creatura evocata già risvegliata va subito lì, sempre visibile a entrambi.</p><p><b>Insidie.</b> Due posti ai lati della combattente.</p><p><b>Retrovia.</b> Tre posti. Qui entrano le creature in viaggio e quelle evocate quando la prima linea è occupata. Quelle risvegliate possono attaccare e, se la prima linea è vuota, difendono. I loro effetti sono comunque attivi.</p><p><b>Carte coperte.</b> Il rivale non vede le creature nella tua retrovia, e tu non vedi le sue. Una creatura si scopre quando viene attaccata, quando attacca o quando passa in prima linea, e poi resta scoperta. Sulle tue, un occhio indica quelle che il rivale già conosce.</p><p><b>Arena.</b> Un solo posto al centro, condiviso dai due giocatori.</p>
@@ -503,19 +529,19 @@ const VISTE = {
     <h2>Effetti</h2><p>Gli effetti agiscono sulle creature risvegliate, in prima linea e nella retrovia, salvo diversa indicazione. La creatura più forte è quella con la somma di Forza e Vigore più alta. Uno scudo annulla la prima distruzione subita.</p>
     <h2>Parole chiave</h2><dl>${[...Object.values(PAROLE), ...Object.entries(MECCANICHE)].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
     <h2>Inizio della partita</h2><p>Chi inizia è deciso a caso: riceve ${REGOLE.manoIniziale + REGOLE.extraPrimo} carte e non può attaccare nel primo turno. Chi gioca per secondo riceve ${REGOLE.manoIniziale} carte e nel suo primo turno può evocare una creatura aggiuntiva con viaggio 0 o 1.</p>
-    <h2>Multigiocatore</h2><p>Ognuno gioca dal proprio dispositivo. Nella lobby puoi registrare la tua sfida oppure accettarne una aperta. Per una sfida privata, uno crea un codice e l’altro lo inserisce. Le carte in mano, nel mazzo e le insidie restano segrete. Se il collegamento cade, la sfida si riprende dalla schermata principale. Dal sesto turno in poi si ricevono 100 granelli per la vittoria e 50 per la sconfitta.</p>
-    <h2>Difficoltà</h2><p>Ogni avversario si può affrontare a quattro difficoltà, che scegli prima del duello. Cambiano il suo mazzo, la sua Vita, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
+    <h2>Multigiocatore</h2><p>Ognuno gioca dal proprio dispositivo. Nella lobby puoi registrare la tua sfida oppure accettarne una aperta. Per una sfida privata, uno crea un codice e l’altro lo inserisce. Le carte in mano, nel mazzo e le insidie restano segrete. Se il collegamento cade, la sfida si riprende dalla scheda Gioca. Dal sesto turno in poi si ricevono 100 granelli per la vittoria e 50 per la sconfitta.</p>
+    <h2>Difficoltà</h2><p>Ogni avversario si può affrontare a quattro difficoltà, che scegli prima del duello. Cambiano il suo mazzo, la bravura nel giocare e i granelli in premio.</p><dl>${LIVELLI.map(l => `<dt>${l.nome}</dt><dd>${l.cosa}</dd>`).join('')}</dl>
     <h2>Composizione del mazzo</h2><p>Un mazzo contiene da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} carte, con un massimo di ${REGOLE.copie} copie della stessa carta. Può includere fino a ${LIMITI[4]} epiche, al massimo 2 copie di ciascuna, e fino a ${LIMITI[5]} leggendarie, 1 sola copia di ciascuna. È ammessa <b>1 sola carta mitica</b> per mazzo. Le Costellazioni si contano a parte: fino a ${FIRMAMENTO}, di qualsiasi rarità, e non tolgono posto a epiche, leggendarie e mitica del mazzo. La Prima Ombra, l’avversaria finale, non rispetta questi limiti.</p><p>Quando il mazzo è esaurito, ogni pesca infligge danni crescenti: ${REGOLE.fatica}, poi ${REGOLE.fatica * 2} e così via.</p>
-    <p class="tasti"><a class="tasto" href="#lezioni">Vai al tutorial</a></p>${S ? `<h2>Suono e animazioni</h2><div class="tasti">${comandi()}</div><h2>Trasferisci i progressi</h2><p>Copia i progressi da qui e incollali nell’altra versione del gioco, per esempio nell’app.</p><p class="tasti"><button class="tasto vuoto" data-esporta>Copia i progressi</button><button class="tasto vuoto" data-importa>Incolla i progressi</button></p><h2>Nuova partita</h2><p>Ricomincia scegliendo uno dei quattro mazzi iniziali.</p><p class="tasti"><button class="tasto rischio" data-nuova>Ricomincia da capo</button></p>` : ''}</article>`;
+    <p class="tasti"><a class="tasto" href="#lezioni">Vai al tutorial</a></p></article>`;
   },
   duello() { avviaVistaDuello() }
 };
 // Quattro tacche: accese le difficoltà già superate
 const gradiVinti = r => `<i class="gradi" role="img" aria-label="Difficoltà superate: ${S.gradi[r.id].filter(Boolean).length} di 4">${S.gradi[r.id].map((v, l) => `<u class="${v ? 'si' : ''} l${l}"></u>`).join('')}</i>`;
-// La scelta della difficoltà, prima di ogni duello: rarità del mazzo, Vita e premio
+// La scelta della difficoltà, prima di ogni duello: rarità del mazzo e premio
 function scegliLivello(id) {
   const r = RIVALI.find(r => r.id === id);
-  apriFinestra(`<div class="guida sceltaL k${r.casa}"><header>${ritratto(r)}<div><h2>${r.nome}</h2><p>${r.titolo}</p></div></header><div class="gradiL">${LIVELLI.map((x, l) => { const m = mazzoRivale(r, l), v = S.gradi[id][l]; return `<button class="l${l} ${l === S.diff ? 'ultimo' : ''}" data-grado="${l}" data-contro="${id}"><span class="tacche" aria-hidden="true">${'<u></u>'.repeat(l + 1)}</span><b>${x.nome}</b><strong>+${premio(r, l)}</strong><span class="mazzoL"><span class="sr">Mazzo: </span>${[1, 2, 3, 4, 5, 6].map(q => [q, quante(m, q)]).filter(q => q[1]).slice(-4).map(([q, n]) => `<span>${gemma(q)}${n}</span>`).join('')}</span><small>Vita ${vitaRivale(r, l)}</small><small class="prima">${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: +${x.prima}`}</small></button>` }).join('')}</div><p class="nota">I simboli mostrano le carte più rare del suo mazzo. I premi sono in granelli.</p></div>`);
+  apriFinestra(`<div class="guida sceltaL k${r.casa}"><header>${ritratto(r)}<div><h2>${r.nome}</h2><p>${r.titolo}</p></div></header><div class="gradiL">${LIVELLI.map((x, l) => { const m = mazzoRivale(r, l), v = S.gradi[id][l]; return `<button class="l${l} ${l === S.diff ? 'ultimo' : ''}" data-grado="${l}" data-contro="${id}"><span class="tacche" aria-hidden="true">${'<u></u>'.repeat(l + 1)}</span><b>${x.nome}</b><strong>+${premio(r, l)}</strong><span class="mazzoL"><span class="sr">Mazzo: </span>${[1, 2, 3, 4, 5, 6].map(q => [q, quante(m, q)]).filter(q => q[1]).slice(-4).map(([q, n]) => `<span>${gemma(q)}${n}</span>`).join('')}</span><small class="prima">${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: +${x.prima}`}</small></button>` }).join('')}</div><p class="nota">I simboli mostrano le carte più rare del suo mazzo. I premi sono in granelli.</p></div>`);
 }
 finestra.addEventListener('click', e => { const b = e.target.closest('[data-grado]'); if (!b) return; S.diff = +b.dataset.grado; salva(); finestra.close(); iniziaDuello(b.dataset.contro) });
 const premio = (r, l = S.diff) => Math.round((60 + 20 * r.liv) * LIVELLI[l].premio / 5) * 5;
@@ -527,7 +553,7 @@ const PAESAGGIO = `<div class="cornice"><div class="paesaggio"><img src="sfondo.
 // Profondità: lo sfondo, il logo e le carte seguono di poco l'inclinazione del telefono, il puntatore e lo scorrimento
 let inclina = [0, 0], basePosa = null, aggiornando = 0;
 const muoviPoster = () => { aggiornando = 0; const p = document.querySelector('.poster'); if (!p || ridotto()) return; p.style.setProperty('--px', inclina[0].toFixed(3)); p.style.setProperty('--py', inclina[1].toFixed(3)); p.style.setProperty('--sy', Math.min(700, scrollY) + 'px') };
-const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'gioca') aggiornando = requestAnimationFrame(muoviPoster) };
+const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'inizio') aggiornando = requestAnimationFrame(muoviPoster) };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { inclina = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; chiediPoster() } });
 addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster() });
 addEventListener('scroll', chiediPoster, { passive: true });
@@ -538,7 +564,7 @@ function provaFluido() {
 }
 // L'avvio è pesante per qualunque telefono: gli effetti si tolgono solo se è lento due volte di seguito
 function misuraFluido(tra, prove) {
-  setTimeout(() => { if (document.body.dataset.vista !== 'gioca' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { if (prove > 1) return misuraFluido(4000, prove - 1); fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, tra);
+  setTimeout(() => { if (document.body.dataset.vista !== 'inizio' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { if (prove > 1) return misuraFluido(4000, prove - 1); fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, tra);
 }
 const lontano = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('lontano', !e.isIntersecting)));
 let statAperte = false, schedaM = 'mazzo'; // la schermata Mazzo ha due sezioni: i mazzi e la collezione
@@ -548,12 +574,12 @@ const quante = (m, r) => m.filter(id => DB[id].rar === r).length;
 const entra = (m, id) => DB[id].stella ? !!S.coll[id] && !cieloMazzo().includes(id) && cieloValido([...cieloMazzo(), id]) : m.length < REGOLE.mazzoMax && m.filter(x => x === id).length < Math.min(maxCopie(id), S.coll[id] || 0) && (!LIMITI[DB[id].rar] || quante(m, DB[id].rar) < LIMITI[DB[id].rar]);
 const vai = n => { if (location.hash === '#' + n) mostra(); else location.hash = n };
 function mostra() {
-  let n = location.hash.slice(1); if (!VISTE[n]) n = 'gioca';
+  let n = location.hash.slice(1); if (!VISTE[n]) n = 'inizio';
   document.body.dataset.vista = n; if (n !== 'duello') document.body.dataset.ora = 2;
-  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : n === 'storia' ? 'gioca' : n)));
+  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : ['storia', 'avversari', 'lezioni'].includes(n) ? 'gioca' : n)));
   if (finestra.open) finestra.close(); sacco = null; scena = null; document.body.classList.remove('apre', 'inScena');
   if (n !== 'duello') chiudiTutorial(); if (n !== 'duello' && n !== 'lezioni') esciProva(); if (n !== 'gioca') ricomincia = false;
-  if (S && n === 'gioca' && premia().length) salva(); disegnaPieno();
+  if (S && ['gioca', 'traguardi'].includes(n) && premia().length) salva(); disegnaPieno();
   VISTE[n](); soldi(); disegnaNota(); aggiornaMoto();
   if (n !== 'duello') { scegliTema('menu'); impostaClima(-1); strato.replaceChildren() } if (n !== 'duello') scrollTo(0, 0);
 }
@@ -597,7 +623,7 @@ async function copiaProgressi() {
 }
 finestra.addEventListener('click', async e => {
   if (!e.target.closest('[data-usa]')) return; const n = await leggiProgressi($('#testo-p').value); if (!n) return avvisa('Il testo non è valido: copialo di nuovo per intero.');
-  n.rev = Math.max(n.rev, S?.rev || 0); if (prova) esciProva(); S = n; scriviLocale('meridiana-duello', null); D = null; giro++; ricomincia = false; salva(); finestra.close(); if (location.hash === '#gioca' || !location.hash) mostra(); else vai('gioca'); avvisa('Progressi trasferiti.');
+  n.rev = Math.max(n.rev, S?.rev || 0); if (prova) esciProva(); S = n; scriviLocale('meridiana-duello', null); D = null; giro++; ricomincia = false; salva(); finestra.close(); if (location.hash === '#gioca') mostra(); else vai('gioca'); avvisa('Progressi trasferiti.');
 });
 function chiudiBustine() { sacco = null; document.body.classList.remove('apre'); VISTE.bustine() }
 // Colore della luce secondo la rarità migliore: anticipa epiche, leggendarie e mitiche
@@ -692,6 +718,7 @@ async function rivelaTutte() {
   for (const b of l) if (!alte.includes(b)) { gira(b); if (!ridotto()) await pausa(130) }
   if (alte.length && !ridotto()) await pausa(260); for (const b of alte) if (b.isConnected && sacco?.k === k) await gira(b);
 }
+vista.addEventListener('click', e => { if (e.target.closest('[data-entra]')) { suona('bene'); vai('gioca') } });
 vista.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || document.body.dataset.vista === 'duello') return; const d = b.dataset;
   const m = S?.mazzi[S.scelto].carte;
