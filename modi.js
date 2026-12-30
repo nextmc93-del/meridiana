@@ -1,7 +1,7 @@
 /* Modalità speciali: Spedizione, boss, draft e sfide della settimana. In alto dati e regole, che girano anche senza pagina; sotto l'interfaccia. */
 /* Poteri: valgono per tutto il duello. Le chiavi inizio, fine, risveglio, attacco, morte, ora, strategia, insidia, unione sono effetti come quelli delle carte;
    volte = quante volte per turno. fisso = bonus costante (fronte: solo in prima linea; ora: solo nell'ora della propria Casa; el/kw: solo quelle creature).
-   mano, vita, insidiaPronta, scudo valgono all'inizio del duello; viaggio e strategie cambiano le regole. liv = 1 comune, 2 raro, 0 solo per boss e sfide */
+   mano, vita, sabbia, insidiaPronta valgono all'inizio del duello; viaggio e strategie cambiano le regole. liv = 1 comune, 2 raro, 0 solo per boss e sfide */
 const POTERI = {
   rugiada: { nome: 'Rugiada', casa: 0, liv: 1, testo: 'All’inizio del tuo turno recuperi 30 punti Vita.', inizio: [['heal', 30]] },
   scorza: { nome: 'Scorza antica', casa: 0, liv: 1, testo: 'Le tue creature hanno +20 Vigore.', fisso: { t: 20 } },
@@ -26,6 +26,8 @@ const POTERI = {
   scorciatoia: { nome: 'Scorciatoia', liv: 2, testo: 'Le tue creature con viaggio 2 o più hanno un rintocco in meno.', viaggio: true },
   sintonia: { nome: 'Sintonia', liv: 1, testo: 'Le tue creature hanno +30 Forza e +30 Vigore nell’ora della loro Casa.', fisso: { f: 30, t: 30, ora: true } },
   riserva: { nome: 'Riserva', liv: 1, testo: 'Cominci ogni duello con una carta in più in mano.', mano: 1 },
+  granaio: { nome: 'Granaio di sabbia', liv: 1, testo: 'Cominci ogni duello con 3 di sabbia in più nella Clessidra.', sabbia: 3 },
+  lancettista: { nome: 'Mano sulla lancetta', liv: 2, testo: 'La prima volta in ogni turno in cui l’ora cambia, ottieni 1 di sabbia.', ora: [['sabbia', 1]], volte: 1 },
   abbondanza: { nome: 'Abbondanza', liv: 2, testo: 'All’inizio del tuo turno peschi una carta in più.', inizio: [['draw', 1]] },
   astrolabio: { nome: 'Astrolabio', liv: 1, testo: 'Quando formi una Costellazione, infliggi 80 danni al rivale e recuperi 80 punti Vita.', unione: [['dmg', 80], ['heal', 80]] },
   // Solo per le sfide della settimana: valgono per tutti e due
@@ -86,6 +88,7 @@ function duelloModo({ io, lui, ora, fissa, rimescola, primo = Math.random() * 2 
       if (x.arena) G.arena = { ...crea(x.arena), i, i0: i };
       for (const id of p.poteri) {
         const w = POTERI[id]; for (let k = 0; k < (w.mano || 0) && p.mazzo.length; k++) p.mano.push(p.mazzo.pop());
+        if (w.sabbia) p.sabbia = Math.min(REGOLE.sabbiaMax, (p.sabbia || 0) + w.sabbia);
         if (w.insidiaPronta) { const k = p.mazzo.findIndex(c => DB[c.id].tipo === 'insidia'); p.insidie.push(k < 0 ? crea(['rovi', 'riflesso', 'miraggio', 'promessa'][Math.random() * 4 | 0]) : p.mazzo.splice(k, 1)[0]) }
       }
     });
@@ -199,7 +202,7 @@ const erroreDraft = X => [9, 6, 3, 1, 0][Math.min(4, X.vinte)];
 
 /* ---- Sfide della settimana ---- */
 const REGOLE_SETTIMANA = [
-  ...['Alba perenne', 'Mezzogiorno senza fine', 'Crepuscolo eterno', 'Notte senza fine'].map((nome, h) => ({ nome, testo: `L’ora resta sempre ${CASE[h].nome}.`, fissa: h })),
+  ...['Alba perenne', 'Mezzogiorno senza fine', 'Crepuscolo eterno', 'Notte senza fine'].map((nome, h) => ({ nome, testo: `L’ora resta sempre ${CASE[h].nome}, con la sua legge: ${LEGGI[h].testo[0].toLowerCase()}${LEGGI[h].testo.slice(1)}`, fissa: h })),
   ...['sMente', 'sVia', 'sVetro', 'sPietra', 'sPiena', 'sCorsa', 'sOra', 'sFaville', 'sPalco', 'sLutto'].map(k => ({ nome: POTERI[k].nome, testo: POTERI[k].testo, potere: k })),
   { nome: 'Duello breve', testo: 'I duellanti hanno 500 punti Vita.', vita: 500 }, { nome: 'Lunga giornata', testo: 'I duellanti hanno 1600 punti Vita.', vita: 1600 },
   { nome: 'Sabbie contese', testo: 'Il Colosseo del Sole Eterno è già in campo, e lo controlla il rivale.', arena: 'colosseo' }

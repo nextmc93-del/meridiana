@@ -35,14 +35,14 @@ function impronta(t) {
   return H.map(x => x.toString(16).padStart(8, '0')).join('').slice(0, 32);
 }
 let versione = ''; // due versioni diverse del gioco non possono sfidarsi: le mosse darebbero esiti diversi
-const VERSIONE = () => versione ||= conto32('3' + JSON.stringify([REGOLE, CARTE, COSTELLAZIONI, ARCHETIPI, ELEMENTI]) + Duello + bonus + vantaggio + forzaDi + vigoreDi + legameAttivo + vaBene + unita);
+const VERSIONE = () => versione ||= conto32('3' + JSON.stringify([REGOLE, CLESSIDRA, LEGGI, MERIDIANA, CARTE, COSTELLAZIONI, ARCHETIPI, ELEMENTI]) + Duello + viaggioDi + oreAccese + bonus + vantaggio + forzaDi + vigoreDi + legameAttivo + vaBene + unita);
 const codiceCaso = n => [...crypto.getRandomValues(new Uint32Array(n))].map(x => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x % 31]).join('');
 const mioCodice = () => { let x = leggiLocale(NOME)?.g; if (!x) { x = codiceCaso(12); scriviLocale(NOME, { ...leggiLocale(NOME), g: x }) } return x };
 function conSeme(s, f) { // lo stesso seme dà lo stesso ordine sui due dispositivi
   const vero = Math.random; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
   try { return f() } finally { Math.random = vero }
 }
-const firma = () => { const G = L.ruolo === 'A' ? D.G : specchio(D.G); return conto32(JSON.stringify([G.turno, G.attivo, G.fase, G.ora, G.vince, G.arena?.u, G.arena?.i, G.p.map(p => [p.vita, p.mazzo.map(c => c.u), p.mano.map(c => c.u), p.campo.map(c => c && [c.u, c.sig, c.bf, c.bt, c.tf, !!c.scudo]), p.insidie.map(c => c.u), p.cimitero.length])])) };
+const firma = () => { const G = L.ruolo === 'A' ? D.G : specchio(D.G); return conto32(JSON.stringify([G.turno, G.attivo, G.fase, G.ora, G.vince, G.arena?.u, G.arena?.i, G.p.map(p => [p.vita, p.sabbia, p.quadrante, p.mazzo.map(c => c.u), p.mano.map(c => c.u), p.campo.map(c => c && [c.u, c.sig, c.bf, c.bt, c.tf, !!c.scudo]), p.insidie.map(c => c.u), p.cimitero.length])])) };
 // Quello che arriva dall'altro dispositivo non è affidabile: si accetta solo se ha la forma giusta
 const cartaVera = id => typeof id === 'string' && Object.hasOwn(DB, id) && id[0] !== '?' && id !== 'ignota';
 const mazzoOnesto = m => m.length >= REGOLE.mazzoMin && m.length <= REGOLE.mazzoMax && m.every(id => cartaVera(id) && !DB[id].stella) && m.every(id => m.filter(x => x === id).length <= maxCopie(id)) && Object.keys(LIMITI).every(r => m.filter(id => DB[id].rar === +r).length <= LIMITI[r]);
