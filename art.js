@@ -27,4 +27,4 @@ const segno = (f, cl, nome) => `<img class="${cl}" src="grafica/${f}.webp" alt="
 const elemento = (e, cl = '') => segno('el-' + e, `elem ${cl}`, ELEMENTI[e].nome);
 const stemma = (h, cl = 'casata') => segno('casa-t' + h, cl);
 const segnoTipo = t => segno('tipo-' + t, 'segnoT');
-const segni = [...Object.keys(ELEMENTI).map(e => 'el-' + e), ...[0, 1, 2, 3].flatMap(h => ['casa-t' + h, 'casa-' + h]), 'tipo-strategia', 'tipo-insidia', 'tipo-arena', 'dorso'].map(f => { const i = new Image(); i.src = `grafica/${f}.webp`; return i }); // già pronti, così non compaiono in ritardo
+const segni = [...Object.keys(ELEMENTI).map(e => 'el-' + e), ...[0, 1, 2, 3].flatMap(h => ['casa-t' + h, 'casa-' + h]), 'tipo-strategia', 'tipo-insidia', 'tipo-arena', 'dorso', 'olo-iride', 'olo-polvere', 'olo-stelle'].map(f => { const i = new Image(); i.src = `grafica/${f}.webp`; return i }); // già pronti, così non compaiono in ritardo

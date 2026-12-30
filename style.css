@@ -128,24 +128,23 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 .art{display:block;position:relative;overflow:hidden;width:100%;height:100%;background:var(--k2)}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;user-select:none;-webkit-user-drag:none}.persona .art img,.bustina .art img{object-position:50% 30%}
 .elem{width:24px;height:24px;flex:none;color:#fff;fill:#fff}.elem circle:first-child{fill:var(--e);stroke:#1b0a14;stroke-width:1.6}.e-luce{--e:#c98a08}.e-ombra{--e:#6d3fb5}.e-acqua{--e:#1878b8}.e-fuoco{--e:#c93a16}.e-aria{--e:#2f8f83}.e-terra{--e:#6d6a1e}
 .interno>.elem{position:absolute;left:6px;top:36px;z-index:1}
-/* Olografia: pellicola iridescente con macchie di colore fluide, polvere che si accende e una luce che segue l'inclinazione. Texture in strumenti/olografia.py */
-@property --hx{syntax:"<number>";inherits:true;initial-value:0}@property --hy{syntax:"<number>";inherits:true;initial-value:0}
+/* Olografia: macchie di colore fluide, polvere e una luce che segue l'inclinazione. Texture in strumenti/olografia.py.
+   Carte piccole: solo sfumature CSS ferme, senza immagini né fusioni, perché tavolo ed elenchi si ridisegnano spesso e altrimenti sfarfallano */
 .olo{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.olo i{position:absolute;inset:0;background:url(grafica/olo-iride.webp) 30% 40%/210px;mix-blend-mode:color-dodge;opacity:var(--of,.34)}
-.o4{--of:.46}.o5{--of:.46}.o6{--of:.44}
-.olo .polvere{background:url(grafica/olo-polvere.webp) 0 0/230px;mix-blend-mode:normal;opacity:.7}.olo :is(.stelle,.luce){display:none}
-.o5 .stelle{display:block;background:url(grafica/olo-stelle.webp) 20% 10%/170px;mix-blend-mode:normal;opacity:.9}.o6 .stelle{display:block;background:url(grafica/olo-stelle.webp) 60% 30%/200px;mix-blend-mode:normal;opacity:.8}
-/* Carta grande: qui la pellicola è viva */
-.grande .olo{--px:calc(var(--hx) + var(--lx,0));--py:calc(var(--hy) + var(--ly,0));animation:deriva 11s ease-in-out infinite;--taglio:linear-gradient(#000 40.5%,#0000 45%)}
-@keyframes deriva{0%,100%{--hx:-.42;--hy:-.3}30%{--hx:.36;--hy:-.12}55%{--hx:.44;--hy:.34}80%{--hx:-.2;--hy:.3}}
-.grande .olo i{display:block;z-index:2;mask:var(--taglio)}
-.grande .olo .iride{opacity:var(--of);mix-blend-mode:color-dodge;background:url(grafica/olo-iride.webp) calc(50% + var(--px)*70%) calc(50% + var(--py)*70%)/var(--oz,185%) auto;mask:var(--taglio),radial-gradient(75% 48% at calc(50% + var(--px)*85%) calc(22% + var(--py)*34%),#000 25%,#0005 70%,#0002);mask-composite:intersect}
-.grande .olo .polvere{opacity:var(--op,0);mix-blend-mode:plus-lighter;background:url(grafica/olo-polvere.webp) 0 0/300px;mask:var(--taglio),url(grafica/olo-macchie.webp) calc(var(--px)*260px) calc(var(--py)*220px)/210px;mask-composite:intersect}
-.grande .olo .stelle{opacity:var(--os,0);mix-blend-mode:plus-lighter;background:url(grafica/olo-stelle.webp) 0 0/330px;mask:var(--taglio),url(grafica/olo-macchie.webp) calc(var(--px)*-300px) calc(var(--py)*260px)/300px;mask-composite:intersect}
-.grande .olo .luce{mix-blend-mode:soft-light;background:radial-gradient(70% 42% at calc(50% + var(--px)*80%) calc(20% + var(--py)*36%),#fff 0,#fff9 28%,#fff0 70%);opacity:.75}
-.grande .o3{--of:.32}.grande .o4{--of:.62;--op:.85}.grande .o5{--of:.7;--op:1;--os:1}.grande .o6{--of:.72;--op:1;--os:1;--taglio:linear-gradient(#000 42%,#0007 50%)}
-.grande .o5 .iride{background-image:linear-gradient(#ffcf6a55,#ffcf6a55),url(grafica/olo-iride.webp);background-size:auto,185% auto}
-.leggero .grande .olo,body.fermo .grande .olo{animation:none;--hx:-.2;--hy:-.1}
+.olo i{position:absolute;inset:0;display:none}
+.olo .iride{display:block;opacity:var(--of,.55);background:radial-gradient(60% 34% at 12% 10%,#ff9ad569,#ff9ad500),radial-gradient(58% 36% at 62% 24%,#ffe38a5c,#ffe38a00),radial-gradient(62% 34% at 96% 52%,#7dffd05c,#7dffd000),radial-gradient(60% 36% at 24% 62%,#79d2ff66,#79d2ff00),radial-gradient(60% 34% at 72% 94%,#b69aff69,#b69aff00)}
+.o4,.o5,.o6{--of:.75}
+.o5 .stelle,.o6 .stelle{display:block;background:radial-gradient(circle at 18% 42%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 78% 34%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px),radial-gradient(circle at 60% 66%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 34% 82%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px)}
+/* Carta grande: una sola fusione sul gruppo, dentro si muovono soltanto strati già pronti */
+.grande .olo{z-index:2;mix-blend-mode:color-dodge;mask:linear-gradient(#000 40.5%,#0000 45%)}.grande.rar6 .olo{mask:linear-gradient(#000 42%,#0007 50%)}
+.grande .olo i{display:block;will-change:transform}
+.grande .olo .iride{inset:-45%;opacity:var(--of);background:url(grafica/olo-iride.webp) 0 0/100% auto;translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 16s ease-in-out infinite}
+@keyframes scivola{0%,100%{transform:translate3d(-13%,-9%,0)}33%{transform:translate3d(12%,-3%,0)}66%{transform:translate3d(4%,11%,0)}}
+.grande .olo .polvere{inset:-10%;opacity:.8;background:url(grafica/olo-polvere.webp) 0 0/300px;animation:accende 5.5s ease-in-out infinite}
+.grande .olo .stelle{inset:-10%;opacity:.95;background:url(grafica/olo-stelle.webp) 0 0/330px;animation:accende 7s -2.5s ease-in-out infinite}@keyframes accende{50%{opacity:.25}}
+.grande .olo .luce{inset:-30% -60%;opacity:.5;background:radial-gradient(38% 30% at 50% 36%,#fff8,#fff3 45%,#fff0);translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 11s ease-in-out infinite reverse}
+.grande .o3{--of:.3}.grande .o4{--of:.5}.grande .o5{--of:.55}.grande .o6{--of:.55}
+.leggero .grande .olo i,body.fermo .grande .olo i{animation:none}
 /* Carta intera: epiche, leggendarie e arene */
 .piena .interno>:not(.scena,.olo){position:relative;z-index:1}.scena{position:absolute;inset:0;z-index:0;isolation:isolate;background:var(--k2)}
 .scena .fig{z-index:2;animation:aleggia 7s ease-in-out infinite;transform-origin:50% 80%}@keyframes aleggia{50%{transform:translateY(-2.2%) scale(1.025)}}

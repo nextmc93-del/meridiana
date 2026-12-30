@@ -556,9 +556,9 @@ const muoviPoster = () => { aggiornando = 0; const p = document.querySelector('.
 const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'inizio') aggiornando = requestAnimationFrame(muoviPoster) };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { inclina = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; chiediPoster() } });
 addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster(); chiediOlo() });
-// Anche la carta grande segue il telefono: si inclina di poco e la pellicola cambia riflesso
-let attesaOlo = 0;
-const chiediOlo = () => { if (!attesaOlo && !ridotto()) attesaOlo = requestAnimationFrame(() => { attesaOlo = 0; const g = finestra.open ? $('#finestra .grande') : $('#duello .grande'); if (!g) return; const [x, y] = inclina; g.style.setProperty('--rx', (-y * 7).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 8).toFixed(1) + 'deg'); g.style.setProperty('--lx', (x * .7).toFixed(3)); g.style.setProperty('--ly', (y * .7).toFixed(3)) }) };
+// Nella carta grande il riflesso segue il telefono. Il sensore trema sempre un po': si reagisce solo a movimenti veri, e la carta resta ferma
+let attesaOlo = 0, ultimaOlo = [0, 0];
+const chiediOlo = () => { if (attesaOlo || ridotto() || Math.hypot(inclina[0] - ultimaOlo[0], inclina[1] - ultimaOlo[1]) < .12) return; attesaOlo = requestAnimationFrame(() => { attesaOlo = 0; const g = finestra.open ? $('#finestra .grande') : $('#duello .grande'); if (!g) return; ultimaOlo = inclina; g.style.setProperty('--lx', (inclina[0] * 12).toFixed(0) + '%'); g.style.setProperty('--ly', (inclina[1] * 9).toFixed(0) + '%') }) };
 addEventListener('scroll', chiediPoster, { passive: true });
 // Sui telefoni lenti si tolgono gli effetti più pesanti: si misura una volta, a schermata aperta
 let fluido = null;
@@ -779,5 +779,5 @@ vista.addEventListener('change', e => {
 });
 
 // La carta grande si inclina seguendo il dito o il puntatore, e la pellicola cambia riflesso
-finestra.addEventListener('pointermove', e => { const g = e.target.closest('.grande'); if (!g || ridotto()) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; g.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 16).toFixed(1) + 'deg'); g.style.setProperty('--lx', x.toFixed(3)); g.style.setProperty('--ly', y.toFixed(3)) });
+finestra.addEventListener('pointermove', e => { const g = e.target.closest('.grande'); if (!g || ridotto()) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; g.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 16).toFixed(1) + 'deg'); g.style.setProperty('--lx', (x * 22).toFixed(0) + '%'); g.style.setProperty('--ly', (y * 16).toFixed(0) + '%') });
 finestra.addEventListener('pointerout', e => { const g = e.target.closest('.grande'); if (g && !g.contains(e.relatedTarget)) for (const k of ['--rx', '--ry', '--lx', '--ly']) g.style.removeProperty(k) });
