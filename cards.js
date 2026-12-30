@@ -1063,6 +1063,7 @@ const RIVALI = [
   { id: 'calante', nome: 'Donna Calante', titolo: 'Signora del Crepuscolo', casa: 2, liv: 3, errore: 2, vita: 650, art: ['robed', 'queen'], frase: 'Il tuo tempo ormai mi appartiene.', mazzo: 'teatro2 gabbiano2 picco gatto2 volpe2 marionetta2 corvo2 mercante2 polpo2 spinta2 contrattempo2 maschere lanterna porta topo2 lupo2 ragno2 pipistrello2 rana2 zefira doppiogioco2' },
   { id: 'campanaro', nome: 'Il Campanaro', titolo: 'Voce dei Defunti', casa: 3, liv: 4, errore: 1, vita: 700, art: ['knight', 'hollow'], frase: 'Il dodicesimo rintocco sarà per te.', mazzo: 'cripta2 cornacchia2 gufo2 topo2 civetta2 lupo2 ragno balena cavaliere vedova cenere2 fossa2 rintocco nebbia vendetta ossolino2 medusa2 nerezza traghettatore marionetta2 volpe2 esodo2' },
   { id: 'salmastra', nome: 'Capitana Salmastra', titolo: 'Dominatrice degli Abissi', casa: 1, serie: 3, liv: 5, errore: 0, art: ['robed', 'oar'], frase: 'La marea risponde al mio comando.', mazzo: 'scogliera2 abisso granchio2 spadaccino2 aragosta2 ramiro mina2 maremoto2 colpo2 stella2 cavalluccio2 tartaruga2 fante2 vipera2 lanternaio2 mozzo2 cinghiale2 ignazar saccheggio2' },
+  { id: 'nino', nome: 'Cavalier Nino', titolo: 'Voce della Legione', casa: 1, serie: 7, liv: 5.5, errore: 0, art: ['knight', 'sun'], frase: 'Ascolta bene: la strada è quella, e passa da te.', mazzo: 'soldatino2 fante3 mercenario2 predone2 trombettiere2 lottatore2 vespone2 domatrice2 centurioneastro campionessa gladiatore condottiera custode galletto2 viadeicarri fucina bagliore2 riflesso2' },
   { id: 'duccio', nome: 'Priore Duccio', titolo: 'Custode della Prima Luce', casa: 0, liv: 6, errore: 0, art: ['robed', 'angel'], frase: 'L’alba torna sempre. Io con lei.', mazzo: 'giardino2 chiostro rovi2 brina2 rugiada2 promessa miraggio2 allodola2 cervo2 lepre2 monaca2 ariete2 tigre2 fante2 vipera2 chiocciola2 solenne aurelia marisol tregua' },
   { id: 'rotella', nome: 'Mastro Ottone', titolo: 'Architetto degli Ingranaggi', casa: 2, serie: 4, liv: 7, errore: 0, vita: 850, art: ['robed', 'tophat'], frase: 'Ogni tua mossa è già stata calcolata.', mazzo: 'teatro picco arlecchino cucu2 chiavetta2 prestigiatore2 scacco cavalluccio ingranaggio2 contrario2 maschere2 minuti2 soldatino2 rinoceronte2 scatola2 ballerina2 dondolo2 polpo2 celeste sibillo sospensione' },
   { id: 'custodessa', nome: 'La Prima Ombra', titolo: 'Origine della Notte', casa: 3, liv: 8, errore: 0, vita: 950, art: ['robed', 'oar'], frase: 'Esistevo prima del sole.', mazzo: 'abisso2 cripta moros sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 nerezza ombrano abissio orazero proibito2' }
@@ -1094,7 +1095,7 @@ const MECCANICHE = {
 };
 // Traguardi: chiave in S.stat, soglia, premio in granelli
 const TRAGUARDI = [
-  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 8, 500, 'Sconfiggi tutti gli 8 rivali'],
+  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi tutti i 9 rivali'],
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte con una carta'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
@@ -1133,6 +1134,10 @@ const MAZZI_LIVELLO = {
     '',
     'tizzone ramiro sekhmira regolo navigatrice3 bucaniera3 mozzoastro3 regineamazzoni3 piranha3 tamburi3 viadeicarri piramide granfinale2 condottiera granchio scatola2',
     'aragosta regolo bragadoro sekhmira regineamazzoni3 condottiera2 vulcana domatrice3 tauron salamandrina3 sagittaria granfinale2 viadeicarri piramide campionessa arrembaggio2 nottedeilupi costumebruciato esplosionestellare controfiamma alveare'],
+  nino: [
+    '',
+    'generalecervo2 condottiera2 regineamazzoni3 sagittaria2 lancierestella3 tauron domatrice3 regolo campionessa3 viadeicarri piramide granfinale richiamocaccia3 arrembaggio monteone3',
+    'helion regolo bragadoro sekhmira condottiera2 regineamazzoni3 vulcana tauron domatrice3 sagittaria2 lancierestella viadeicarri piramide granfinale2 arrembaggio2 azzardo campionessa costumebruciato esplosionestellare alveare minotauro2'],
   duccio: [
     'giardino2 chiostro rovi2 brina2 rugiada2 promessa miraggio2 allodola2 cervo2 lepre2 monaca2 ariete2 tigre2 fante2 vipera2 chiocciola2 solenne aurelia marisol tregua',
     'cervo ramose sfingebianca2 celeste aurigastra danzatricevento3 gruomira farfalla3 bilancia germoglio2 gerboa2 monaca santuario2 carroaurora coroceleste guscio faro2 meteorabianca cerchiofate falsaoasi semina',
