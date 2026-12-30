@@ -1,8 +1,11 @@
 // Progressi: nel browser subito, e nello spazio privato del giocatore quando è disponibile (così seguono tra dispositivi).
 const CHIAVE = 'meridiana-1';
-const MAZZI = 5; // quanti mazzi si possono salvare
+const MAZZI = 5, MAZZI_MAX = 30, PREZZO_POSTO = 1000; // posti di partenza, massimo e costo in granelli di ogni posto in più
 // Il nome di un mazzo entra nelle pagine: niente caratteri che possano diventare codice. Vuoto = "Mazzo 1", "Mazzo 2"…
 const pulisciNome = t => typeof t === 'string' ? [...t.replace(/[<>&"`\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 24).join('').trim() : '';
+// L'aspetto di un portamazzo. Ciò che manca lo sceglie il gioco in base alle carte del mazzo
+const PORTE = { col: 10, met: 4, mot: 6, seg: 12 };
+const pulisciPorta = p => { const q = {}; if (!p || typeof p !== 'object') return q; if (DB[p.img]) q.img = p.img; for (const k in PORTE) if (Number.isInteger(p[k]) && p[k] >= 0 && p[k] < PORTE[k]) q[k] = p[k]; if (Number.isFinite(p.pos)) q.pos = Math.max(0, Math.min(100, Math.round(p.pos))); return q };
 const nomeMazzo = (i = S.scelto) => S.mazzi[i].nome || `Mazzo ${i + 1}`;
 let S = null, docRemoto = null, scrivi = null, coda = Promise.resolve();
 const leggiLocale = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } };
@@ -18,7 +21,7 @@ function normalizza(o) {
   if (!(o.v >= 4)) for (const c of CARTE) if (c.tipo === 'arena' && c.serie === 1) coll[c.id] = Math.max(2, coll[c.id] || 0);
   // Dalla versione 5: una copia in regalo delle nuove strategie, tranne l'epica
   if (!(o.v >= 5)) for (const id of ['marcia', 'tregua', 'azzardo', 'saccheggio', 'doppiogioco', 'esodo', 'proibito']) coll[id] = Math.max(1, coll[id] || 0);
-  const mazzi = Array.from({ length: MAZZI }, (_, i) => ({ nome: pulisciNome(o.mazzi?.[i]?.nome), carte: (Array.isArray(o.mazzi?.[i]?.carte) ? o.mazzi[i].carte : []).filter(id => DB[id] && !DB[id].stella), cielo: Array.isArray(o.mazzi?.[i]?.cielo) ? [...new Set(o.mazzi[i].cielo)].filter(id => DB[id]?.stella).filter((id, k, l) => DB[id].rar < 6 || l.slice(0, k).filter(x => DB[x].rar === 6).length < STELLE_MITICHE).slice(0, FIRMAMENTO) : null })); // cielo null = Firmamento automatico
+  const mazzi = Array.from({ length: Math.max(MAZZI, Math.min(MAZZI_MAX, Array.isArray(o.mazzi) ? o.mazzi.length : 0)) }, (_, i) => ({ porta: pulisciPorta(o.mazzi?.[i]?.porta), nome: pulisciNome(o.mazzi?.[i]?.nome), carte: (Array.isArray(o.mazzi?.[i]?.carte) ? o.mazzi[i].carte : []).filter(id => DB[id] && !DB[id].stella), cielo: Array.isArray(o.mazzi?.[i]?.cielo) ? [...new Set(o.mazzi[i].cielo)].filter(id => DB[id]?.stella).filter((id, k, l) => DB[id].rar < 6 || l.slice(0, k).filter(x => DB[x].rar === 6).length < STELLE_MITICHE).slice(0, FIRMAMENTO) : null })); // cielo null = Firmamento automatico
   // I mazzi della vecchia versione ricevono due arene della Casa più presente
   if (!(o.v >= 4)) for (const m of mazzi) if (m.carte.length >= 28 && m.carte.length < REGOLE.mazzoMax - 1) {
     const peso = h => m.carte.filter(id => DB[id].casa === h).length, a = CARTE.filter(c => c.tipo === 'arena' && c.serie === 1).sort((x, y) => peso(y.casa) - peso(x.casa))[0]; m.carte.push(a.id, a.id);
@@ -28,7 +31,7 @@ function normalizza(o) {
   const vinte = {}; for (const r of RIVALI) vinte[r.id] = n(o.vinte?.[r.id]);
   // Vittorie per difficoltà: quelle fatte prima dei livelli valgono come Normale
   const gradi = {}; for (const x of RIVALI) gradi[x.id] = o.gradi ? LIVELLI.map((_, l) => n(o.gradi[x.id]?.[l])) : [0, vinte[x.id], 0, 0];
-  const esito = { v: 5, gradi, diff: o.diff === undefined ? 1 : Math.min(3, n(o.diff)), finestra: !!o.finestra, rev: n(o.rev), coll, mazzi, scelto: Math.min(MAZZI - 1, n(o.scelto)), base: o.base === undefined ? 1 : Math.min(3, n(o.base)), soldi: n(o.soldi), vinte, partite: n(o.partite), anim: Math.min(2, n(o.anim)), musica: Math.min(100, o.musica === undefined ? 60 : n(o.musica)), effetti: Math.min(100, o.effetti === undefined ? o.muto ? 0 : 80 : n(o.effetti)), rapido: !!o.rapido, paga: 1, passi: [0, 1, 2, 3, 4, 5].map(i => o.paga ? Math.min(20, n(o.passi?.[i])) : 0), // senza "paga" i passi con una mossa non erano stati pagati: le lezioni si possono rifare
+  const esito = { v: 5, gradi, diff: o.diff === undefined ? 1 : Math.min(3, n(o.diff)), finestra: !!o.finestra, rev: n(o.rev), coll, mazzi, scelto: Math.min(mazzi.length - 1, n(o.scelto)), base: o.base === undefined ? 1 : Math.min(3, n(o.base)), soldi: n(o.soldi), vinte, partite: n(o.partite), anim: Math.min(2, n(o.anim)), musica: Math.min(100, o.musica === undefined ? 60 : n(o.musica)), effetti: Math.min(100, o.effetti === undefined ? o.muto ? 0 : 80 : n(o.effetti)), rapido: !!o.rapido, paga: 1, passi: [0, 1, 2, 3, 4, 5].map(i => o.paga ? Math.min(20, n(o.passi?.[i])) : 0), // senza "paga" i passi con una mossa non erano stati pagati: le lezioni si possono rifare
     lezioni: o.v >= 4 ? Math.min(127, n(o.lezioni)) : 0, storia: { passo: Math.min(TAPPE_STORIA.length, n(o.storia?.passo)), viste: Math.min(n(o.storia?.passo), n(o.storia?.viste)), perse: n(o.storia?.perse), alleato: ALLEATI[o.storia?.alleato] ? o.storia.alleato : '', finale: ['notte', 'tutti'].includes(o.storia?.finale) ? o.storia.finale : '' },
     stat: Object.fromEntries(['tutorial', 'vittorie', 'aperte', 'insidie', 'ombre', 'strappo', 'richiami'].map(k => [k, n(o.stat?.[k])])), presi: (Array.isArray(o.presi) ? o.presi : []).map(n).filter(i => TRAGUARDI[i]),
     // Per espansione: bustine aperte dall'ultima mitica, bustine gratuite da aprire, premi dell'elenco già riscossi
