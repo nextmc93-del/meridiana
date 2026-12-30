@@ -18,8 +18,10 @@ jobs:
           keytool -genkeypair -keystore prova.jks -storepass provaprova -alias p -keyalg RSA -keysize 2048 -validity 30 -dname CN=prova
           firma() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks prova.jks --ks-pass pass:provaprova --out "$1" "$2"; }
           firma prova.apk uscita/Meridiana-senza-firma.apk
-          VERSIONE=1 bash android/costruisci.sh . a.apk && firma app-vecchia.apk a.apk
-          VERSIONE=99 bash android/costruisci.sh . b.apk && firma app-nuova.apk b.apk
+          # Per provare l'aggiornamento dell'app basta una pagina vuota: il gioco vero blocca l'emulatore
+          mkdir mini && echo '<body style="background:#234">prova' > mini/index.html
+          python3 -c "import json,hashlib;json.dump({'n':999999,'apk':0,'file':{'index.html':hashlib.sha256(open('mini/index.html','rb').read()).hexdigest()[:12]}},open('mini/elenco.json','w'))"
+          for n in 1 3 99; do VERSIONE=$n bash android/costruisci.sh mini m$n.apk && firma mini-$n.apk m$n.apk; done
           mkdir v && git archive HEAD | tar -x -C v && echo 'body{filter:invert(1)}' >> v/style.css
           python3 -c "import json;p='v/elenco.json';d=json.load(open(p));d['n']=0;d['file']={f:('%012d'%i if f=='style.css' or f.startswith('carte/') else h) for i,(f,h) in enumerate(d['file'].items())};json.dump(d,open(p,'w'))"
           bash android/costruisci.sh v v.apk && firma vecchia.apk v.apk

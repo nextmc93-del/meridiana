@@ -25,9 +25,9 @@ adb shell am force-stop $A; sleep 1; adb shell am start -n $A/.Gioco; for i in $
 timeout 20 adb logcat -d | grep -E "chromium|AndroidRuntime|$A" | grep -v WindowManager | tail -100 > $F/registro-2.txt
 fi
 # 4. l'app che aggiorna se stessa. Prima lo scaricamento dal sito (la firma di prova è diversa: Android deve rifiutarla), poi l'installazione di una versione firmata uguale
-adb uninstall $A; adb logcat -c; adb install -r app-vecchia.apk; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; apri; sleep 12
+adb uninstall $A; adb logcat -c; adb install -r mini-1.apk; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; apri; sleep 12
 adb shell am start -a android.intent.action.VIEW -d meridiana://aggiorna; for i in $(seq 1 25); do sleep 2; adb logcat -d -s Meridiana | grep -q "Installazione: esito" && break; done; foto 9-rifiutata
-adb logcat -d -s Meridiana | tail -8 > $F/app.txt; adb uninstall $A; adb install -r prova.apk; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; apri; sleep 12; adb logcat -c
-adb root; sleep 3; adb push app-nuova.apk /data/data/$A/cache/Meridiana.apk; U=$(adb shell stat -c %u /data/data/$A | tr -d '\r'); adb shell "chown $U:$U /data/data/$A/cache/Meridiana.apk; restorecon /data/data/$A/cache/Meridiana.apk"
+adb logcat -d -s Meridiana | tail -8 > $F/app.txt; adb uninstall $A; adb install -r mini-3.apk; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; apri; sleep 12; adb logcat -c
+adb root; sleep 3; adb push mini-99.apk /data/data/$A/cache/Meridiana.apk; U=$(adb shell stat -c %u /data/data/$A | tr -d '\r'); adb shell "chown $U:$U /data/data/$A/cache/Meridiana.apk; restorecon /data/data/$A/cache/Meridiana.apk"
 adb shell dumpsys package $A | grep versionCode >> $F/app.txt; adb shell am start -a android.intent.action.VIEW -d meridiana://aggiorna; sleep 15; foto 9-installa
 adb logcat -d | grep -E "Meridiana|AndroidRuntime" | tail -8 >> $F/app.txt; adb shell dumpsys package $A | grep versionCode >> $F/app.txt
