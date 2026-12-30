@@ -351,6 +351,7 @@ async function gran_finale(v) {
 }
 function concludi(vinto) {
   if (tut) return fineLezione();
+  missioniDuello(vinto);
   if (rivale.amico) return concludiAmico(vinto);
   if (rivale.tappa >= 0) return concludiStoria(vinto);
   finito = true; disegnaTavolo(); let g = vinto ? premio(rivale, livello) : 30, prima = vinto && !S.gradi[rivale.id][livello]; if (prima) g += LIVELLI[livello].prima;
@@ -367,7 +368,7 @@ function mostraCielo() {
 const mostraStoria = () => apriFinestra(`<div class="guida"><h2>Diario del duello</h2><ol class="storia">${diario.filter(Boolean).slice(-80).reverse().map(t => `<li>${t}</li>`).join('')}</ol></div>`);
 const apriMenu = () => apriFinestra(`<div class="guida"><h2>Menu</h2><div class="tasti colonna"><button class="tasto" data-chiudi>Torna al duello</button><button class="tasto vuoto" data-storia>Diario del duello</button><button class="tasto vuoto" data-lapidi="1">Cimitero ${diNome(rivale.nome)}: ${V.p[1].cimitero.length}</button>${comandi()}${tut ? '<a class="tasto vuoto" href="#lezioni">Esci dalla lezione</a>' + (prova ? sceltaProva() : '') : `<a class="tasto vuoto" href="${rivale.tappa >= 0 ? '#storia' : '#gioca'}">Salva ed esci</a>` + '<button class="tasto rischio" data-resa>Arrenditi</button>'}</div></div>`);
 function contaEvento(e, prima) {
-  const st = S.stat;
+  const st = S.stat; missioneEvento(e, prima);
   if (conto && e.t === 'danno') conto[e.i ? 'dati' : 'subiti'] += e.n;
   if (conto && e.t === 'morte') conto[e.i ? 'distrutte' : 'perse']++;
   if (e.t === 'apre' && !e.i) st.aperte++;

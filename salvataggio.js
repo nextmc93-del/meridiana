@@ -36,6 +36,7 @@ function normalizza(o) {
     stat: Object.fromEntries(['tutorial', 'vittorie', 'aperte', 'insidie', 'ombre', 'strappo', 'richiami'].map(k => [k, n(o.stat?.[k])])), presi: (Array.isArray(o.presi) ? o.presi : []).map(n).filter(i => TRAGUARDI[i]),
     // Per espansione: bustine aperte dall'ultima mitica, bustine gratuite da aprire, premi dell'elenco già riscossi
     digiuno: ESPANSIONI.map((_, i) => n(o.digiuno?.[i])), omaggi: ESPANSIONI.map((_, i) => n(o.omaggi?.[i])), tappe: ESPANSIONI.map((_, i) => Math.min(TAPPE.length, n(o.tappe?.[i]))) };
+  esito.missioni = pulisciMissioni(o.missioni); esito.sospesi = pulisciSospesi(o.sospesi);
   if (!(o.v >= 4)) esito.stat.strappo = Math.floor(esito.stat.strappo / 10);
   // Chi ha salvato con la prima versione tiene le vittorie già fatte
   if (!o.stat) esito.stat.vittorie = Object.values(vinte).reduce((a, b) => a + b, 0);
