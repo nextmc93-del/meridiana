@@ -128,15 +128,24 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 .art{display:block;position:relative;overflow:hidden;width:100%;height:100%;background:var(--k2)}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;user-select:none;-webkit-user-drag:none}.persona .art img,.bustina .art img{object-position:50% 30%}
 .elem{width:24px;height:24px;flex:none;color:#fff;fill:#fff}.elem circle:first-child{fill:var(--e);stroke:#1b0a14;stroke-width:1.6}.e-luce{--e:#c98a08}.e-ombra{--e:#6d3fb5}.e-acqua{--e:#1878b8}.e-fuoco{--e:#c93a16}.e-aria{--e:#2f8f83}.e-terra{--e:#6d6a1e}
 .interno>.elem{position:absolute;left:6px;top:36px;z-index:1}
-/* Olografia: lamina ferma sulle rare, riflesso che scorre su epiche e leggendarie */
+/* Olografia: pellicola iridescente con macchie di colore fluide, polvere che si accende e una luce che segue l'inclinazione. Texture in strumenti/olografia.py */
+@property --hx{syntax:"<number>";inherits:true;initial-value:0}@property --hy{syntax:"<number>";inherits:true;initial-value:0}
 .olo{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.olo i{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fff0 0 5px,#fff2b81f 5px 7px),linear-gradient(115deg,#fff0 20%,#ffe9a840 38%,#fff0 50%,#ffe9a833 70%,#fff0 85%)}
-.o4 i,.o5 i{inset:0 -160%;background:linear-gradient(112deg,#fff0 34%,#ff7ac83d 40%,#ffd86b4d 44%,#8effb84d 48%,#6ad8ff52 52%,#b48cff4d 56%,#fff0 63%);animation:lamina 6.5s ease-in-out infinite;animation-delay:var(--r,0s)}
-.olo .due{inset:0;background:repeating-linear-gradient(115deg,#ff9ad512 0 9px,#8effe41c 9px 18px,#ffe27a14 18px 27px);animation:none}
-.o5 i{background:linear-gradient(112deg,#fff0 32%,#ffb21e47 38%,#fff6c980 43%,#ff8fc452 47%,#7fe3ff61 51%,#fff6c980 55%,#ffb21e47 59%,#fff0 66%);animation-duration:5s}
-.o5 .due{background:radial-gradient(circle at 18% 22%,#fff 0 1px,#ffe9a866 2px,#fff0 5px),radial-gradient(circle at 78% 14%,#fff 0 1.4px,#ffe9a866 3px,#fff0 7px),radial-gradient(circle at 62% 47%,#fff 0 1px,#ffe9a866 2px,#fff0 5px),radial-gradient(circle at 30% 58%,#fff 0 1.4px,#ffe9a866 3px,#fff0 7px),radial-gradient(circle at 88% 66%,#fff 0 1px,#ffe9a866 2px,#fff0 5px),repeating-linear-gradient(115deg,#ffb21e14 0 9px,#fff6c924 9px 18px);animation:brilla 3.6s ease-in-out infinite}
-@keyframes lamina{0%{transform:translateX(-38%)}62%,100%{transform:translateX(38%)}}@keyframes brilla{50%{opacity:.35}}
-.grande .olo{z-index:2;mix-blend-mode:screen}.grande .olo i{translate:var(--lx,0) 0}
+.olo i{position:absolute;inset:0;background:url(grafica/olo-iride.webp) 30% 40%/210px;mix-blend-mode:color-dodge;opacity:var(--of,.34)}
+.o4{--of:.46}.o5{--of:.46}.o6{--of:.44}
+.olo .polvere{background:url(grafica/olo-polvere.webp) 0 0/230px;mix-blend-mode:normal;opacity:.7}.olo :is(.stelle,.luce){display:none}
+.o5 .stelle{display:block;background:url(grafica/olo-stelle.webp) 20% 10%/170px;mix-blend-mode:normal;opacity:.9}.o6 .stelle{display:block;background:url(grafica/olo-stelle.webp) 60% 30%/200px;mix-blend-mode:normal;opacity:.8}
+/* Carta grande: qui la pellicola è viva */
+.grande .olo{--px:calc(var(--hx) + var(--lx,0));--py:calc(var(--hy) + var(--ly,0));animation:deriva 11s ease-in-out infinite;--taglio:linear-gradient(#000 40.5%,#0000 45%)}
+@keyframes deriva{0%,100%{--hx:-.42;--hy:-.3}30%{--hx:.36;--hy:-.12}55%{--hx:.44;--hy:.34}80%{--hx:-.2;--hy:.3}}
+.grande .olo i{display:block;z-index:2;mask:var(--taglio)}
+.grande .olo .iride{opacity:var(--of);mix-blend-mode:color-dodge;background:url(grafica/olo-iride.webp) calc(50% + var(--px)*70%) calc(50% + var(--py)*70%)/var(--oz,185%) auto;mask:var(--taglio),radial-gradient(75% 48% at calc(50% + var(--px)*85%) calc(22% + var(--py)*34%),#000 25%,#0005 70%,#0002);mask-composite:intersect}
+.grande .olo .polvere{opacity:var(--op,0);mix-blend-mode:plus-lighter;background:url(grafica/olo-polvere.webp) 0 0/300px;mask:var(--taglio),url(grafica/olo-macchie.webp) calc(var(--px)*260px) calc(var(--py)*220px)/210px;mask-composite:intersect}
+.grande .olo .stelle{opacity:var(--os,0);mix-blend-mode:plus-lighter;background:url(grafica/olo-stelle.webp) 0 0/330px;mask:var(--taglio),url(grafica/olo-macchie.webp) calc(var(--px)*-300px) calc(var(--py)*260px)/300px;mask-composite:intersect}
+.grande .olo .luce{mix-blend-mode:soft-light;background:radial-gradient(70% 42% at calc(50% + var(--px)*80%) calc(20% + var(--py)*36%),#fff 0,#fff9 28%,#fff0 70%);opacity:.75}
+.grande .o3{--of:.32}.grande .o4{--of:.62;--op:.85}.grande .o5{--of:.7;--op:1;--os:1}.grande .o6{--of:.72;--op:1;--os:1;--taglio:linear-gradient(#000 42%,#0007 50%)}
+.grande .o5 .iride{background-image:linear-gradient(#ffcf6a55,#ffcf6a55),url(grafica/olo-iride.webp);background-size:auto,185% auto}
+.leggero .grande .olo,body.fermo .grande .olo{animation:none;--hx:-.2;--hy:-.1}
 /* Carta intera: epiche, leggendarie e arene */
 .piena .interno>:not(.scena,.olo){position:relative;z-index:1}.scena{position:absolute;inset:0;z-index:0;isolation:isolate;background:var(--k2)}
 .scena .fig{z-index:2;animation:aleggia 7s ease-in-out infinite;transform-origin:50% 80%}@keyframes aleggia{50%{transform:translateY(-2.2%) scale(1.025)}}
@@ -162,7 +171,7 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 @container (max-width:125px){}
 .foglio.stretto{min-height:0}.foglio.stretto .mostra,.foglio.stretto .spiega>p{display:none}.foglio .spiega{min-height:44px}.arenaA>span:last-child{overflow:hidden}.arenaA b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog.solo{padding-bottom:6px}dialog.solo .chiudi{position:fixed;inset:6px 4px auto auto}
-body.fermo .olo i,body.fermo .fig,body.fermo .fascio,body.fermo .vivo i{animation:none!important}
+body.fermo .olo,body.fermo .fig,body.fermo .fascio,body.fermo .vivo i{animation:none!important}
 
 /* Nessuno scorrimento laterale, nemmeno quando il fuoco si sposta su un elemento vicino al bordo */
 html,#duello,.tavolo{overflow-x:clip}#duello,.tavolo{overflow:clip}
@@ -257,10 +266,10 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .premi{background:#0004;border-radius:12px;padding:16px 18px;margin-bottom:22px}.quanto{margin:0;font-size:17.4px}.quanto b{font:700 27.2px/1 var(--tit);color:var(--segno)}.quanto small{display:block;font-size:14.6px}
 .premi ol{list-style:none;margin:14px 0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.premi li{display:grid;gap:5px;font-size:13.3px;line-height:1.15;opacity:.75}.premi li b{font:700 18.3px/1 var(--tit)}.premi li i{height:8px;border-radius:4px;background:#0006;overflow:hidden}.premi li u{display:block;height:100%;background:var(--segno)}.premi .pronto,.premi .preso{opacity:1}.premi .pronto span{font-weight:800;color:var(--segno)}
 .elenco .voce small{display:block;text-align:center;font-size:13.3px;font-weight:700;margin-top:5px}@media(max-width:560px){.premi ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
-.o6 i{inset:0 -160%;background:linear-gradient(112deg,#fff0 28%,#8ff5ff5c 34%,#fff6b066 40%,#ff9ae06b 46%,#fff9 50%,#8f7cff6b 54%,#8ff5ff66 60%,#fff0 70%);animation:lamina 4.4s ease-in-out infinite;animation-delay:var(--r,0s)}
-.o6 .due{inset:0;background:radial-gradient(circle at 18% 22%,#fff 0 1.4px,#8ff5ff66 3px,#fff0 7px),radial-gradient(circle at 78% 14%,#fff 0 1.4px,#ff9ae066 3px,#fff0 7px),radial-gradient(circle at 62% 47%,#fff 0 1px,#fff6b066 2px,#fff0 5px),radial-gradient(circle at 30% 58%,#fff 0 1.4px,#8ff5ff66 3px,#fff0 7px),radial-gradient(circle at 88% 66%,#fff 0 1.4px,#ff9ae066 3px,#fff0 7px),repeating-conic-gradient(from 20deg at 50% 38%,#8ff5ff1f 0 9deg,#ff9ae01f 9deg 18deg,#fff0 18deg 30deg);animation:brilla 3s ease-in-out infinite}
+
+
 .scena .unica img{animation:respira 14s ease-in-out infinite;transform-origin:50% 35%}@keyframes respira{50%{transform:scale(1.045)}}body.fermo .scena .unica img{animation:none}
-.cartina .o6,.pedina .o6{opacity:.42}
+
 .targa .nome.n4{font-size:clamp(9.5px,8.3cqw,13px)}
 
 /* Illustrazioni dipinte: volto in alto */
@@ -272,7 +281,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .grande.rar6 .regola{background:#1b0a14b3;color:#fff8ee;box-shadow:0 0 0 .4cqw #e3b55fb0;text-shadow:0 1px 2px #000}.grande.rar6 .regola em{color:#f3dfcf}.grande.rar6 .regola span+em{border-color:#fff4}
 .cartina.rar6 .art{position:absolute;inset:0;height:100%;box-shadow:none}.cartina.rar6 .targa{margin-top:auto;background:linear-gradient(#1b0a1400,#1b0a14cc 45%);padding-top:14px}
 .cartina.rar6 .targa .nome{background:none;box-shadow:none;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000}.cartina.rar6 .targa .ft{text-shadow:0 1px 3px #000}.cartina.rar6 .olo{inset:0}
-.grande.rar6 .olo{opacity:.5}.grande.rar6 .testata{background:#1b0a14c7}
+.grande.rar6 .testata{background:#1b0a14c7}
 /* Mitiche: l'illustrazione è lo sfondo di tutta la carta in ogni vista; i riquadri lasciano vedere il disegno */
 
 .grande.rar6 .scena::after{background:linear-gradient(#1b0a1400 50%,#1b0a1480)}
@@ -301,7 +310,6 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .grande.rar1{background:linear-gradient(135deg,#8a6a72,#3a1c2b 30%,#6f4c58 52%,#2a1220 74%,#77545f)}
 .grande>.interno{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 2.5px #fff5}
 .grande>.interno::after{content:"";position:absolute;inset:1.3cqw;z-index:3;pointer-events:none;border-radius:2.2cqw;border:.35cqw solid #e3b55f99}
-.grande .olo{mask:linear-gradient(#000 47%,#0000 53%)}
 .foglia{padding:3.4cqw}
 .quadro{border-radius:1.6cqw}
 .testata,.piena .testata{background:linear-gradient(#fff3 0,#fff0 42%),linear-gradient(90deg,var(--k2),var(--k) 50%,var(--k2));box-shadow:0 0 0 .55cqw #e3b55f,0 0 0 1.1cqw #1b0a14,0 1cqw 1.6cqw #0007,inset 0 -.6cqw 1cqw #0005}

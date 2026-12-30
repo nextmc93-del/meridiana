@@ -52,8 +52,8 @@ const distintivo = c => c.tipo === 'creatura' ? `<span class="attesaN">${c.stell
 const testoCarta = c => (c.stella ? `<strong>Unione:</strong> ${c.materiali}.<br>` : '') + testoBase(c);
 const testoBase = c => c.tipo === 'arena' ? `<strong>Bonus arena:</strong> ${c.bonusArena}<br><strong>Bonus possessore:</strong> ${c.bonusPossessore}` : (c.kw ? `<strong>${PAROLE[c.kw][0]}.</strong> ` : '') + evidenzia(c.testo);
 const espansione = c => ESPANSIONI[(c.serie || 1) - 1];
-// Pellicola olografica: il disegno sta tutto nel CSS, qui solo i livelli. Rara: lamina. Epica: arcobaleno. Leggendaria: arcobaleno e stelle. Mitica: prisma
-const olografia = r => r > 2 ? `<span class="olo o${r}" aria-hidden="true"><i></i>${r > 3 ? '<i class="due"></i>' : ''}</span>` : '';
+// Pellicola olografica: il disegno sta tutto nel CSS, qui solo gli strati. Rara: iride e luce. Epica: anche polvere. Leggendaria e mitica: anche stelle
+const olografia = r => r > 2 ? `<span class="olo o${r}" aria-hidden="true"><i class="iride"></i>${r > 3 ? '<i class="polvere"></i>' : ''}${r > 4 ? '<i class="stelle"></i>' : ''}<i class="luce"></i></span>` : '';
 const scintille = (c, n) => `<span class="vivo k${c.casa}" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="left:${(i * 37 + 9) % 94}%;--t:${3.4 + i % 4 * .8}s;--r:${-(i * 1.3).toFixed(1)}s;--g:${.6 + i % 3 * .35}"></i>`).join('')}</span>`;
 // Carta in formato standard, 63 × 88 mm. Tutte le misure interne seguono la larghezza, quindi la carta è identica a ogni dimensione
 const breve = n => n.split(',')[0]; // sulle carte piccole il titolo delle leggendarie si omette
@@ -555,7 +555,10 @@ let inclina = [0, 0], basePosa = null, aggiornando = 0;
 const muoviPoster = () => { aggiornando = 0; const p = document.querySelector('.poster'); if (!p || ridotto()) return; p.style.setProperty('--px', inclina[0].toFixed(3)); p.style.setProperty('--py', inclina[1].toFixed(3)); p.style.setProperty('--sy', Math.min(700, scrollY) + 'px') };
 const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'inizio') aggiornando = requestAnimationFrame(muoviPoster) };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { inclina = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; chiediPoster() } });
-addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster() });
+addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster(); chiediOlo() });
+// Anche la carta grande segue il telefono: si inclina di poco e la pellicola cambia riflesso
+let attesaOlo = 0;
+const chiediOlo = () => { if (!attesaOlo && !ridotto()) attesaOlo = requestAnimationFrame(() => { attesaOlo = 0; const g = finestra.open ? $('#finestra .grande') : $('#duello .grande'); if (!g) return; const [x, y] = inclina; g.style.setProperty('--rx', (-y * 7).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 8).toFixed(1) + 'deg'); g.style.setProperty('--lx', (x * .7).toFixed(3)); g.style.setProperty('--ly', (y * .7).toFixed(3)) }) };
 addEventListener('scroll', chiediPoster, { passive: true });
 // Sui telefoni lenti si tolgono gli effetti più pesanti: si misura una volta, a schermata aperta
 let fluido = null;
@@ -776,5 +779,5 @@ vista.addEventListener('change', e => {
 });
 
 // La carta grande si inclina seguendo il dito o il puntatore, e la pellicola cambia riflesso
-finestra.addEventListener('pointermove', e => { const g = e.target.closest('.grande'); if (!g || ridotto()) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; g.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 16).toFixed(1) + 'deg'); g.style.setProperty('--lx', (x * 60).toFixed(0) + '%') });
-finestra.addEventListener('pointerout', e => { const g = e.target.closest('.grande'); if (g && !g.contains(e.relatedTarget)) for (const k of ['--rx', '--ry', '--lx']) g.style.removeProperty(k) });
+finestra.addEventListener('pointermove', e => { const g = e.target.closest('.grande'); if (!g || ridotto()) return; const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; g.style.setProperty('--rx', (-y * 14).toFixed(1) + 'deg'); g.style.setProperty('--ry', (x * 16).toFixed(1) + 'deg'); g.style.setProperty('--lx', x.toFixed(3)); g.style.setProperty('--ly', y.toFixed(3)) });
+finestra.addEventListener('pointerout', e => { const g = e.target.closest('.grande'); if (g && !g.contains(e.relatedTarget)) for (const k of ['--rx', '--ry', '--lx', '--ly']) g.style.removeProperty(k) });
