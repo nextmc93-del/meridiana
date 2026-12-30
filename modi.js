@@ -3,7 +3,7 @@
    volte = quante volte per turno. fisso = bonus costante (fronte: solo in prima linea; ora: solo nell'ora della propria Casa; el/kw: solo quelle creature).
    mano, vita, sabbia, insidiaPronta valgono all'inizio del duello; viaggio e strategie cambiano le regole. liv = 1 comune, 2 raro, 0 solo per boss e sfide */
 const POTERI = {
-  rugiada: { nome: 'Rugiada', casa: 0, liv: 1, testo: 'All’inizio del tuo turno recuperi 30 punti Vita.', inizio: [['heal', 30]] },
+  rugiada: { nome: 'Rugiada', casa: 0, liv: 1, testo: 'All’inizio del tuo turno recuperi 40 punti Vita.', inizio: [['heal', 40]] },
   scorza: { nome: 'Scorza antica', casa: 0, liv: 1, testo: 'Le tue creature hanno +20 Vigore.', fisso: { t: 20 } },
   benedizione: { nome: 'Benedizione', casa: 0, liv: 1, testo: 'Le tue creature che si risvegliano ottengono +10 Forza e +10 Vigore.', risveglio: [['buff', 'self', 10, 10]] },
   cuore: { nome: 'Cuore grande', casa: 0, liv: 1, testo: 'La tua Vita massima aumenta di 200 e ne recuperi altrettanta.', vita: 200 },
@@ -57,17 +57,17 @@ const POTERI = {
 };
 /* Boss: la prima fase vale dall'inizio; le altre scattano quando la Vita scende alla soglia. campo = creature che entrano, fissa = ora che non cambia, fx = effetto immediato */
 const BOSS = {
-  tauron: { nome: 'Tauron, Signore del Colosseo', volto: 'tauron', casa: 1, atto: 0, vita: 440, frase: 'La folla vuole un vincitore. Io voglio un avversario.', mazzo: 'tauron fante3 gladiatore2 soldatino3 toro2 scorpione2 cinghiale2 trombettiere2 mantide2 riflesso2 fuoco arrembaggio lottatore2',
+  tauron: { nome: 'Tauron, Signore del Colosseo', volto: 'tauron', casa: 1, atto: 0, vita: 380, frase: 'La folla vuole un vincitore. Io voglio un avversario.', mazzo: 'tauron fante3 gladiatore2 soldatino3 toro2 scorpione2 cinghiale2 trombettiere2 mantide2 riflesso2 fuoco arrembaggio lottatore2',
     fasi: [{ nome: 'Il campione', poteri: ['bArena'] }, { nome: 'La furia del toro', soglia: .5, poteri: ['bArena', 'bFolla'], campo: ['gladiatore'] }] },
-  calipsa: { nome: 'Calipsa, Regina dei Relitti', volto: 'calipsa', casa: 2, atto: 0, vita: 420, frase: 'Tutto ciò che affonda diventa mio.', mazzo: 'calipsa anguilla2 medusa2 mozzo3 vedetta2 polpo2 sirena2 gabbiano2 granchio2 spettrale2 volpe2 contrattempo2 minuti piranha2',
+  calipsa: { nome: 'Calipsa, Regina dei Relitti', volto: 'calipsa', casa: 2, atto: 0, vita: 440, frase: 'Tutto ciò che affonda diventa mio.', mazzo: 'calipsa anguilla2 medusa2 mozzo3 vedetta2 polpo2 sirena2 gabbiano2 granchio2 spettrale2 volpe2 contrattempo2 minuti piranha2',
     fasi: [{ nome: 'Bassa marea', poteri: ['bRisacca'] }, { nome: 'Mare in tempesta', soglia: .5, poteri: ['bRisacca', 'bGorgo'] }] },
-  arcanum: { nome: 'Arcanum, il Gioco Perfetto', volto: 'arcanum', casa: 2, atto: 1, vita: 650, arena: 'teatro', frase: 'Hai già perso. Devi solo arrivarci.', mazzo: 'arcanum scacco spadaccina2 cucu2 chiavetta2 marionetta3 prestigiatore2 illusionista2 ballerina2 polpo2 mercante2 contrattempo2 minuti2 maschere spinta2 falena2',
+  arcanum: { nome: 'Arcanum, il Gioco Perfetto', volto: 'arcanum', casa: 2, atto: 1, vita: 600, arena: 'teatro', frase: 'Hai già perso. Devi solo arrivarci.', mazzo: 'arcanum scacco spadaccina2 cucu2 chiavetta2 marionetta3 prestigiatore2 illusionista2 ballerina2 polpo2 mercante2 contrattempo2 minuti2 maschere spinta2 falena2',
     fasi: [{ nome: 'Apertura', poteri: ['bCalcolo'] }, { nome: 'Matto in tre', soglia: .5, poteri: ['bCalcolo', 'bScacco'], fx: [['reseal', 'eStrong', 2]] }] },
-  moros: { nome: 'Moros, Drago delle Tombe', volto: 'moros', casa: 3, atto: 1, vita: 650, arena: 'cripta', frase: 'Ogni tua vittoria riempie il mio regno.', mazzo: 'moros topo3 lupo3 ossolino2 civetta2 ragno2 becchino2 mummia2 cavaliere2 vedova2 medusa cenere2 fossa2 rintocco patto negromante2',
+  moros: { nome: 'Moros, Drago delle Tombe', volto: 'moros', casa: 3, atto: 1, vita: 600, arena: 'cripta', frase: 'Ogni tua vittoria riempie il mio regno.', mazzo: 'moros topo3 lupo3 ossolino2 civetta2 ragno2 becchino2 mummia2 cavaliere2 vedova2 medusa cenere2 fossa2 rintocco patto negromante2',
     fasi: [{ nome: 'Il guardiano', poteri: ['bOssa'] }, { nome: 'Il regno si alza', soglia: .5, poteri: ['bOssa', 'bRitorno'], campo: ['lupo'] }] },
-  obliton: { nome: 'Obliton, la Fine del Tempo', volto: 'obliton', casa: 3, atto: 2, vita: 840, arena: 'torre', frase: 'Prima di me non c’era il tempo. Dopo di me, nemmeno.', mazzo: 'obliton orazero carceriere2 meccanica2 mietitore2 becchino2 chirottero2 chirurgo2 ramato2 corvomolla2 sposa2 gufo2 lupo2 cavaliere2 rintocco cenere2 abisso fossa vendetta sospensione',
+  obliton: { nome: 'Obliton, la Fine del Tempo', volto: 'obliton', casa: 3, atto: 2, vita: 780, arena: 'torre', frase: 'Prima di me non c’era il tempo. Dopo di me, nemmeno.', mazzo: 'obliton orazero carceriere2 meccanica2 mietitore2 becchino2 chirottero2 chirurgo2 ramato2 corvomolla2 sposa2 gufo2 lupo2 cavaliere2 rintocco cenere2 abisso fossa vendetta sospensione',
     fasi: [{ nome: 'Gli ingranaggi', poteri: ['bRuggine'] }, { nome: 'La notte ferma', soglia: .66, poteri: ['bRuggine', 'bCalcolo'], fissa: 3 }, { nome: 'L’ultimo rintocco', soglia: .33, poteri: ['bFine', 'bCalcolo'], campo: ['orazero'], fissa: 3 }] },
-  vuoto: { nome: 'Nyxar, il Cielo Vuoto', volto: 'vuoto', casa: 3, atto: 2, vita: 840, arena: 'cimiterostelle', frase: 'Ho spento stelle più antiche del tuo nome.', mazzo: 'vuoto saturnia fantasmaastro2 topoluna3 iguanacosmica2 cannibalelune2 lupamannara2 lince2 lupo2 civetta2 cavaliere2 razza2 necrovar cenere2 richiamocaccia2 sepolturaviva abisso2 vendetta fossa',
+  vuoto: { nome: 'Nyxar, il Cielo Vuoto', volto: 'vuoto', casa: 3, atto: 2, vita: 780, arena: 'cimiterostelle', frase: 'Ho spento stelle più antiche del tuo nome.', mazzo: 'vuoto saturnia fantasmaastro2 topoluna3 iguanacosmica2 cannibalelune2 lupamannara2 lince2 lupo2 civetta2 cavaliere2 razza2 necrovar cenere2 richiamocaccia2 sepolturaviva abisso2 vendetta fossa',
     fasi: [{ nome: 'Eclissi', poteri: ['bVuoto'] }, { nome: 'Le stelle cadono', soglia: .66, poteri: ['bVuoto', 'bOssa'], fx: [['dmg', 80]] }, { nome: 'Il vuoto', soglia: .33, poteri: ['bVuoto', 'bCrollo'], fx: [['reseal', 'eAll', 1]] }] }
 };
 // Bonus dei poteri, sommato in bonus() del motore. Vale per entrambi i lati, ciascuno con i propri
@@ -111,9 +111,9 @@ function treCarte(mazzo, sorti, stessa) {
 
 /* ---- Spedizione ---- */
 const ATTI = [
-  { nome: 'Le strade di Quadrante', sfondo: 'bazar', sorti: [36, 40, 19, 5], vita: [320, 400], liv: 0, rivali: ['branco', 'brina', 'latta', 'compagnia', 'rocco', 'traghettatore'] },
-  { nome: 'Le terre contese', sfondo: 'colosseo', sorti: [18, 36, 32, 12, 2], vita: [460, 540], liv: 1, rivali: ['calante', 'campanaro', 'salmastra', 'carceriere', 'nino', 'medicopeste', 'contrabbandiera'] },
-  { nome: 'La Torre dell’Orologio', sfondo: 'torre', sorti: [4, 26, 40, 23, 7], vita: [600, 700], liv: 1, rivali: ['duccio', 'rotella', 'custodessa', 'orazero', 'sfingebianca', 'robin', 'babamorta', 'scheraza'] }
+  { nome: 'Le strade di Quadrante', sfondo: 'bazar', sorti: [36, 40, 19, 5], vita: [300, 360], liv: 0, rivali: ['branco', 'brina', 'latta', 'compagnia', 'rocco', 'traghettatore'] },
+  { nome: 'Le terre contese', sfondo: 'colosseo', sorti: [18, 36, 32, 12, 2], vita: [420, 500], liv: 1, rivali: ['calante', 'campanaro', 'salmastra', 'carceriere', 'nino', 'medicopeste', 'contrabbandiera'] },
+  { nome: 'La Torre dell’Orologio', sfondo: 'torre', sorti: [4, 26, 40, 23, 7], vita: [560, 650], liv: 1, rivali: ['duccio', 'rotella', 'custodessa', 'orazero', 'sfingebianca', 'robin', 'babamorta', 'scheraza'] }
 ];
 // Chi parte: un mazzo piccolo e un potere della propria Casa
 const VIANDANTI = [
@@ -154,7 +154,7 @@ function avanza(X) { if (++X.passo >= X.mappa[X.atto].length) { X.passo = 0; X.a
 // Dopo una vittoria: Vita recuperata, monete, e una scelta. I duelli ardui e i boss danno anche un potere
 function vintoSpedizione(X, vita) {
   const n = nodoOra(X), A = ATTI[X.atto], forte = n.t !== 'duello'; X.fatti++; X.vita = Math.max(1, Math.min(X.max, vita));
-  const cura = curaX(X, n.t === 'boss' ? X.max : X.grado > 1 ? 100 : 180), monete = { duello: 30, arduo: 50, boss: 70 }[n.t]; X.monete += monete;
+  const cura = curaX(X, n.t === 'boss' ? X.max : X.grado > 1 ? 120 : 220), monete = { duello: 30, arduo: 50, boss: 70 }[n.t]; X.monete += monete;
   X.stato = { f: 'premio', cura, monete, carte: treCarte(X.mazzo, forte ? A.sorti.map((q, i) => i < 2 ? q / 2 : q * 2) : A.sorti), poteri: forte ? poteriPer(X.poteri) : [] };
 }
 const PREZZI = [0, 25, 35, 55, 85, 120, 160], PREZZO_POTERE = 90, PREZZO_TOGLI = 35, PREZZO_CURA = 30;
@@ -198,7 +198,7 @@ function mazzoDraft() { const m = []; while (m.length < DRAFT.carte) { const l =
 const limitaScelte = X => { if (X.mazzo.length < DRAFT.carte) X.offerta = offertaDraft(X.mazzo); else { X.offerta = null; X.rivale ||= prossimoDraft() } };
 const prossimoDraft = () => ({ r: aCaso(RIVALI).id, mazzo: mazzoDraft() });
 const sfidaDraft = X => ({ io: { mazzo: X.mazzo, cielo: cieloDi(X.mazzo) }, lui: { mazzo: X.rivale.mazzo, cielo: cieloDi(X.rivale.mazzo) }, rimescola: true });
-const erroreDraft = X => [9, 6, 3, 1, 0][Math.min(4, X.vinte)];
+const erroreDraft = X => [15, 11, 7, 4, 1][Math.min(4, X.vinte)];
 
 /* ---- Sfide della settimana ---- */
 const REGOLE_SETTIMANA = [
@@ -224,10 +224,45 @@ function sfidaSettimana(s, mazzo, cielo) {
 const ORDINE_BOSS = Object.keys(BOSS), PREMI_BOSS = [250, 400, 600];
 const sfidaBoss = (id, mazzo, cielo) => { const b = BOSS[id], m = leggi(b.mazzo), v = [700, 1000, 1200][b.atto]; return { io: { mazzo, cielo }, lui: { mazzo: m, cielo: cieloDi(m, 3), boss: id, vita: v, max: v, arena: b.arena } } };
 
+/* ---- Enigmi: vinci in questo turno. Mazzi vuoti e nessuna insidia, quindi nulla è lasciato al caso ----
+   io e lui = creature in campo, la prima in prima linea ('' = posto vuoto, 'id:2' = in viaggio con 2 rintocchi); mossa = la prima di una soluzione, per l'aiuto */
+function enigma(E) {
+  let u = 1; const crea = id => ({ u: u++, id }), campo = l => { const c = Array(1 + REGOLE.retrovia).fill(null); l.forEach((x, k) => { if (!x) return; const [id, sig] = x.split(':'); c[k] = { ...unita(crea(id)), sig: +sig || 0, vista: true } }); return c };
+  const P = (l, o = {}) => ({ vita: 1000, mazzo: [], mano: [], cimitero: [], insidie: [], usato: {}, cielo: [], sabbia: 0, quadrante: [0, 0, 0, 0], campo: campo(l), ...o });
+  const io = P(E.io), lui = P(E.lui, { vita: E.vita, vitaMax: E.vita }); io.mano = E.mano.map(crea); io.cielo = (E.cielo || []).map(crea); io.cimitero = (E.cimitero || []).map(crea); io.sabbia = E.sabbia; io.quadrante = [...E.quadrante];
+  return new Duello({ p: [io, lui], turno: 3, attivo: 0, primo: 0, ora: E.ora, arena: null, vince: null, fase: 1 });
+}
+const ENIGMI = [
+  { ora: 0, sabbia: 1, quadrante: [1, 0, 1, 0], vita: 370, io: ['', 'cannibalelune:1'], lui: ['ballerina'], mano: ['giulamaschera', 'ignazar', 'mattutino'], mossa: { a: 'versa', h: 3 } },
+  { ora: 3, sabbia: 1, quadrante: [0, 0, 1, 0], vita: 430, io: ['centaura', 'pavone:1'], lui: ['galletto'], mano: ['incantesimosonno', 'cinghiale'], mossa: { a: 'sabbia', s: 'lancetta' } },
+  { ora: 1, sabbia: 1, quadrante: [0, 1, 0, 0], vita: 420, io: ['quaresima'], lui: ['rospomago', 'leonessaoasi'], mano: ['solespietato', 'djinnfuoco', 'torre'], mossa: { a: 'strategia', h: 4 } },
+  { ora: 3, sabbia: 0, quadrante: [1, 0, 0, 1], vita: 370, io: ['', 'sposa', 'falco:1'], lui: ['moros', 'civetta'], mano: ['ritonecropoli', 'regolo', 'vessillo'], mossa: { a: 'evoca', h: 6, off: 1 } },
+  { ora: 0, sabbia: 1, quadrante: [0, 1, 0, 0], vita: 410, io: ['araldo'], lui: ['mascheraio'], mano: ['pendolo', 'fennec', 'granfinale'], mossa: { a: 'evoca', h: 4 } },
+  { ora: 1, sabbia: 0, quadrante: [1, 0, 0, 1], vita: 450, io: ['', 'aragosta:2', 'ombrano'], lui: ['lampionaia', 'fauna', 'sposa'], mano: ['rugiada', 'naufragostelle', 'primapioggia'], mossa: { a: 'schiera', u: 2 } },
+  { ora: 0, sabbia: 0, quadrante: [1, 1, 1, 0], vita: 370, io: ['', 'nautilo:1'], lui: ['rana'], mano: ['invito', 'galletastro', 'controballo'], mossa: { a: 'evoca', h: 4 } },
+  { ora: 1, sabbia: 1, quadrante: [0, 1, 1, 0], vita: 470, io: ['manticora', 'orca', 'gigantone'], lui: ['alcenera'], mano: ['colpo', 'lupamannara'], mossa: { a: 'strategia', h: 5 } },
+  { ora: 1, sabbia: 1, quadrante: [1, 0, 0, 0], vita: 370, io: ['', 'predone', 'narvalo'], lui: ['stregarampicante'], mano: ['carroaurora', 'banshee'], mossa: { a: 'evoca', h: 5 } },
+  { ora: 2, sabbia: 0, quadrante: [1, 0, 0, 0], vita: 430, io: ['contessamaschere'], lui: ['folletto'], mano: ['maledizionefaraone', 'contrabbandiere', 'nottedeilupi'], mossa: { a: 'strategia', h: 3, tg: 2 } },
+  { ora: 1, sabbia: 1, quadrante: [0, 0, 1, 0], vita: 650, io: ['basilisco', 'monaca:1', 'ariete:2'], lui: ['rospomago', 'cinghialastro'], mano: ['innestare', 'regolo'], mossa: { a: 'evoca', h: 7, off: 1 } },
+  { ora: 3, sabbia: 1, quadrante: [0, 1, 0, 0], vita: 670, io: ['', 'carroguerra:2', 'campionessa', 'bue'], lui: ['sirena'], mano: ['risvegliobosco', 'ingannalberi'], mossa: { a: 'strategia', h: 5 } },
+  { ora: 3, sabbia: 0, quadrante: [1, 0, 1, 1], vita: 410, io: ['', 'granchio:1', 'mangiafiamme:2', 'sciamana'], lui: ['babamorta'], mano: ['brina', 'dondolo', 'scambiocarovana'], mossa: { a: 'evoca', h: 6, off: 3 } },
+  { ora: 0, sabbia: 2, quadrante: [0, 1, 0, 0], vita: 700, io: ['capitanfracassa'], lui: ['cinghialastro', 'cucu'], mano: ['solespietato', 'traghettatore'], mossa: { a: 'evoca', h: 5 } },
+  { ora: 1, sabbia: 0, quadrante: [0, 1, 0, 0], vita: 410, io: ['carosello', 'lampionaia', 'riccioselva'], lui: ['querciamadre', 'corvomolla', 'ladruncolo'], mano: ['marcia', 'servetta'], mossa: { a: 'evoca', h: 8 } },
+  { ora: 1, sabbia: 1, quadrante: [1, 0, 1, 1], vita: 670, io: ['basilisco'], lui: ['', 'gazza', 'cardellino'], mano: ['contrario', 'scorpionere'], mossa: { a: 'evoca', h: 5 } },
+  { ora: 1, sabbia: 0, quadrante: [1, 0, 0, 1], vita: 840, io: ['', 'alcenera:1', 'quercia'], lui: ['minatore'], mano: ['tributo', 'mummia', 'rugiada'], mossa: { a: 'versa', h: 4 } },
+  { ora: 2, sabbia: 1, quadrante: [1, 0, 1, 0], vita: 490, io: ['ammiraglio', 'volpe'], lui: ['zefira'], mano: ['alghe', 'fatamira'], mossa: { a: 'schiera', u: 2 } },
+  { ora: 0, sabbia: 0, quadrante: [0, 0, 1, 0], vita: 700, io: ['cannibalelune', 'lupettobosco', 'dottorcorvo'], lui: ['', 'giocoliere'], mano: ['scambiocarovana', 'babamorta'], mossa: { a: 'strategia', h: 5, tg: 3 } },
+  { ora: 2, sabbia: 1, quadrante: [1, 1, 0, 0], vita: 420, io: ['falena'], lui: ['bragadoro', 'civettuola', 'sagittaria'], mano: ['ritonecropoli', 'dottorcorvo'], mossa: { a: 'strategia', h: 5, tg: 1 } },
+  { ora: 3, sabbia: 0, quadrante: [0, 0, 1, 1], vita: 700, io: ['lupo', 'coccinella', 'cignostella'], lui: ['sicario'], mano: ['primapioggia', 'nocchiera'], mossa: { a: 'schiera', u: 2 } },
+  { ora: 1, sabbia: 1, quadrante: [1, 0, 0, 0], vita: 500, io: ['', 'ventriloquo', 'ombrano', 'volpecielo:1'], lui: ['', 'aironebosco', 'cobrare'], mano: ['maremoto', 'galletto'], mossa: { a: 'evoca', h: 7 } },
+  { ora: 3, sabbia: 0, quadrante: [0, 0, 1, 1], vita: 570, io: ['abissio', 'torretta'], lui: ['chiocciola', 'mammut'], mano: ['collisione', 'scoiattolo', 'forgiatura'], mossa: { a: 'strategia', h: 7, tg: 1 } },
+  { ora: 2, sabbia: 2, quadrante: [0, 0, 1, 0], vita: 470, io: ['manticora'], lui: ['ermellino', 'sicario'], mano: ['collisione', 'elefantino', 'mattutino'], mossa: { a: 'sabbia', s: 'lancetta' } }
+];
+
 /* ---- Salvataggio: S.modi. Ciò che non torna si scarta, il resto si tiene ---- */
 function normModi(o) {
   o = o && typeof o === 'object' ? o : {}; const n = v => Math.max(0, Math.floor(Number(v) || 0)), carte = l => (Array.isArray(l) ? l : []).filter(id => DB[id] && !DB[id].stella && id[0] !== '?' && id !== 'ignota'), pot = l => (Array.isArray(l) ? l : []).filter(k => Object.hasOwn(POTERI, k));
-  const ris = { gradi: [0, 1, 2, 3].map(h => Math.min(GRADI_SPED, n(o.gradi?.[h]))), boss: Object.fromEntries(ORDINE_BOSS.map(k => [k, n(o.boss?.[k])])), spedizioni: n(o.spedizioni), draftMax: Math.min(DRAFT.vittorie, n(o.draftMax)), sett: { n: n(o.sett?.n), vinte: [0, 1, 2].map(i => !!o.sett?.vinte?.[i]) }, sped: null, draft: null };
+  const ris = { gradi: [0, 1, 2, 3].map(h => Math.min(GRADI_SPED, n(o.gradi?.[h]))), boss: Object.fromEntries(ORDINE_BOSS.map(k => [k, n(o.boss?.[k])])), spedizioni: n(o.spedizioni), draftMax: Math.min(DRAFT.vittorie, n(o.draftMax)), enigmi: [...new Set((Array.isArray(o.enigmi) ? o.enigmi : []).map(n))].filter(i => ENIGMI[i]), sett: { n: n(o.sett?.n), vinte: [0, 1, 2].map(i => !!o.sett?.vinte?.[i]) }, sped: null, draft: null };
   try {
     const x = o.sped; if (x) {
       const nodi = { duello: r => rivaleDi(r), arduo: r => rivaleDi(r), boss: r => Object.hasOwn(BOSS, r), sosta: () => 1, mercante: () => 1, evento: () => 1 }, s = x.stato || {};
@@ -240,4 +275,182 @@ function normModi(o) {
   try { const x = o.draft; if (x) { const m = carte(x.mazzo).slice(0, DRAFT.carte), D = { mazzo: m, offerta: carte(x.offerta), vinte: n(x.vinte), perse: n(x.perse), rivale: null }; if (x.rivale && RIVALI.some(r => r.id === x.rivale.r) && carte(x.rivale.mazzo).length === DRAFT.carte) D.rivale = { r: x.rivale.r, mazzo: carte(x.rivale.mazzo) }; if (m.length >= DRAFT.carte || !D.offerta.length) limitaScelte(D); if (D.vinte < DRAFT.vittorie && D.perse < DRAFT.sconfitte) ris.draft = D } } catch { }
   return ris;
 }
-if (typeof module !== 'undefined') Object.assign(globalThis, { POTERI, BOSS, bonusPoteri, duelloModo, treCarte, cartaPer, ATTI, VIANDANTI, nuovaSpedizione, sfidaSpedizione, vintoSpedizione, apriNodo, avanza, prendiPotere, curaX, INCONTRI, nodoOra, erroreSpedizione, giova, DRAFT, nuovoDraft, mazzoDraft, limitaScelte, sfidaDraft, erroreDraft, prossimoDraft, REGOLE_SETTIMANA, sfideSettimana, sfidaSettimana, settimanaDi, ORDINE_BOSS, sfidaBoss, normModi, PREZZI, PREZZO_POTERE, PREZZO_TOGLI, PREZZO_CURA, premioSpedizione, debole, togliCarta });
+if (typeof module !== 'undefined') Object.assign(globalThis, { POTERI, BOSS, bonusPoteri, duelloModo, treCarte, cartaPer, ATTI, VIANDANTI, nuovaSpedizione, sfidaSpedizione, vintoSpedizione, apriNodo, avanza, prendiPotere, curaX, INCONTRI, nodoOra, erroreSpedizione, giova, DRAFT, nuovoDraft, mazzoDraft, limitaScelte, sfidaDraft, erroreDraft, prossimoDraft, REGOLE_SETTIMANA, sfideSettimana, sfidaSettimana, settimanaDi, ORDINE_BOSS, sfidaBoss, normModi, enigma, ENIGMI, PREZZI, PREZZO_POTERE, PREZZO_TOGLI, PREZZO_CURA, premioSpedizione, debole, togliCarta });
+
+/* ---- Interfaccia ---- */
+const VISTA_MODO = { sped: 'spedizione', boss: 'boss', draft: 'draft', sett: 'settimana', enigma: 'enigmi' };
+const nPoteri = l => `<ul class="poteriL">${l.map(id => `<li class="${POTERI[id].casa === undefined ? '' : 'k' + POTERI[id].casa}">${POTERI[id].casa === undefined ? segno('quadrante', 'casata') : stemma(POTERI[id].casa)}<div><b>${POTERI[id].nome}</b><span>${POTERI[id].testo}</span></div></li>`).join('')}</ul>`;
+const riga = (img, titolo, testo, attr, extra = '', cl = '') => `<button class="rigaM ${cl}" ${attr}>${img}<span><b>${titolo}</b><small>${testo}</small></span>${extra}</button>`;
+// Le voci nel menu Gioca
+function sezioneModi(modo) {
+  const M = S.modi, X = M.sped, D = M.draft, sett = settimanaOra(), vintiB = ORDINE_BOSS.filter(k => M.boss[k]).length;
+  return `<h2>Modalità speciali</h2><div class="listaModi speciali">${[
+    modo('href="#spedizione"', illustra('torre'), 'Spedizione', 'Un viaggio diverso ogni volta, con un mazzo che cresce', X ? `In corso: atto ${Math.min(3, X.atto + 1)} di 3` : M.spedizioni ? `Completata ${n1(M.spedizioni, 'volta', 'volte')}` : 'Parti da 15 carte'),
+    modo('href="#boss"', illustra('tauron'), 'Boss', 'Nemici con poteri e fasi, contro il tuo mazzo', `${vintiB} sconfitti su ${ORDINE_BOSS.length}`),
+    modo('href="#draft"', illustra('scheraza'), 'Draft', 'Costruisci il mazzo scegliendo 1 carta su 3', D ? D.mazzo.length < DRAFT.carte ? `Scelta ${D.mazzo.length + 1} di ${DRAFT.carte}` : `${D.vinte} vinte, ${D.perse} perse` : 'Usi anche le carte che non hai'),
+    modo('href="#settimana"', illustra('celeste'), 'Sfide della settimana', 'Tre duelli con regole speciali', `${sett.vinte.filter(Boolean).length} vinte su 3`),
+    modo('href="#enigmi"', illustra('arcanum'), 'Enigmi', 'Vinci in questo turno, con le carte che hai', `${M.enigmi.length} risolti su ${ENIGMI.length}`)].join('')}</div>`;
+}
+const settimanaOra = () => { const n = settimanaDi(); if (S.modi.sett.n !== n) S.modi.sett = { n, vinte: [false, false, false] }; return S.modi.sett };
+
+/* Il duello di una modalità. rivale.modo dice da dove viene, così si può riprendere e concludere */
+function rivaleModo(m) {
+  try {
+    if (m.t === 'sped') { const X = S.modi.sped, n = X.atto === m.a && X.passo === m.p && X.mappa[X.atto][X.passo][m.k]; return !n ? null : n.t === 'boss' ? rivaleBoss(n.r, m, erroreSpedizione(X)) : { ...rivaleDi(n.r), liv: 1, errore: erroreSpedizione(X), modo: m } }
+    if (m.t === 'boss') return Object.hasOwn(BOSS, m.id) ? rivaleBoss(m.id, m, 0) : null;
+    if (m.t === 'draft') { const X = S.modi.draft; return X?.rivale ? { ...RIVALI.find(r => r.id === X.rivale.r), errore: erroreDraft(X), modo: m } : null }
+    if (m.t === 'enigma') return ENIGMI[m.k] ? { id: 'enigma', nome: `Enigma ${m.k + 1}`, volto: 'celeste', casa: 0, liv: 1, errore: 0, senzaMissioni: true, modo: m } : null;
+    if (m.t === 'sett') { const s = m.n === settimanaDi() && sfideSettimana(m.n)[m.k]; return s ? { ...RIVALI.find(r => r.id === s.r), errore: 0, modo: m } : null }
+  } catch { } return null;
+}
+const rivaleBoss = (id, modo, errore) => ({ ...BOSS[id], nome: BOSS[id].nome.split(',')[0], id, boss: id, liv: 5, errore, modo });
+function avviaModo(m, cfg, titolo) {
+  rivale = rivaleModo(m); livello = 1; D = duelloModo(cfg); D.umano = 0; tut = null;
+  V = D.ev[0]?.s || clone(D.G); scelta = null; diario = [titolo, `${V.primo ? rivale.nome + ' gioca per primo' : 'Giochi per primo'}.`]; finito = false; occupato = false; conto = contoVuoto(); salvaDuello(); vai('duello');
+}
+const sospesoModo = t => { const s = leggiLocale('meridiana-duello'); return s?.m?.t === t && rivaleModo(s.m) ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : '' };
+const buttaSospeso = t => { if (leggiLocale('meridiana-duello')?.m?.t === t) { scriviLocale('meridiana-duello', null); D = null } };
+function dona(n) { const l = {}; for (let k = 0; k < n; k++) { const s = Math.random() * ESPANSIONI.length | 0; S.omaggi[s]++; l[s] = (l[s] || 0) + 1 } return Object.entries(l).map(([s, k]) => `${n1(k, 'bustina', 'bustine')} ${ESPANSIONI[s].nome}`).join(', ') }
+
+/* Sul tavolo: poteri in vigore, tacche delle fasi sulla Vita, annuncio di una nuova fase */
+const segnoPoteri = i => V.p[i].poteri?.length ? `<button class="mini poteriB" data-poteri="${i}" aria-label="${i ? 'Poteri del rivale' : 'I tuoi poteri'}: ${V.p[i].poteri.length}">✦${V.p[i].poteri.length}</button>` : '';
+const tacche = p => p.boss ? BOSS[p.boss].fasi.slice(1).map((f, k) => k + 1 > p.fase ? `<u class="tacca" style="left:${f.soglia * 100}%"></u>` : '').join('') : '';
+const fasiBoss = (id, ora = -1) => `<ol class="fasiB">${BOSS[id].fasi.map((f, k) => `<li class="${k === ora ? 'quiX' : k < ora ? 'passatoX' : ''}"><h3>${f.nome}<small>${k ? `Quando scende al ${Math.round(f.soglia * 100)}% della Vita` : 'Dall’inizio'}</small></h3>${nPoteri(f.poteri)}${f.fissa !== undefined ? `<p>L’ora si ferma su ${CASE[f.fissa].nome}.</p>` : ''}${f.campo ? `<p>Entra in campo ${f.campo.map(c => DB[c].nome).join(' e ')}.</p>` : ''}${f.fx ? `<p>Appena comincia: ${testoFx(f.fx)}</p>` : ''}</li>`).join('')}</ol>`;
+const testoFx = fx => { const t = descrivi({ tipo: 'strategia', fx }); return t[0].toLowerCase() + t.slice(1) };
+function mostraPoteri(i) {
+  const p = V.p[i]; apriFinestra(`<div class="guida"><h2>${i ? `Poteri ${diNome(rivale.nome)}` : 'I tuoi poteri'}</h2>${p.boss ? `${fasiBoss(p.boss, p.fase)}<p>Il colpo che porta il boss a una nuova fase si ferma alla soglia: nessuna fase si può saltare.</p>` : nPoteri(p.poteri)}</div>`);
+}
+async function annunciaFase(e) {
+  const f = BOSS[rivale.boss].fasi[e.fase], a = $('#annuncio'), c = TINTE[rivale.casa]; if (!a) return; suona('allarme'); scuoti(14); lampo(c[1], .5);
+  const nuovi = f.poteri.filter(k => !BOSS[rivale.boss].fasi[e.fase - 1].poteri.includes(k));
+  a.innerHTML = `<div class="faseB">${raggi(rivale.casa)}${ritratto(rivale)}<b>${f.nome}</b>${nuovi.map(k => `<p>${POTERI[k].testo}</p>`).join('')}</div>`; const q = centroTavolo(); scoppio(q.x, q.y, c, { n: 60, vel: 560, f: 's', g: 0, vita: .9 }); anello(q.x, q.y, c[0], q.w * .7, .9); suona('leggenda');
+  await muta(a.firstChild, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 380); await pausa(2600); await muta(a.firstChild, [{ opacity: 1 }, { opacity: 0 }], 260); a.innerHTML = '';
+}
+
+/* ---- Fine del duello ---- */
+function concludiModo(vinto) {
+  const m = rivale.modo, M = S.modi, voci = []; let testo = '', tasti = '', g = 0, sotto = ''; finito = true; disegnaTavolo(); if (m.t !== 'enigma') { S.partite++; if (vinto) S.stat.vittorie++ }
+  if (m.t === 'sped') {
+    const X = M.sped; X.stato = { f: 'mappa', k: m.k };
+    if (vinto) {
+      vintoSpedizione(X, D.G.p[0].vita); const s = X.stato; testo = `Hai sconfitto ${rivale.nome}.`; sotto = `<ul class="voci"><li>Vita recuperata<b>+${s.cura}</b></li><li>Monete<b>+${s.monete}</b></li></ul>`; tasti = '<a class="tasto" href="#spedizione">Continua il viaggio</a>';
+      if (X.atto === ATTI.length - 1 && X.passo === X.mappa[X.atto].length - 1) { X.atto++; X.stato = { f: 'fine' }; sotto = '' }
+    } else { g = premioSpedizione(X, false); testo = `La spedizione finisce nell’atto ${X.atto + 1}, dopo ${n1(X.fatti, 'duello vinto', 'duelli vinti')}.`; M.sped = null; tasti = '<a class="tasto" href="#spedizione">Nuova spedizione</a><a class="tasto vuoto" href="#gioca">Altre modalità</a>' }
+  }
+  if (m.t === 'boss') {
+    const prima = vinto && !M.boss[m.id]; if (vinto) M.boss[m.id]++; g = vinto ? prima ? PREMI_BOSS[BOSS[m.id].atto] : 90 + BOSS[m.id].atto * 40 : 30; testo = vinto ? `${rivale.nome} è caduto al turno ${D.G.turno}.` : `${rivale.nome} resta in piedi, fase ${D.G.p[1].fase + 1} di ${BOSS[m.id].fasi.length}.`;
+    if (prima) voci.push(`Prima vittoria: ${dona(BOSS[m.id].atto + 1)}`); tasti = `<button class="tasto" data-m="boss" data-v="${m.id}">${vinto ? 'Sfidalo ancora' : 'Riprova'}</button><a class="tasto vuoto" href="#boss">Altri boss</a>${vinto ? '' : '<a class="tasto vuoto" href="#mazzo">Mazzo</a>'}`;
+  }
+  if (m.t === 'draft') {
+    const X = M.draft; vinto ? X.vinte++ : X.perse++; X.rivale = null; testo = `Draft: ${n1(X.vinte, 'vittoria', 'vittorie')}, ${n1(X.perse, 'sconfitta', 'sconfitte')}.`;
+    if (X.vinte >= DRAFT.vittorie || X.perse >= DRAFT.sconfitte) { g = DRAFT.premi[X.vinte]; if (DRAFT.buste[X.vinte]) voci.push(dona(DRAFT.buste[X.vinte])); M.draftMax = Math.max(M.draftMax, X.vinte); M.draft = null; testo += ' Il draft è concluso.'; tasti = '<a class="tasto" href="#draft">Nuovo draft</a><a class="tasto vuoto" href="#gioca">Altre modalità</a>' } else { X.rivale = prossimoDraft(); tasti = '<a class="tasto" href="#draft">Prossimo duello</a>' }
+  }
+  if (m.t === 'sett') {
+    const W = settimanaOra(), s = sfideSettimana(m.n)[m.k], prima = vinto && W.n === m.n && !W.vinte[m.k]; g = vinto ? prima ? s.premio : 40 : 20; testo = vinto ? `Hai sconfitto ${rivale.nome} al turno ${D.G.turno}.` : `${rivale.nome} ha vinto il duello.`;
+    if (prima) { W.vinte[m.k] = true; if (W.vinte.every(Boolean)) voci.push(`Tutte e tre le sfide: ${dona(3)}`) } tasti = `${vinto ? '' : `<button class="tasto" data-m="sett" data-v="${m.k}">Riprova</button>`}<a class="tasto ${vinto ? '' : 'vuoto'}" href="#settimana">Sfide della settimana</a>`;
+  }
+  if (m.t === 'enigma') {
+    const prima = vinto && !M.enigmi.includes(m.k), poi = ENIGMI.findIndex((_, i) => i !== m.k && !M.enigmi.includes(i)); testo = vinto ? 'Enigma risolto.' : 'Il turno è finito e il rivale è ancora in piedi.';
+    if (prima) { M.enigmi.push(m.k); g = 40; if (M.enigmi.length % 6 === 0) voci.push(`${M.enigmi.length} enigmi risolti: ${dona(1)}`) }
+    tasti = `${vinto ? poi < 0 ? '' : `<button class="tasto" data-m="enigma" data-v="${poi}">Prossimo enigma</button>` : `<button class="tasto" data-m="enigma" data-v="${m.k}">Riprova</button><button class="tasto vuoto" data-m="aiuto" data-v="${m.k}">Aiuto</button>`}<a class="tasto vuoto" href="#enigmi">Tutti gli enigmi</a>`;
+  }
+  S.soldi += g; const tr = controllaTraguardi(); salva(); salvaDuello(); soldi(); suona(vinto ? 'vince' : 'perde'); const tot = g + tr.reduce((a, x) => a + x[2], 0);
+  apriFinestra(`<div class="esito ${vinto ? 'si' : 'no'}">${ritratto(rivale)}<h2>${vinto ? 'Vittoria' : 'Sconfitta'}</h2><p>${testo}</p>${tot ? `<p class="guadagnati"><b>+${tot}</b> granelli</p>` : ''}${sotto}${voci.length || tr.length ? `<ul class="voci">${voci.map(x => `<li>${x}</li>`).join('')}${tr.map(x => `<li>${x[3]}<b>+${x[2]}</b></li>`).join('')}</ul>` : ''}<div class="tasti">${tasti}</div></div>`); if (vinto) festeggia();
+}
+
+/* ---- Schermate ---- */
+let casaX = 0, gradoX = 0;
+const mazzoFinestra = (m, titolo) => { const u = [...new Set(m)].sort((a, b) => ORDINE_TIPI.indexOf(tipoDi(DB[a])) - ORDINE_TIPI.indexOf(tipoDi(DB[b])) || DB[a].r - DB[b].r), c = cieloDi(m); apriFinestra(`<div class="guida"><h2>${titolo}</h2><p>${m.length} carte${c.length ? `. Costellazioni pronte: ${c.map(id => DB[id].nome).join(', ')}` : ''}</p><div class="griglia mazzoX">${[...u, ...c].map(id => { const n = m.filter(x => x === id).length; return `<button data-vedi="${id}" aria-label="${DB[id].nome}">${cartina(id)}${n > 1 ? `<i class="quanteX">×${n}</i>` : ''}</button>` }).join('')}</div></div>`) };
+// Una carta fra cui scegliere: immagine, testo completo e un pulsante
+function offerta(id, m, azione, etichetta, no) {
+  const c = DB[id], nuove = cieloDi([...m, id], 40).filter(x => !cieloDi(m, 40).includes(x)), gia = m.filter(x => x === id).length;
+  return `<li class="offertaX rar${c.rar}"><button data-m="vedi" data-v="${id}" aria-label="Vedi ${c.nome}">${cartina(id)}</button><div><b>${c.nome}</b><small>${RARITA[c.rar]}, ${TIPI[c.tipo]}${c.arc ? ', ' + ARCHETIPI[c.arc].nome : ''}${gia ? `. Ne hai ${gia}` : ''}</small><p>${testoCarta(c)}</p>${nuove.length ? `<em>Permette ${nuove.slice(0, 2).map(x => DB[x].nome).join(' e ')}</em>` : ''}<button class="tasto" data-m="${azione}" data-v="${id}" ${no ? 'disabled' : ''}>${etichetta}</button></div></li>`;
+}
+const offertaP = (id, azione, etichetta, no) => `<li class="offertaP ${POTERI[id].casa === undefined ? '' : 'k' + POTERI[id].casa}">${POTERI[id].casa === undefined ? segno('quadrante', 'casata') : stemma(POTERI[id].casa)}<div><b>${POTERI[id].nome}${POTERI[id].liv > 1 ? '<small>Raro</small>' : ''}</b><p>${POTERI[id].testo}</p></div><button class="tasto" data-m="${azione}" data-v="${id}" ${no ? 'disabled' : ''}>${etichetta}</button></li>`;
+const SEGNO_NODO = { duello: 'tipo-strategia', arduo: 'tipo-insidia', sosta: 'el-fuoco', mercante: 'el-luce', evento: 'quadrante', boss: 'dorso' };
+if (typeof VISTE !== 'undefined') VISTE.spedizione = () => {
+  if (!S) return vai('gioca'); const M = S.modi, X = M.sped;
+  if (!X) {
+    gradoX = Math.min(gradoX, M.gradi[casaX], GRADI_SPED - 1); const W = VIANDANTI[casaX];
+    vista.innerHTML = `<section class="modoV"><h1>Spedizione</h1><p>Parti con 15 carte e attraversa tre atti. Dopo ogni vittoria scegli una carta, e i nemici più forti lasciano un potere. Tra un duello e l’altro recuperi solo una parte della Vita: se perdi, il viaggio finisce.</p>
+      <div class="viandanti">${VIANDANTI.map((v, h) => `<button class="k${h}" data-m="casa" data-v="${h}" aria-pressed="${h === casaX}">${illustra(v.copertina)}<b>${v.nome}</b><small>${v.stile}</small></button>`).join('')}</div>
+      <div class="schedaX k${casaX}"><h2>${W.nome}</h2>${nPoteri([W.potere])}<div class="tasti"><button class="tasto vuoto" data-m="mazzoIn">Vedi le 15 carte</button></div>
+      <h3>Grado ${gradoX + 1}</h3><div class="gradiX">${PENE.map((t, g) => `<button data-m="grado" data-v="${g}" aria-pressed="${g === gradoX}" ${g > M.gradi[casaX] ? 'disabled' : ''} aria-label="Grado ${g + 1}">${g + 1}</button>`).join('')}</div><p>${gradoX ? PENE.slice(1, gradoX + 1).join(' ') : M.gradi[casaX] ? PENE[0] : 'Completa il viaggio per aprire il grado successivo.'}</p></div>
+      <div class="tasti"><button class="tasto grosso" data-m="parti">Parti</button></div></section>`; return;
+  }
+  const s = X.stato, A = ATTI[Math.min(2, X.atto)], testa = `<div class="testaX"><div class="vitaX" role="img" aria-label="Vita ${X.vita} di ${X.max}"><i style="width:${X.vita / X.max * 100}%"></i><b>${X.vita} / ${X.max}</b></div><span class="moneteX"><b>${X.monete}</b> monete</span><button class="mini" data-m="mazzo">Mazzo: ${X.mazzo.length}</button><button class="mini" data-m="poteri">Poteri: ${X.poteri.length}</button></div>`;
+  let corpo = '';
+  if (s.f === 'avvio') corpo = `<h2>Prima di partire</h2><p>Scegli un potere: ti accompagna per tutto il viaggio.</p><ul class="offerteX">${s.poteri.map(p => offertaP(p, 'avvio', 'Scegli')).join('')}</ul>`;
+  if (s.f === 'premio') corpo = `${s.poteri.length ? `<h2>Scegli un potere</h2><ul class="offerteX">${s.poteri.map(p => offertaP(p, 'potere', 'Scegli')).join('')}</ul>` : `<h2>Scegli una carta</h2><p>Entra nel mazzo fino alla fine del viaggio.</p><ul class="offerteX">${s.carte.map(c => offerta(c, X.mazzo, 'carta', 'Prendi')).join('')}</ul><div class="tasti"><button class="tasto vuoto" data-m="salta">Nessuna di queste</button></div>`}`;
+  if (s.f === 'sosta') corpo = `<h2>Fuoco da campo</h2><p>C’è tempo per una cosa sola.</p><div class="listaR">${riga(segno('el-luce', ''), 'Riposa', `Recuperi ${Math.min(X.max - X.vita, Math.round(X.max * .4))} punti Vita`, 'data-m="riposa"')}${riga(segno('el-fuoco', ''), 'Brucia una carta', 'La togli dal mazzo per il resto del viaggio', `data-m="brucia" ${X.mazzo.length > 10 ? '' : 'disabled'}`)}${riga(segno('el-aria', ''), 'Studia', 'Aggiungi una copia di una tua carta', 'data-m="copia"')}</div>`;
+  if (s.f === 'mercante') corpo = `<h2>Il mercante</h2><p>«Tutto ha un prezzo. Anche andarsene.»</p><ul class="offerteX">${s.carte.filter(c => !s.presi.includes(c)).map(c => offerta(c, X.mazzo, 'compra', `${PREZZI[DB[c].rar]} monete`, X.monete < PREZZI[DB[c].rar])).join('')}${s.poteri.filter(p => !s.presi.includes(p)).map(p => offertaP(p, 'compraP', `${PREZZO_POTERE} monete`, X.monete < PREZZO_POTERE)).join('')}</ul><div class="listaR">${riga(segno('el-fuoco', ''), 'Togli una carta', `${PREZZO_TOGLI} monete${s.presi.includes('togli') ? ', già fatto' : ''}`, `data-m="compraTogli" ${X.monete < PREZZO_TOGLI || s.presi.includes('togli') || X.mazzo.length <= 10 ? 'disabled' : ''}`)}${riga(segno('el-acqua', ''), 'Balsamo', `${PREZZO_CURA} monete, recuperi 200 punti Vita${s.presi.includes('cura') ? ', già preso' : ''}`, `data-m="compraCura" ${X.monete < PREZZO_CURA || s.presi.includes('cura') || X.vita >= X.max ? 'disabled' : ''}`)}</div><div class="tasti"><button class="tasto" data-m="prosegui">Prosegui</button></div>`;
+  if (s.f === 'evento') { const I = INCONTRI[s.id]; corpo = `<div class="incontroX">${illustra(I.img)}<h2>${I.nome}</h2><p>${I.testo}</p><div class="listaR">${I.scelte.map((c, k) => riga('', c.t, c.e, `data-m="incontro" data-v="${k}" ${!c.si || c.si(X) ? '' : 'disabled'}`)).join('')}</div></div>` }
+  if (s.f === 'fine') { const g = premioSpedizione(X, true); corpo = `<div class="incontroX">${illustra('torre')}<h2>Viaggio compiuto</h2><p>${VIANDANTI[X.casa].nome} scende dalla Torre con ${n1(X.mazzo.length, 'carta', 'carte')} e ${n1(X.poteri.length, 'potere', 'poteri')}.</p><p class="guadagnati"><b>+${g}</b> granelli e 3 bustine</p><div class="tasti"><button class="tasto grosso" data-m="riscuotiX">Riscuoti</button></div></div>` }
+  if (s.f === 'mappa') { const fermo = sospesoModo('sped'); corpo = `${fermo}<ol class="mappaX">${X.mappa[X.atto].map((l, p) => `<li class="${p < X.passo ? 'passatoX' : p === X.passo ? 'quiX' : ''}">${l.map((n, k) => {
+    const lotta = ['duello', 'arduo', 'boss'].includes(n.t), r = n.t === 'boss' ? BOSS[n.r] : lotta ? rivaleDi(n.r) : null, attr = `data-m="nodo" data-v="${k}" ${p === X.passo && !fermo ? '' : 'disabled'}`;
+    return lotta ? riga(ritratto(r), r.nome, n.t === 'boss' ? 'Boss dell’atto' : n.t === 'arduo' ? `Duello arduo: lascia un potere` : 'Duello', attr, `<em>${sfidaSpedizione(X, n).lui.vita} Vita</em>`, n.t) : riga(segno(SEGNO_NODO[n.t], ''), TIPI_SOSTA[n.t][0], TIPI_SOSTA[n.t][1], attr, '', n.t);
+  }).join('')}</li>`).join('')}</ol>` }
+  vista.innerHTML = `<section class="modoV spedX k${X.casa}"><div class="fondaleX">${illustra(A.sfondo)}</div><h1>${s.f === 'fine' ? 'Spedizione' : `<small>Atto ${X.atto + 1} di 3</small>${A.nome}`}</h1>${testa}${corpo}${s.f === 'fine' ? '' : '<p class="tasti abbandona"><button class="tasto vuoto" data-m="abbandona">Abbandona la spedizione</button></p>'}</section>`;
+  if (s.f === 'mappa') $('.mappaX .quiX')?.scrollIntoView({ block: 'center' });
+};
+if (typeof VISTE !== 'undefined') VISTE.boss = () => {
+  if (!S) return vai('gioca'); const m = S.mazzi[S.scelto].carte, ok = pronto(m);
+  vista.innerHTML = `<section class="modoV"><h1>Boss</h1><p>Hanno più Vita, poteri propri e fasi che cambiano il duello. Si affrontano con il mazzo scelto: <a href="#mazzo">${nomeMazzo()}</a>${ok ? '' : `, che ha ${m.length} carte e ne richiede da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax}`}.</p>${sospesoModo('boss')}<div class="listaB">${ORDINE_BOSS.map(id => { const b = BOSS[id], v = S.modi.boss[id]; return `<button class="bossX k${b.casa}" data-m="schedaBoss" data-v="${id}">${ritratto(b)}<span><b>${b.nome}</b><q>${b.frase}</q><small>${b.fasi.length} fasi. ${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: ${PREMI_BOSS[b.atto]} granelli e ${n1(b.atto + 1, 'bustina', 'bustine')}`}</small></span></button>` }).join('')}</div></section>`;
+};
+if (typeof VISTE !== 'undefined') VISTE.settimana = () => {
+  if (!S) return vai('gioca'); const W = settimanaOra(), m = S.mazzi[S.scelto].carte, ok = pronto(m), g = (8 - (new Date().getDay() || 7)) || 7;
+  vista.innerHTML = `<section class="modoV"><h1>Sfide della settimana</h1><p>Ogni lunedì cambiano regole e rivali. Mancano ${n1(g, 'giorno', 'giorni')}. Vincile tutte e tre per avere anche 3 bustine.</p><p>Mazzo: <a href="#mazzo">${nomeMazzo()}</a>${ok ? '' : `, ${m.length} carte: ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax}`}</p>${sospesoModo('sett')}<div class="listaB">${sfideSettimana(W.n).map((s, k) => { const r = RIVALI.find(r => r.id === s.r); return `<button class="bossX k${r.casa} ${W.vinte[k] ? 'vinta' : ''}" data-m="sett" data-v="${k}" ${ok ? '' : 'disabled'}>${ritratto(r)}<span><b>${s.regole.map(i => REGOLE_SETTIMANA[i].nome).join(' e ')}</b>${s.regole.map(i => `<i>${REGOLE_SETTIMANA[i].testo}</i>`).join('')}<small>${r.nome}, ${LIVELLI[s.liv].nome}. ${W.vinte[k] ? 'Vinta' : `Premio: ${s.premio} granelli`}</small></span></button>` }).join('')}</div></section>`;
+};
+if (typeof VISTE !== 'undefined') VISTE.draft = () => {
+  if (!S) return vai('gioca'); const X = S.modi.draft;
+  if (!X) { vista.innerHTML = `<section class="modoV"><h1>Draft</h1><p>Scegli ${DRAFT.carte} volte una carta su tre, anche fra quelle che non possiedi. Poi duella con quel mazzo finché arrivi a ${DRAFT.vittorie} vittorie o a ${DRAFT.sconfitte} sconfitte.</p><p>Quando il mazzo finisce, il cimitero si rimescola e perdi un po’ di Vita.</p><table class="premiX"><tr><th>Vittorie</th><th>Granelli</th><th>Bustine</th></tr>${DRAFT.premi.map((g, v) => `<tr class="${v && v === S.modi.draftMax ? 'mio' : ''}"><td>${v}</td><td>${g}</td><td>${DRAFT.buste[v] || '–'}</td></tr>`).join('')}</table>${S.modi.draftMax ? `<p>Il tuo record: ${n1(S.modi.draftMax, 'vittoria', 'vittorie')}.</p>` : ''}<div class="tasti"><button class="tasto grosso" data-m="nuovoDraft">Comincia</button></div></section>`; return }
+  if (X.offerta) { const cr = X.mazzo.filter(id => DB[id].tipo === 'creatura').length; vista.innerHTML = `<section class="modoV"><h1>Draft</h1><div class="testaX"><div class="vitaX"><i style="width:${X.mazzo.length / DRAFT.carte * 100}%"></i><b>Scelta ${X.mazzo.length + 1} di ${DRAFT.carte}</b></div><span class="moneteX"><b>${cr}</b> creature</span><button class="mini" data-m="mazzo">Mazzo ${X.mazzo.length}</button></div><ul class="offerteX">${X.offerta.map(c => offerta(c, X.mazzo, 'pesca', 'Prendi')).join('')}</ul></section>`; return }
+  const r = RIVALI.find(r => r.id === X.rivale.r);
+  vista.innerHTML = `<section class="modoV"><h1>Draft</h1>${sospesoModo('draft')}<div class="esitiX">${[...Array(DRAFT.vittorie)].map((_, k) => `<i class="${k < X.vinte ? 'si' : ''}"></i>`).join('')}<span></span>${[...Array(DRAFT.sconfitte)].map((_, k) => `<i class="${k < X.perse ? 'no' : ''}"></i>`).join('')}</div><p>${n1(X.vinte, 'vittoria', 'vittorie')} su ${DRAFT.vittorie}, ${n1(X.perse, 'sconfitta', 'sconfitte')} su ${DRAFT.sconfitte}.</p><div class="listaB"><button class="bossX k${r.casa}" data-m="sfidaDraft">${ritratto(r)}<span><b>${r.nome}</b><q>${r.frase}</q><small>Anche il suo mazzo viene da un draft</small></span></button></div><div class="tasti"><button class="tasto grosso" data-m="sfidaDraft">Duella</button><button class="tasto vuoto" data-m="mazzo">Vedi il mazzo</button></div></section>`;
+};
+// La prima mossa di una soluzione, detta a parole
+function primaMossa(E) {
+  const m = E.mossa, G = enigma(E).G, carte = G.p.flatMap(p => [...p.mano, ...p.cielo, ...p.cimitero, ...p.campo.filter(Boolean)]), n = u => DB[carte.find(c => c.u === +u).id].nome, su = m.tg ? ` su ${n(m.tg)}` : '';
+  return { schiera: () => `schiera ${n(m.u)} in prima linea.`, evoca: () => `evoca ${n(m.h)}${m.off ? ` offrendo ${n(m.off)}` : ''}.`, strategia: () => `usa ${n(m.h)}${su}.`, arena: () => `gioca ${n(m.h)}.`, versa: () => `versa ${n(m.h)} nella Clessidra.`, sabbia: () => `usa ${CLESSIDRA[m.s].nome}${su}.`, meridiana: () => `usa ${MERIDIANA[m.s].nome}, il potere della meridiana.`, unisci: () => `forma ${n(m.c)}.`, fase: () => 'passa subito al Confronto.' }[m.a]();
+}
+if (typeof VISTE !== 'undefined') VISTE.enigmi = () => {
+  if (!S) return vai('gioca'); const M = S.modi, ora = ENIGMI.findIndex((_, i) => !M.enigmi.includes(i));
+  vista.innerHTML = `<section class="modoV"><h1>Enigmi</h1><p>Hai un solo turno per vincere, con carte già decise. I mazzi sono vuoti e il rivale non ha insidie: una soluzione c’è sempre. Puoi riprovare quante volte vuoi.</p><p>${M.enigmi.length} risolti su ${ENIGMI.length}. Ogni enigma vale 40 granelli, ogni sei una bustina.</p><div class="enigmiX">${ENIGMI.map((E, i) => `<button class="k${E.ora} ${M.enigmi.includes(i) ? 'risolto' : ''} ${i === ora ? 'prossimoX' : ''}" data-m="enigma" data-v="${i}" aria-label="Enigma ${i + 1}, ${CASE[E.ora].nome}${M.enigmi.includes(i) ? ', risolto' : ''}">${stemma(E.ora)}<b>${i + 1}</b><small>${E.vita} Vita</small></button>`).join('')}</div></section>`;
+};
+const scegliDalMazzo = (X, azione, titolo) => apriFinestra(`<div class="guida"><h2>${titolo}</h2><div class="griglia mazzoX">${[...new Set(X.mazzo)].filter(id => azione !== 'copiaC' || X.mazzo.filter(x => x === id).length < maxCopie(id)).map(id => `<button data-m="${azione}" data-v="${id}" aria-label="${DB[id].nome}">${cartina(id)}${X.mazzo.filter(x => x === id).length > 1 ? `<i class="quanteX">×${X.mazzo.filter(x => x === id).length}</i>` : ''}</button>`).join('')}</div></div>`);
+const fatto = () => { salva(); if (finestra.open) finestra.close(); mostra() };
+const AZIONI = {
+  vedi: v => mostraCarta(v), casa: v => { casaX = +v; gradoX = S.modi.gradi[casaX]; VISTE.spedizione() }, grado: v => { gradoX = +v; VISTE.spedizione() }, mazzoIn: () => mazzoFinestra(leggi(VIANDANTI[casaX].mazzo), VIANDANTI[casaX].nome),
+  parti: () => { buttaSospeso('sped'); S.modi.sped = nuovaSpedizione(casaX, gradoX); suona('mescola'); fatto() },
+  mazzo: () => mazzoFinestra(document.body.dataset.vista === 'draft' ? S.modi.draft.mazzo : S.modi.sped.mazzo, 'Il tuo mazzo'), poteri: () => apriFinestra(`<div class="guida"><h2>I tuoi poteri</h2>${nPoteri(S.modi.sped.poteri)}</div>`),
+  avvio: v => { const X = S.modi.sped; if (!X.stato.poteri.includes(v)) return; prendiPotere(X, v); X.stato = { f: 'mappa' }; suona('potenzia'); fatto() },
+  potere: v => { const X = S.modi.sped; if (!X.stato.poteri.includes(v)) return; prendiPotere(X, v); X.stato.poteri = []; suona('potenzia'); fatto() },
+  carta: v => { const X = S.modi.sped; if (!X.stato.carte.includes(v)) return; X.mazzo.push(v); avanza(X); suona('carta'); fatto() }, salta: () => { avanza(S.modi.sped); fatto() },
+  nodo: v => { const X = S.modi.sped, n = X.mappa[X.atto][X.passo][+v]; if (n.t === 'boss' || n.t === 'arduo') return schedaNodo(X, n, +v); if (n.t === 'duello') return iniziaNodo(X, +v); apriNodo(X, +v); suona('carta'); fatto() },
+  vaiNodo: v => iniziaNodo(S.modi.sped, +v),
+  riposa: () => { const X = S.modi.sped, n = curaX(X, Math.round(X.max * .4)); avanza(X); suona('cura'); fatto(); avvisa(`Recuperi ${n} punti Vita.`) }, brucia: () => scegliDalMazzo(S.modi.sped, 'bruciaC', 'Quale carta bruci?'), copia: () => scegliDalMazzo(S.modi.sped, 'copiaC', 'Quale carta copi?'),
+  bruciaC: v => { togliCarta(S.modi.sped, v); avanza(S.modi.sped); suona('distrugge'); fatto() }, copiaC: v => { S.modi.sped.mazzo.push(v); avanza(S.modi.sped); suona('carta'); fatto() },
+  compra: v => { const X = S.modi.sped, p = PREZZI[DB[v].rar]; if (X.monete < p || X.stato.presi.includes(v)) return; X.monete -= p; X.mazzo.push(v); X.stato.presi.push(v); suona('granelli'); fatto() },
+  compraP: v => { const X = S.modi.sped; if (X.monete < PREZZO_POTERE || X.stato.presi.includes(v)) return; X.monete -= PREZZO_POTERE; prendiPotere(X, v); X.stato.presi.push(v); suona('granelli'); fatto() },
+  compraTogli: () => scegliDalMazzo(S.modi.sped, 'compraTogliC', 'Quale carta togli?'), compraTogliC: v => { const X = S.modi.sped; if (X.monete < PREZZO_TOGLI) return; X.monete -= PREZZO_TOGLI; togliCarta(X, v); X.stato.presi.push('togli'); suona('distrugge'); fatto() },
+  compraCura: () => { const X = S.modi.sped; if (X.monete < PREZZO_CURA) return; X.monete -= PREZZO_CURA; curaX(X, 200); X.stato.presi.push('cura'); suona('cura'); fatto() }, prosegui: () => { avanza(S.modi.sped); fatto() },
+  incontro: v => { const X = S.modi.sped, c = INCONTRI[X.stato.id].scelte[+v]; if (c.si && !c.si(X)) return; const [t, id] = [c.fai(X)].flat(); avanza(X); suona('magia'); fatto(); apriFinestra(`<div class="guida raccontoX"><h2>${c.t}</h2>${id ? `<div class="unaX">${cartina(id)}</div>` : ''}<p>${t}</p><div class="tasti"><button class="tasto" data-chiudi>Continua</button></div></div>`) },
+  riscuotiX: () => { const X = S.modi.sped, M = S.modi; if (X?.stato.f !== 'fine') return; const g = premioSpedizione(X, true), prima = X.grado >= M.gradi[X.casa] && X.grado < GRADI_SPED - 1; S.soldi += g; const b = dona(3); M.spedizioni++; M.gradi[X.casa] = Math.max(M.gradi[X.casa], X.grado + 1); M.sped = null; suona('granelli'); fatto(); soldi(); avvisa(`+${g} granelli e ${b}.${prima ? ` Si apre il grado ${X.grado + 2}.` : ''}`) },
+  abbandona: () => apriFinestra(`<div class="guida"><h2>Abbandonare la spedizione?</h2><p>Ricevi ${premioSpedizione(S.modi.sped, false)} granelli per i duelli già vinti, ma il viaggio ricomincia da capo.</p><div class="tasti"><button class="tasto rischio" data-m="abbandonaSi">Abbandona</button><button class="tasto vuoto" data-chiudi>Resta</button></div></div>`),
+  abbandonaSi: () => { S.soldi += premioSpedizione(S.modi.sped, false); S.modi.sped = null; buttaSospeso('sped'); fatto() },
+  schedaBoss: v => { const b = BOSS[v], x = sfidaBoss(v, [], []).lui; apriFinestra(`<div class="guida schedaB">${ritratto(b)}<h2>${b.nome}</h2><p>${x.vita} punti Vita${b.arena ? `. Comincia con ${DB[b.arena].nome}` : ''}</p>${fasiBoss(v)}<div class="tasti">${pronto(S.mazzi[S.scelto].carte) ? `<button class="tasto" data-m="boss" data-v="${v}">Affronta</button>` : '<a class="tasto" href="#mazzo">Completa il mazzo</a>'}</div></div>`) },
+  boss: v => { finestra.close(); avviaModo({ t: 'boss', id: v }, sfidaBoss(v, S.mazzi[S.scelto].carte, cieloMazzo()), `Boss: ${BOSS[v].nome}.`) },
+  sett: v => { if (finestra.open) finestra.close(); const W = settimanaOra(), s = sfideSettimana(W.n)[+v]; avviaModo({ t: 'sett', n: W.n, k: +v }, sfidaSettimana(s, S.mazzi[S.scelto].carte, cieloMazzo()), s.regole.map(i => REGOLE_SETTIMANA[i].testo).join(' ')) },
+  nuovoDraft: () => { buttaSospeso('draft'); S.modi.draft = nuovoDraft(); fatto() }, pesca: v => { const X = S.modi.draft; if (!X.offerta?.includes(v)) return; X.mazzo.push(v); limitaScelte(X); suona('carta'); fatto() },
+  enigma: v => {
+    const k = +v; if (finestra.open) finestra.close(); rivale = rivaleModo({ t: 'enigma', k }); livello = 1; D = enigma(ENIGMI[k]); D.umano = 0; tut = null; V = clone(D.G); scelta = null; diario = ['Vinci in questo turno: il rivale non avrà il tempo di rispondere.']; finito = false; occupato = false; conto = contoVuoto(); giro++;
+    if (document.body.dataset.vista === 'duello') VISTE.duello(); else vai('duello'); avvisaTavolo('Vinci in questo turno.');
+  },
+  aiuto: v => apriFinestra(`<div class="guida"><h2>Aiuto</h2><p>Una soluzione comincia così: ${primaMossa(ENIGMI[+v])}</p><div class="tasti"><button class="tasto" data-m="enigma" data-v="${+v}">Riprova</button></div></div>`),
+  sfidaDraft: () => { const X = S.modi.draft; salva(); avviaModo({ t: 'draft' }, sfidaDraft(X), `Draft, duello ${X.vinte + X.perse + 1}.`) }
+};
+function iniziaNodo(X, k) { if (finestra.open) finestra.close(); const n = X.mappa[X.atto][X.passo][k]; avviaModo({ t: 'sped', a: X.atto, p: X.passo, k }, sfidaSpedizione(X, n), `Spedizione, atto ${X.atto + 1}.`) }
+function schedaNodo(X, n, k) {
+  const b = n.t === 'boss', r = b ? BOSS[n.r] : rivaleDi(n.r); apriFinestra(`<div class="guida schedaB">${ritratto(r)}<h2>${r.nome}</h2><p>${sfidaSpedizione(X, n).lui.vita} punti Vita. Tu ne hai ${X.vita}.</p>${b ? fasiBoss(n.r) : nPoteri([n.p])}<div class="tasti"><button class="tasto" data-m="vaiNodo" data-v="${k}">Affronta</button><button class="tasto vuoto" data-chiudi>Indietro</button></div></div>`);
+}
+for (const x of typeof document !== 'undefined' ? [vista, finestra] : []) x.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled && S) AZIONI[b.dataset.m]?.(b.dataset.v) });

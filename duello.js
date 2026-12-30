@@ -11,11 +11,11 @@ function iniziaDuello(id) {
   V = D.ev[0]?.s || clone(D.G); scelta = null; diario = [`Difficoltà: ${LIVELLI[livello].nome}.`, `${V.primo ? rivale.nome + ' gioca per primo' : 'Giochi per primo'}.`]; finito = false; occupato = false; conto = contoVuoto();
   salvaDuello(); vai('duello');
 }
-const salvaDuello = () => tut || rivale?.amico === 'lontano' || scriviLocale('meridiana-duello', D && !finito ? { G: D.attesa ? D.base : D.G, r: rivale.id, s: rivale.tappa, l: livello, c: conto } : null);
+const salvaDuello = () => tut || rivale?.modo?.t === 'enigma' || rivale?.amico === 'lontano' || scriviLocale('meridiana-duello', D && !finito ? { G: D.attesa ? D.base : D.G, r: rivale.id, s: rivale.tappa, l: livello, c: conto, m: rivale.modo } : null);
 function avviaVistaDuello() {
   if (!S) return vai('gioca');
   if (!D || finito) {
-    const s = leggiLocale('meridiana-duello'), r = s && (s.s >= 0 ? rivaleStoria(s.s) : RIVALI.find(r => r.id === s.r));
+    const s = leggiLocale('meridiana-duello'), r = s && (s.m ? rivaleModo(s.m) : s.s >= 0 ? rivaleStoria(s.s) : RIVALI.find(r => r.id === s.r));
     try { if (!r || s.G.vince !== null || !('arena' in s.G) || !s.G.p.every(p => p.campo.length === 1 + REGOLE.retrovia && [...p.mazzo, ...p.mano, ...p.cimitero, ...p.insidie, ...(p.cielo || []), ...p.campo.filter(Boolean)].every(c => DB[c.id]))) throw 0 } catch { return vai('gioca') }
     rivale = r; livello = LIVELLI[s.l] ? s.l : 1; conto = { ...contoVuoto(), ...s.c }; D = new Duello(s.G); D.umano = 0; V = clone(D.G); diario = ['Duello ripreso.']; finito = false; occupato = false; scelta = null;
   }
@@ -69,7 +69,7 @@ function previsione(a, b) {
 }
 function fascia(i, M) {
   const p = V.p[i], n = i ? rivale.nome : 'Tu', dir = i && scelta?.k === 'unita' && !!mira(M, 'rivale');
-  return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / REGOLE.vita * 100)}%"></i></button>
+  return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / (p.vitaMax || REGOLE.vita) * 100)}%"></i>${tacche(p)}</button>${segnoPoteri(i)}
     ${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : ''}`;
 }
 // La Casa più presente nel mazzo dà il colore alla propria metà del tappeto
@@ -197,7 +197,8 @@ const TESTI = {
   cura: e => `${e.i ? rivale.nome + ' recupera' : 'Recuperi'} ${e.n} punti Vita.`, strategia: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} ${nm(e.id)}.`, insidia: e => `${e.i ? 'Insidia ' + diNome(rivale.nome) : 'La tua insidia'}: ${nm(e.id)}.`,
   prepara: e => `${e.i ? rivale.nome + ' prepara' : 'Prepari'} un’insidia.`, evoca: e => e.i ? `${rivale.nome} evoca ${nv(e)}, ora in viaggio.` : `Evochi ${nm(e.id)}, ora in viaggio.`,
   offerta: e => `${e.i ? rivale.nome + ' offre' : 'Offri'} ${nm(e.id)}.`, rimanda: e => `${maiuscola(nv(e))} torna ${DB[e.id].stella ? 'nel Firmamento' : 'in mano'}.`,
-  legame: e => `Legame ${DEGLI[e.arc]}${e.i ? ` ${diNome(rivale.nome)}` : ''}.`, unione: e => `${e.i ? rivale.nome + ' unisce' : 'Unisci'} ${e.mat.map(c => nm(c.id)).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${nm(e.id)}.`, ritorna: e => `${nm(e.id)} torna in mano.`, scarta: e => `${e.i ? rivale.nome + ' scarta' : 'Scarti'} ${nm(e.id)}.`, scudo: e => `Lo scudo protegge ${nv(e)}.`
+  legame: e => `Legame ${DEGLI[e.arc]}${e.i ? ` ${diNome(rivale.nome)}` : ''}.`, unione: e => `${e.i ? rivale.nome + ' unisce' : 'Unisci'} ${e.mat.map(c => nm(c.id)).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${nm(e.id)}.`, ritorna: e => `${nm(e.id)} torna in mano.`, scarta: e => `${e.i ? rivale.nome + ' scarta' : 'Scarti'} ${nm(e.id)}.`, scudo: e => `Lo scudo protegge ${nv(e)}.`,
+  potere: e => `${POTERI[e.pot].nome}${e.i ? `, potere ${diNome(rivale.nome)}` : ''}.`, faseBoss: e => `${rivale.nome}: ${BOSS[rivale.boss].fasi[e.fase].nome}.`, rimescola: e => `${e.i ? rivale.nome + ' rimescola' : 'Rimescoli'} il cimitero nel mazzo.`
 };
 const el = u => $(`.pedina[data-u="${u}"]`);
 // L'effetto si legge in numeri: quanta Forza e quanto Vigore cambiano
@@ -301,6 +302,9 @@ async function anima1(e) {
   if (e.t === 'potenzia' && q) { fluttua(x, cambio(e), 'lieve ' + (e.su ? 'bene' : 'male')); suona(e.su ? 'potenzia' : 'indebolisce'); scoppio(q.x, q.y + (e.su ? q.h * .3 : -q.h * .3), e.su ? ['#ffd98a', '#c9ff9a'] : ['#b06bd6', '#5a2a7a'], { n: 22, vel: 60, g: e.su ? -420 : 420, vita: .8, s: 5, largo: q.w * .35 }); muta(x, [{ transform: 'none' }, { transform: `scale(${e.su ? 1.12 : .88})`, filter: `brightness(${e.su ? 1.6 : .5})`, offset: .4 }, { transform: 'none' }], 380); return pausa(380) }
   if ((e.t === 'scudato' || e.t === 'scudo') && q) { const via = e.t === 'scudo'; suona(via ? 'scudoRotto' : 'scudoSu'); fluttua(x, via ? 'Scudo infranto' : 'Scudo', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w * (via ? 1.2 : .8), .6); scoppio(q.x, q.y, ['#bfe9ff', '#fff'], { n: via ? 40 : 14, vel: via ? 380 : 120, f: 't', s: 6, largo: q.w * .3 }); return pausa(420) }
   if ((e.t === 'rintocco' || e.t === 'ritardo') && q) { suona('tic'); anello(q.x, q.y, e.t === 'rintocco' ? '#ffd98a' : '#b06bd6', q.w * .6, .4); const s = $('.sigillo svg', x); muta(s, [{ transform: 'scale(2.2) rotate(-30deg)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], 320); return pausa(260) }
+  if (e.t === 'potere') { suona('potenzia'); const y = q ? x : barra(e.i), z = posto(y); fonte = z; if (z) { fluttua(y, POTERI[e.pot].nome, 'lieve ' + (e.i ? 'male' : 'bene')); anello(z.x, z.y, e.i ? '#ff8f7a' : '#ffd98a', z.w * .8, .5) } return pausa(340) }
+  if (e.t === 'rimescola') { suona('mescola'); fluttua($('#mazzo' + e.i), 'Rimescola', 'lieve'); return pausa(620) }
+  if (e.t === 'faseBoss') return annunciaFase(e);
   if (e.t === 'fase') { suona('tic'); muta($('#fasi .ora-fase'), [{ transform: 'scale(1.25)' }, { transform: 'none' }], 260); return pausa(e.f === 4 ? 260 : e.i ? 340 : 120) }
   if (e.t === 'scarta') { suona('indebolisce'); const b = posto(barra(e.i)); scoppio(b.x, b.y, TINTE[casa], { n: 20, f: 't' }); return pausa(420) }
   await pausa(e.i ? 420 : 160);
@@ -341,7 +345,7 @@ function chiediInsidia(q, attivo) {
     f.onclick = e => { const b = e.target.closest('[data-attiva]'); if (b) { e.stopPropagation(); fine(+b.dataset.attiva || null) } };
   });
 }
-function gioca(m, da) { if (occupato || V.attivo || D.attesa) return; manoVuota = da ? da : m.h ? posto($(`[data-mano="${m.h}"]`)) : null; scelta = null; const f = conAmico() && firma(); D.muovi(m); annota({ m }, f); if (tut) { tut.passo++; premiaPasso() } if (D.G.vince === null) salvaDuello(); prosegui() }
+function gioca(m, da) { if (occupato || V.attivo || D.attesa) return; manoVuota = da ? da : m.h ? posto($(`[data-mano="${m.h}"]`)) : null; scelta = null; if (rivale.modo?.t === 'enigma' && (m.a === 'fine' || m.f > 2)) return concludi(false); const f = conAmico() && firma(); D.muovi(m); annota({ m }, f); if (tut) { tut.passo++; premiaPasso() } if (D.G.vince === null) salvaDuello(); prosegui() }
 // Il perdente esplode, poi arriva il verdetto
 async function gran_finale(v) {
   const p = barra(1 - v), q = posto(p); if (!q || ridotto()) return; const x = v === 0 && rivale ? TINTE[rivale.casa] : TINTE[3];
@@ -352,6 +356,7 @@ async function gran_finale(v) {
 function concludi(vinto) {
   if (tut) return fineLezione();
   if (rivale.amico) return concludiAmico(vinto);
+  if (rivale.modo) return concludiModo(vinto);
   if (rivale.tappa >= 0) return concludiStoria(vinto);
   finito = true; disegnaTavolo(); let g = vinto ? premio(rivale, livello) : 30, prima = vinto && !S.gradi[rivale.id][livello]; if (prima) g += LIVELLI[livello].prima;
   S.soldi += g; S.partite++; if (vinto) { S.vinte[rivale.id]++; S.gradi[rivale.id][livello]++; S.stat.vittorie++ } const tr = controllaTraguardi(); salva(); salvaDuello(); soldi(); suona(vinto ? 'vince' : 'perde');
@@ -365,7 +370,7 @@ function mostraCielo() {
   apriFinestra(`<div class="guida sceltaC"><h2>Firmamento</h2><p>${nota || 'Unisci le creature indicate, anche in viaggio: vanno al cimitero e la Costellazione entra subito in campo.'}</p><ul class="listaC">${l.map(c => { const x = DB[c.id], g = M.filter(m => m.c === c.u), no = mancanti(x, campo.map(q => q.id)); return `<li class="${g.length ? 'si' : ''}"><button data-vedi="${x.id}" aria-label="Vedi ${x.nome}">${cartina(x.id)}</button><div><b>${x.nome}</b><span>${x.materiali}</span>${no.length ? `<small>In campo manca ${no.map(nomeUnione).join(' e ')}.</small>` : ''}${g.map(m => `<button class="tasto" data-unisci="${m.c}" data-mat="${m.mat}">Unisci ${m.mat.split(',').map(u => { const q = campo.find(q => q.u === +u); return breve(nm(q.id)) + (q.sig ? ' (in viaggio)' : '') }).join(' + ')}</button>`).join('')}</div></li>` }).join('')}</ul></div>`);
 }
 const mostraStoria = () => apriFinestra(`<div class="guida"><h2>Diario del duello</h2><ol class="storia">${diario.filter(Boolean).slice(-80).reverse().map(t => `<li>${t}</li>`).join('')}</ol></div>`);
-const apriMenu = () => apriFinestra(`<div class="guida"><h2>Menu</h2><div class="tasti colonna"><button class="tasto" data-chiudi>Torna al duello</button><button class="tasto vuoto" data-storia>Diario del duello</button><button class="tasto vuoto" data-lapidi="1">Cimitero ${diNome(rivale.nome)}: ${V.p[1].cimitero.length}</button>${comandi()}${tut ? '<a class="tasto vuoto" href="#lezioni">Esci dalla lezione</a>' + (prova ? sceltaProva() : '') : `<a class="tasto vuoto" href="${rivale.tappa >= 0 ? '#storia' : '#gioca'}">Salva ed esci</a>` + '<button class="tasto rischio" data-resa>Arrenditi</button>'}</div></div>`);
+const apriMenu = () => apriFinestra(`<div class="guida"><h2>Menu</h2><div class="tasti colonna"><button class="tasto" data-chiudi>Torna al duello</button><button class="tasto vuoto" data-storia>Diario del duello</button><button class="tasto vuoto" data-lapidi="1">Cimitero ${diNome(rivale.nome)}: ${V.p[1].cimitero.length}</button>${comandi()}${tut ? '<a class="tasto vuoto" href="#lezioni">Esci dalla lezione</a>' + (prova ? sceltaProva() : '') : `<a class="tasto vuoto" href="${rivale.modo ? '#' + VISTA_MODO[rivale.modo.t] : rivale.tappa >= 0 ? '#storia' : '#gioca'}">Salva ed esci</a>` + '<button class="tasto rischio" data-resa>Arrenditi</button>'}</div></div>`);
 function contaEvento(e, prima) {
   const st = S.stat;
   if (conto && e.t === 'danno') conto[e.i ? 'dati' : 'subiti'] += e.n;
@@ -389,12 +394,13 @@ vista.addEventListener('click', e => {
   const b = e.target.closest('button'); if (scelta?.g && !e.target.closest('.grande,.tasti,.adesso,.glossario,.passo')) { scelta = null; return disegnaTavolo() } if (!b || b.disabled) return; const d = b.dataset, M = mosseMie();
   if (b.id === 'fine') { const f = prossima(); return gioca(f === 4 ? { a: 'fine' } : { a: 'fase', f }) }
   if (b.id === 'fasi') return tut ? undefined : spiegaFasi();
-  if (b.id === 'arrendi') return tut && !finito ? pausaLezione() : finito ? vai('gioca') : apriMenu();
+  if (b.id === 'arrendi') return tut && !finito ? pausaLezione() : finito ? vai(rivale.modo ? VISTA_MODO[rivale.modo.t] : 'gioca') : apriMenu();
   if ('avanti' in d) return avantiPasso();
   if ('indietro' in d) return indietroPasso();
   if ('salta' in d) return pausaLezione();
   if (d.cimitero) return tut && +d.cimitero ? undefined : mostraCimitero(+d.cimitero);
   if (b.id === 'cielo') return mostraCielo();
+  if (d.poteri) return tut ? undefined : mostraPoteri(+d.poteri);
   if (d.ins) { scelta = null; return mostraCarta(d.ins) }
   if ('mira' in d) { scelta.g = false; suona('carta'); return disegnaTavolo() }
   if ('annulla' in d) { scelta = null; return disegnaTavolo() }

@@ -445,7 +445,7 @@ const VISTE = {
         modo('href="#storia"', illustra(cap.sfondo), 'Storia', p >= tot ? 'Due parti, dieci capitoli' : cap.nome, p >= tot ? 'Completata' : `${p} duelli vinti su ${tot}`),
         modo('href="#avversari"', illustra('helion'), 'Avversari', 'Nove rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
         modo('data-amici="lontano"', illustra('gemelli' in DB ? 'gemelli' : 'vesperia'), 'Multigiocatore', 'Sfida altre persone a distanza', 'Entra nella lobby'),
-        modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in sette lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div></section>`;
+        modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in sette lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div>${sezioneModi(modo)}</section>`;
   },
   avversari() {
     if (!S) return vai('gioca');
@@ -579,7 +579,7 @@ const vai = n => { if (location.hash === '#' + n) mostra(); else location.hash =
 function mostra() {
   let n = location.hash.slice(1); if (!VISTE[n]) n = 'inizio';
   document.body.dataset.vista = n; if (n !== 'duello') document.body.dataset.ora = 2;
-  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : ['storia', 'avversari', 'lezioni'].includes(n) ? 'gioca' : n)));
+  $$('#testa nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + (n === 'elenco' ? 'bustine' : ['storia', 'avversari', 'lezioni', 'spedizione', 'boss', 'draft', 'settimana', 'enigmi'].includes(n) ? 'gioca' : n)));
   if (finestra.open) finestra.close(); sacco = null; scena = null; document.body.classList.remove('apre', 'inScena');
   if (n !== 'duello') chiudiTutorial(); if (n !== 'duello' && n !== 'lezioni') esciProva(); if (n !== 'gioca') ricomincia = false;
   if (S && ['gioca', 'traguardi'].includes(n) && premia().length) salva(); disegnaPieno();
