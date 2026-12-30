@@ -119,3 +119,4 @@
 .enigmiX b{font:700 24px/1 var(--tit);color:#ffe7b3}
 .enigmiX .risolto{background:linear-gradient(#7a5a1c,#3a2408)}
 .enigmiX .prossimoX{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 4px var(--segno),0 0 18px #ffd98a80}
+@media (max-width:390px){.poteriB~.manoLui .ventaglioR{display:none}}
