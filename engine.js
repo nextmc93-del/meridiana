@@ -240,7 +240,6 @@ class Duello {
       else if (op === 'copri') { for (const s of a === 'self' ? this.bersagli('self', i, x) : this.aperte(i)) if (this.dove(s.u)[1] && s.vista) { s.vista = false; this.emit('copre', { u: s.u, i }) } }
       else if (op === 'radici') this.radici(i, true);
       else if (op === 'extra') G.p[i].usato.extra = true;
-      else if (op === 'sabbia') { G.p[i].sabbia = Math.min(REGOLE.sabbiaMax, (G.p[i].sabbia || 0) + a); this.emit('sabbia', { i, dono: a }) }
       else if (op === 'dmg') this.danno(1 - i, a);
       else if (op === 'self') this.danno(i, a);
       else if (op === 'heal') this.cura(i, a);
