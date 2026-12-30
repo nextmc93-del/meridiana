@@ -1,7 +1,8 @@
 // Tutte le regole numeriche e le carte stanno qui: cambia questi valori per cambiare il gioco.
 const REGOLE = {
   vita: 1000, manoIniziale: 4, extraPrimo: 1, manoMassima: 7, mazzoMin: 20, mazzoMax: 40, copie: 3,
-  retrovia: 3, postiInsidie: 2, bonusOra: 10, bonusElemento: 20, offerta: 2, fatica: 50
+  retrovia: 3, postiInsidie: 2, bonusOra: 10, bonusElemento: 20, offerta: 2, fatica: 50,
+  sabbiaTurno: 1, sabbiaMax: 6, sabbiaInizio: [0, 2], oreMeridiana: 3, zenit: 20
 };
 // Le fasi del turno, nell'ordine. Adunanza e Riposo si svolgono da sole
 const FASI = [
@@ -30,6 +31,28 @@ const PAROLE = {
   furia: ['Furia', 'Può attaccare due volte per turno.'],
   errante: ['Errante', 'Nelle Unioni vale come una creatura di qualsiasi archetipo.']
 };
+// La Clessidra: ogni giocatore riceve sabbia a ogni suo turno e la spende nello Schieramento. Ogni potere si usa una volta per turno
+const CLESSIDRA = {
+  affretta: { nome: 'Affretta', costo: 2, need: 'sigillata', testo: 'Una tua creatura in viaggio perde un rintocco.' },
+  lancetta: { nome: 'Muovi la lancetta', costo: 1, testo: 'L’ora avanza di uno.' },
+  riavvolgi: { nome: 'Riavvolgi', costo: 2, testo: 'Riprendi in mano l’ultima creatura finita nel tuo cimitero.' },
+  raddoppia: { nome: 'Raddoppia', costo: 3, testo: 'Puoi evocare un’altra creatura in questo turno.' }
+};
+// Le leggi dell'ora valgono per entrambi. Le prove dell'ora accendono il quadrante di chi le compie
+const LEGGI = [
+  { nome: 'Rugiada', testo: 'La prima creatura che evochi in ogni turno viaggia 1 rintocco in meno.' },
+  { nome: 'Solleone', testo: `Ogni attacco dichiarato infligge ${REGOLE.zenit} danni al rivale, prima dello scontro.` },
+  { nome: 'Doppio gioco', testo: 'Puoi usare due strategie nello stesso turno.' },
+  { nome: 'Veglia', testo: 'La prima volta in ogni turno in cui una tua creatura viene distrutta, peschi una carta.' }
+];
+const PROVE = ['Risveglia una tua creatura', 'Distruggi una creatura del rivale', 'Usa una strategia o attiva un’insidia', 'Manda al cimitero una tua creatura, anche con un’offerta o un’unione'];
+// I poteri della meridiana: con abbastanza ore accese se ne sceglie uno, poi il quadrante si spegne
+const MERIDIANA = [
+  { nome: 'Aurora', fx: [['heal', 200], ['shield', 'aAll']], testo: 'Recuperi 200 punti Vita e le tue creature ottengono Scudo.' },
+  { nome: 'Mezzogiorno', fx: [['temp', 'aAll', 80], ['ancora']], testo: 'Le tue creature ottengono +80 Forza fino a fine turno e la tua combattente può attaccare una volta in più.' },
+  { nome: 'Crepuscolo', fx: [['reseal', 'eStrong', 3], ['draw', 1]], testo: 'La creatura nemica più forte torna in viaggio con 3 rintocchi. Peschi una carta.' },
+  { nome: 'Mezzanotte', fx: [['revive', 3], ['draw', 1]], testo: 'Richiami dal tuo cimitero la creatura più forte con viaggio fino a 3. Peschi una carta.' }
+];
 /* Creatura: r = rintocchi di viaggio, f = Forza, t = Vigore.
    Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta).
    Strategia: fx + need (bersaglio), oppure scelte = [{ fx, need }] fra cui sceglierne una; no = cosa non si può fare nello stesso turno (insidie, attacco, evoca). Insidia: when (attack, direct, open, death) + fx; si può attivare dal turno successivo a quello in cui è preparata.
@@ -1187,4 +1210,4 @@ function mazzoStoria(r, liv = 1) {
   }
   MAZZI_RIVALI[r.id] = m; return [...m];
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { CLESSIDRA, LEGGI, PROVE, MERIDIANA, descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
