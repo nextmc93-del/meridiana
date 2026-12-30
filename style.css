@@ -372,7 +372,6 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .cartina:is(.t-strategia,.t-insidia,.t-arena) .tipo{color:var(--filo);font-weight:800}
 .cartina.rar6:is(.t-strategia,.t-insidia,.t-arena) .targa .nome{box-shadow:none}
 .ins.piena.t-insidia{box-shadow:0 0 0 2px var(--filo),0 4px 8px #0008}.ins>.segnoT{position:absolute;top:4px;left:4px;width:22px;height:22px}
-.arenaA>.segnoT{flex:none;width:26px;height:26px;margin-left:-22px;position:relative}
 
 /* Schermata principale: il grande orologio sullo sfondo, logo, azione principale, accessi rapidi */
 .marchio{display:flex;align-items:center;gap:8px}.marchio img{display:block;width:40px;height:40px;margin:-4px 0}
@@ -854,3 +853,19 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 .m1{box-shadow:inset 0 0 0 3px #b87343}.m1 svg{fill:#e0a072}.m2{box-shadow:inset 0 0 0 3px #b9c3d2}.m2 svg{fill:#e4ebf5}.m3{background:radial-gradient(#8a5a1c,#3a1408);box-shadow:inset 0 0 0 3px #ffd98a,0 0 12px #ffcf6a66}.m3 svg{fill:#ffe9a4}
 @media(max-width:400px){.traguardi li{grid-template-columns:44px minmax(0,1fr) auto;gap:0 10px;padding:10px}.medaglia{width:44px;height:44px}}
 .traguardi .tacche{width:auto;margin-left:0;justify-self:end;justify-content:flex-end}
+
+/* Arena: la carta in gioco sta al centro esatto del tavolo, tra le due prime linee */
+.mezzo{--ha:clamp(64px,11.8dvh,116px);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding-block:4px}.mezzo .ora{justify-self:start}.mezzo #fine{justify-self:end}
+.arenaA,.arenaA.niente{position:relative;display:block;flex:none;height:var(--ha);width:calc(var(--ha)*.716);padding:3px;box-sizing:border-box;border-radius:7px;overflow:visible;font-size:12px;line-height:1.02}
+.arenaA:not(.niente){background:linear-gradient(160deg,#e9cfa0,#a8763e 45%,#6b4320)}.arenaA.rar2{background:linear-gradient(160deg,#fff,#a9b6c6 45%,#66758a)}.arenaA.rar3{background:linear-gradient(160deg,#fff0b8,#e3a93c 45%,#8d5a14)}.arenaA:is(.rar4,.rar5,.rar6){background:linear-gradient(150deg,#ff9ad5,#8f7cff 45%,#6fe3ff)}
+.arenaA.niente{display:grid;place-items:center;background:#1b0a1466;box-shadow:inset 0 0 0 1.5px #fdeee033;color:#fdeee0a0;font-size:14px}
+.arenaA.mia{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 3.5px #ffd98a,0 0 14px #ffd98a80}.arenaA.sua{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 3.5px #ff7a68,0 0 14px #ff7a6880}.arenaA.sel{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 4px #fff}
+.telaA{position:relative;isolation:isolate;display:block;height:100%;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #1b0a14}
+.arenaA .art{position:absolute;inset:0;width:100%;height:100%}.arenaA .segnoT{position:absolute;top:2px;left:2px;width:clamp(18px,32%,26px);height:auto;aspect-ratio:1}
+.telaA b{position:absolute;inset:auto 0 0;padding:9px 2px 3px;white-space:normal;text-align:center;overflow:hidden;color:#fff;text-shadow:0 1px 2px #000,0 0 5px #000;background:linear-gradient(#0a1c3800,#0a1c38e0 45%)}
+.telaA small,.arenaA.pronta .telaA small{position:absolute;top:0;right:0;padding:2px 5px 3px;border-radius:0 0 0 6px;font-size:12px;font-weight:800;line-height:1;color:#33101f;background:var(--oro)}
+.arenaA.pronta{animation:arenaP 1.8s ease-in-out infinite}@keyframes arenaP{50%{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 3.5px #ffe9a8,0 0 24px 4px #ffd98a}}body.fermo .arenaA{animation:none}
+@media(max-height:690px){.telaA b{display:none}.telaA small,.arenaA.pronta .telaA small{inset:auto 0 0;border-radius:0;text-align:center}}
+.mezzo{position:relative;isolation:isolate;background:none;box-shadow:none}.mezzo::before{content:"";position:absolute;z-index:-1;inset:calc(50% - 27px) 0;border-radius:8px;background:var(--fumo);box-shadow:0 0 0 1.5px #c9943c,0 3px 8px #0007}
+@media(max-height:690px){.mezzo{--ha:clamp(54px,10.6dvh,72px)}}
+@media(max-width:345px){.mezzo .ora b{font-size:18px}.mezzo .ora .casata{width:24px;height:24px}}
