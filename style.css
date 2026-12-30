@@ -908,3 +908,20 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 .cieloP .ic{position:absolute;left:50%;top:40%;width:44%;height:auto;aspect-ratio:1;translate:-50% -50%;display:block;fill:#eaf1ff}.cieloP>b{box-shadow:0 0 0 1px #9db6f5;color:#eaf1ff;background:#0a1036e6}
 .cieloP.finita{background:#0a103673;box-shadow:inset 0 0 0 1.5px #9db6f559}.cieloP.finita .ic{fill:none;stroke:#9db6f5;stroke-width:1.4;opacity:.6}
 .cieloP.pronta{box-shadow:0 0 0 3px var(--segno),0 0 18px #8fb0ff;animation:stellaP 1.3s ease-in-out infinite alternate}body.fermo .cieloP{animation:none}
+/* Clessidra e quadrante: la sabbia al centro, le quattro ore attorno */
+.orologio{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#2a0d18 58%,#13040b);box-shadow:0 0 0 1.5px #c9943c,0 3px 8px #0007;display:grid;place-items:center;padding:0;touch-action:manipulation}
+.orologio svg,.tempo svg.q{position:absolute;inset:0;width:100%;height:100%}.orologio path{fill:none;stroke:#fdeee02e;stroke-width:4.5;stroke-linecap:round}
+.orologio .acceso{stroke-width:5.5}.orologio .o0.acceso{stroke:#ff9db0}.orologio .o1.acceso{stroke:#ffb52e}.orologio .o2.acceso{stroke:#cf86f5}.orologio .o3.acceso{stroke:#5fdccb}
+.orologio b{position:relative;font:700 20px/1 var(--tit);color:#ffe08c;text-shadow:0 1px 3px #000}
+.orologio.piena{box-shadow:0 0 0 2px #ffe08c,0 0 16px 3px #ffd98acc}#tempo0.piena{animation:pienaO 1.5s ease-in-out infinite alternate}@keyframes pienaO{from{opacity:.82}to{opacity:1}}
+.orologio.accoglie{box-shadow:0 0 0 3px #ffe08c,0 0 18px #ffd98a}.orologio.accoglie::after{content:attr(data-invito);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:6px;background:#ffe08c;color:#33101f;font-size:13.5px;font-weight:700}.orologio.sotto{transform:scale(1.18)}
+.tempo h3{margin:20px 0 4px;font:700 22px/1.15 var(--tit)}.tempo ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px}.tempo li{margin:0}
+.potere{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border-radius:8px;text-align:left;line-height:1.2;background:linear-gradient(#ffe7a0,#d9a548);color:#33101f;box-shadow:inset 0 1px 0 #fff8,0 2px 5px #0006}
+.potere b{display:block;font-size:17.5px}.potere i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#33101f;color:#ffe08c;font:700 19px/1 var(--tit)}.potere .casata{width:36px;height:36px;flex:none}
+.potere:disabled{background:#0004;color:inherit;box-shadow:inset 0 0 0 1.5px #c9943c70;cursor:default}
+.prove li{display:flex;align-items:center;gap:10px;padding:7px 11px;border-radius:8px;background:#0004;line-height:1.2}.prove b{display:block}.prove .casata{width:30px;height:30px;flex:none;filter:grayscale(1) opacity(.55)}.prove .fatta .casata{filter:none}.prove .fatta{background:var(--k2)}.prove .inCorso{box-shadow:inset 0 0 0 1.5px #ffe08c}
+.tempo details{margin-top:12px}.tempo summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.tempo .nota{margin-top:10px}
+.nuovaOra p{position:relative;max-width:min(420px,84vw);margin:10px auto 0;font-size:19px;line-height:1.25;font-weight:700;text-shadow:0 1px 4px #000,0 0 12px #000}
+.leggi{list-style:none;margin:12px 0!important;padding:0!important;display:grid;gap:6px}.leggi li{display:flex;gap:10px;align-items:center;margin:0!important;padding:7px 11px;border-radius:8px;background:#0004;line-height:1.2}.leggi .casata{width:30px;height:30px;flex:none}.leggi b{display:block}.leggi .ora-ora{box-shadow:inset 0 0 0 1.5px #ffe08c}
+@media(max-width:760px){.mezzo .ora span{display:block;font-size:12.5px;white-space:nowrap}}
+@media(max-width:560px){.orologio{width:42px;height:42px}.fascia .orologio+.conti{margin-left:0}}

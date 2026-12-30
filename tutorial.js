@@ -1,4 +1,4 @@
-// Lezioni: sette situazioni brevi, una cosa alla volta. Ogni passo illumina un punto e accetta solo la mossa che spiega.
+// Lezioni: otto situazioni brevi, una cosa alla volta. Ogni passo illumina un punto e accetta solo la mossa che spiega.
 let tut = null;
 const passoOra = () => tut && LEZIONI[tut.lezione].passi[tut.passo];
 const cartaDi = (m, id) => D.G.p[0].mano.find(c => c.u === m.h)?.id === id, mia = (m, id) => D.G.p[0].campo.find(c => c?.u === m.u)?.id === id;
@@ -52,15 +52,15 @@ function lezioniPer(h) {
       ], rivale: [] },
     { nome: 'Il combattimento', riassunto: 'Fasi del turno, attacchi e danni', ora: lontana, vitaRivale: colpo(R.lenta) + colpo(R.forte) + DB[R.forte].f - 10,
       io: { mano: [], fronte: R.lenta, retro: [R.forte] }, lui: { fronte: R.debole, retro: [R.debole] },
-      ricorda: ['Conta la Forza di chi attacca contro il Vigore di chi difende.', 'La differenza è un danno: per il rivale se vinci lo scontro, per te se il difensore resiste.', 'Se nessuno difende, colpisci direttamente i punti Vita.'],
+      ricorda: ['Conta la Forza di chi attacca contro il Vigore di chi difende.', 'La differenza è un danno: per il rivale se vinci lo scontro, per te se il difensore resiste.', 'Solo chi è in prima linea può colpire direttamente i punti Vita, se nessuno difende.'],
       passi: [
         leggiPasso('Un turno ha <b>cinque fasi</b>: nell’Adunanza peschi, nello Schieramento giochi le carte, nel Confronto attacchi, nel Consiglio prepari le insidie, nel Riposo finisci.', '#fasi'),
         passa(2, 'Le creature sono già in campo. Per attaccare passa al <b>Confronto</b>.'),
         attaccaCon(R.lenta, R.debole, 'La <b>Forza</b> di chi attacca si confronta con il <b>Vigore</b> di chi difende.'),
         leggiPasso('Hai vinto lo scontro e l’eccesso è diventato danno. Attenzione: se il Vigore è <b>più alto</b> della Forza, il difensore resiste e la differenza la perdi tu.', '#p1'),
-        attaccaCon(R.forte, R.debole, 'Anche la <b>retrovia</b> attacca. Colpisce prima la retrovia avversaria, anche se è coperta: qui sappiamo già chi si nasconde, di solito no.'),
+        attaccaCon(R.forte, R.debole, 'Anche la <b>retrovia</b> attacca, ma solo altre creature. Colpisce prima la retrovia avversaria, anche se è coperta: qui sappiamo già chi si nasconde, di solito no.'),
         chiudi('Ogni creatura attacca <b>una volta per turno</b>. Brina non ha più difese: termina il turno e preparati al colpo finale.'),
-        schieraCon(R.forte, `Porta ${n(R.forte)}, la tua creatura più forte, in prima linea.`),
+        schieraCon(R.forte, `Solo chi è in <b>prima linea</b> può colpire i punti Vita. Porta lì ${n(R.forte)}, la tua creatura più forte.`),
         passa(2, 'Ora passa al Confronto.'),
         attaccaCon(R.forte, null, () => `Nessuno difende Brina: è un <b>attacco diretto</b>. ${n(R.forte)} toglie ${FO(R.forte)} punti Vita, abbastanza per vincere.`)
       ], rivale: [] },
@@ -112,6 +112,18 @@ function lezioniPer(h) {
         leggiPasso(() => `${DB[C[2]].nome} è arrivata: ${FO(C[2])} Forza e ${TE(C[2])} Vigore. Non viaggia e può <b>attaccare subito</b>.`, () => inCampo(C[2])),
         passa(2, 'Mettiamola alla prova: passa al Confronto.'),
         h === 3 ? attaccaCon(C[2], null, `Entrando in campo, ${n(C[2])} ha già distrutto la difesa di Brina: attacca <b>direttamente</b>.`) : attaccaCon(C[2], R.debole, 'Ecco che cosa sa fare una Costellazione.')
+      ], rivale: [] },
+    { nome: 'Clessidra e quadrante', riassunto: 'Le leggi delle ore, la sabbia e la meridiana', ora: 1, tempo: true,
+      io: { mano: [R.strategia, R.lenta], fronte: C[0], retro: [], sabbia: 3, quadrante: [1, 1, 0, 0] }, lui: { fronte: 'ariete', retro: [] },
+      ricorda: ['Ogni ora ha una legge, che vale per entrambi, e una prova.', `Ricevi ${REGOLE.sabbiaTurno} sabbia per turno e la spendi nei poteri della clessidra.`, `Con ${REGOLE.oreMeridiana} ore accese usi un potere della meridiana.`],
+      passi: [
+        leggiPasso(() => `Ogni ora ha una <b>legge</b> che cambia le regole per entrambi. Adesso è lo Zenit: ${minuscola(LEGGI[1].testo)}`, '.ora'),
+        leggiPasso(() => `Questa è la tua <b>clessidra</b>. Il numero è la <b>sabbia</b>: ne ricevi ${REGOLE.sabbiaTurno} a ogni tuo turno e la spendi per piegare il tempo.`, '#tempo0'),
+        { perche: () => `Facciamo arrivare il <b>Vespro</b>. Muovere la lancetta costa ${CLESSIDRA.lancetta.costo} sabbia.`, fai: 'Apri la clessidra, poi premi Muovi la lancetta', punta: '#tempo0', mossa: m => m.a === 'sabbia' && m.s === 'lancetta' },
+        leggiPasso(`Attorno alla sabbia c’è il <b>quadrante</b>. Ogni ora ha una prova: se la compi mentre è in corso, si accende. Alba e Zenit sono già accese. Al Vespro la prova è usare una strategia.`, '#tempo0'),
+        giocaDaMano(R.strategia, 'strategia', 'Usa la strategia', () => `Usiamo ${n(R.strategia)} per accendere il Vespro. Durante quest’ora puoi usare anche <b>due strategie</b> per turno.`),
+        { perche: () => `Tre ore accese: la <b>meridiana</b> è pronta. Scegli uno dei quattro poteri, poi il quadrante si spegne e si ricomincia.`, fai: 'Apri la clessidra e scegli un potere', punta: '#tempo0', mossa: m => m.a === 'meridiana' },
+        leggiPasso('Ora il tempo è dalla tua parte. Scegli quando muovere la lancetta e quali prove compiere: spesso è questo a decidere il duello.', '#tempo0')
       ], rivale: [] }
   ];
 }
@@ -121,16 +133,16 @@ const mossaTutorial = d => (LEZIONI[tut.lezione].rivale[tut.rivale++] || (() => 
 function iniziaLezione(n) {
   LEZIONI = lezioniPer(S.base); const L = LEZIONI[n]; let u = 1; const c = id => ({ u: u++, id });
   const sveglia = x => x ? { ...unita(c(x.id || x)), ...(x.id ? x : {}) } : null; // { id, sig, bt } per partire in viaggio o con un potenziamento
-  const p = ({ mano = [], fronte, retro, cielo = [] }, mazzo) => ({ vita: REGOLE.vita, campo: [sveglia(fronte), ...retro.map(sveglia), null, null, null].slice(0, 1 + REGOLE.retrovia), mano: mano.map(c), mazzo: mazzo.map(c), insidie: [], cimitero: [], usato: {}, cielo: cielo.map(c) });
+  const p = ({ mano = [], fronte, retro, cielo = [], sabbia = 0, quadrante = [0, 0, 0, 0] }, mazzo) => ({ vita: REGOLE.vita, sabbia, quadrante: [...quadrante], campo: [sveglia(fronte), ...retro.map(sveglia), null, null, null].slice(0, 1 + REGOLE.retrovia), mano: mano.map(c), mazzo: mazzo.map(c), insidie: [], cimitero: [], usato: {}, cielo: cielo.map(c) });
   // primo: 0 fa cambiare l'ora nel turno del rivale; nelle lezioni brevi non succede quasi mai
-  const G = { turno: 4, attivo: 0, fase: 1, primo: 1, ora: L.ora, vince: null, arena: null, semplice: true, p: [p(L.io, mazzoIniziale(S.base).slice(0, 8)), p(L.lui, ['germoglio', 'balena', 'corvo', 'custode', 'balena', 'corvo'])] }; if (L.arena) G.arena = { ...c(L.arena[0]), i: L.arena[1], i0: L.arena[1] }; if (L.vitaRivale) G.p[1].vita = L.vitaRivale; for (const q of G.p) if (q.campo[0]) q.campo[0].vista = true;
+  const G = { turno: 4, attivo: 0, fase: 1, primo: 1, ora: L.ora, vince: null, arena: null, semplice: !L.tempo, p: [p(L.io, mazzoIniziale(S.base).slice(0, 8)), p(L.lui, ['germoglio', 'balena', 'corvo', 'custode', 'balena', 'corvo'])] }; if (L.arena) G.arena = { ...c(L.arena[0]), i: L.arena[1], i0: L.arena[1] }; if (L.vitaRivale) G.p[1].vita = L.vitaRivale; for (const q of G.p) if (q.campo[0]) q.campo[0].vista = true;
   rivale = RIVALI[0]; livello = 1; D = new Duello(G); D.umano = 0; V = clone(G); tut = { lezione: n, passo: 0, rivale: 0, presi: 0, appena: 0 }; giro++; scelta = null; finito = false; occupato = false; diario = [`Lezione ${n + 1}: ${L.nome}.`];
   tut.intro = true; vai('duello');
 }
 // La voce del tutorial: chi parla ha un volto
 const MAESTRO = RIVALI.find(r => r.id === 'duccio');
-const INTRO = ['Ti do il benvenuto a Meridiana. Cominciamo dalle creature: le userai in ogni duello.', 'Ora si combatte. Bastano due numeri: la Forza di chi attacca e il Vigore di chi difende.', 'Il sole gira, e con lui la fortuna. Qui impari ad aspettare il momento giusto.', 'Il luogo del duello conta quanto chi combatte. Conquistiamone uno.', 'Non tutto si risolve con la spada: ci sono le strategie, e i sacrifici.', 'Il rivale crede di avere il turno tutto per sé. Prepariamogli una sorpresa.', 'L’ultima lezione è la più alta: guarda il cielo.'];
-const presentaLezione = n => apriFinestra(`<div class="esito lezioneI">${illustra([RUOLI[S.base].rapida, RUOLI[S.base].forte, RUOLI[S.base].coppia[0], RUOLI[S.base].arena, RUOLI[S.base].grande, RUOLI[S.base].insidia, LEZIONI[6].io.cielo[0]][n])}<p class="quale">Lezione ${n + 1} di ${LEZIONI.length}</p><h2>${LEZIONI[n].nome}</h2><div class="parla">${ritratto(MAESTRO)}<p>${INTRO[n]}</p></div><button class="tasto" data-chiudi>Comincia</button></div>`, 'introL');
+const INTRO = ['Ti do il benvenuto a Meridiana. Cominciamo dalle creature: le userai in ogni duello.', 'Ora si combatte. Bastano due numeri: la Forza di chi attacca e il Vigore di chi difende.', 'Il sole gira, e con lui la fortuna. Qui impari ad aspettare il momento giusto.', 'Il luogo del duello conta quanto chi combatte. Conquistiamone uno.', 'Non tutto si risolve con la spada: ci sono le strategie, e i sacrifici.', 'Il rivale crede di avere il turno tutto per sé. Prepariamogli una sorpresa.', 'Questa lezione è la più alta: guarda il cielo.', 'L’ultima lezione è il segreto di Meridiana: qui il tempo non si aspetta, si muove.'];
+const presentaLezione = n => apriFinestra(`<div class="esito lezioneI">${illustra([RUOLI[S.base].rapida, RUOLI[S.base].forte, RUOLI[S.base].coppia[0], RUOLI[S.base].arena, RUOLI[S.base].grande, RUOLI[S.base].insidia, LEZIONI[6].io.cielo[0], INIZIALI[S.base].copertina][n])}<p class="quale">Lezione ${n + 1} di ${LEZIONI.length}</p><h2>${LEZIONI[n].nome}</h2><div class="parla">${ritratto(MAESTRO)}<p>${INTRO[n]}</p></div><button class="tasto" data-chiudi>Comincia</button></div>`, 'introL');
 // La × non fa perdere la lezione: la mette in pausa
 const pausaLezione = () => apriFinestra(`<div class="guida pausaL"><h2>Lezione in pausa</h2><p>${LEZIONI[tut.lezione].nome}, passo ${Math.min(tut.passo + 1, LEZIONI[tut.lezione].passi.length)} di ${LEZIONI[tut.lezione].passi.length}. I granelli già ottenuti restano tuoi.</p><div class="tasti colonna"><button class="tasto" data-chiudi>Continua la lezione</button><button class="tasto vuoto" data-prossima="${tut.lezione}">Ricomincia la lezione</button><a class="tasto vuoto" href="#lezioni">Esci e vedi tutte le lezioni</a></div></div>`);
 // Chiusa una finestra si riprende dal passo; dopo l'ultimo passo si torna all'elenco delle lezioni
