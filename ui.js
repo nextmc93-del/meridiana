@@ -151,11 +151,11 @@ finestra.addEventListener('input', e => {
 function proponiMazzo(id) {
   if (DB[id].stella && !materialiPer(DB[id], S.coll)) { finestra.close(); return avvisa(`Per formare ${breve(DB[id].nome)} ti mancano alcune creature: ${DB[id].materiali}.`) }
   const vuoto = S.mazzi.findIndex(m => !m.carte.length);
-  proposta = { id, n: REGOLE.mazzoMax, base: [], posto: !S.mazzi[S.scelto].carte.length || vuoto < 0 ? S.scelto : vuoto }; mostraProposta();
+  proposta = { id, n: REGOLE.mazzoMax, base: [], posto: !S.mazzi[S.scelto].carte.length || vuoto < 0 ? S.scelto : vuoto }; suona('mescola'); mostraProposta();
 }
 // Creazione automatica: parte dalle carte già nel mazzo, oppure da zero
 function proponiAutomatico() {
-  const m = S.mazzi[S.scelto].carte; proposta = { id: '', n: REGOLE.mazzoMax, base: m.length < REGOLE.mazzoMax ? [...m] : [], posto: S.scelto }; mostraProposta();
+  const m = S.mazzi[S.scelto].carte; proposta = { id: '', n: REGOLE.mazzoMax, base: m.length < REGOLE.mazzoMax ? [...m] : [], posto: S.scelto }; suona('mescola'); mostraProposta();
 }
 function mostraProposta() {
   const { n, posto, base } = proposta, id = proposta.id || guidaMigliore(S.coll, base), stella = !!DB[id]?.stella, chi = stella ? materialiPer(DB[id], S.coll) : base; if (!id) return avvisa('Non possiedi ancora nessuna carta.');
@@ -694,7 +694,7 @@ function riepilogo() {
 function gira(b) {
   if (!b.dataset.gira) return; const id = b.dataset.gira; delete b.dataset.gira;
   const f = () => { const nuova = b.parentNode.classList.contains('inedita'); b.innerHTML = cartina(id) + (nuova ? NUOVA : ''); b.dataset.carta = id; b.setAttribute('aria-label', DB[id].nome + (nuova ? ', nuova' : '')); b.parentNode.classList.add('scoperta', 'r' + DB[id].rar); if (!$('#apertura [data-gira]')) comandiBustina() };
-  const r = DB[id].rar, h = DB[id].casa, x = b.parentNode, a = $('#apertura'); if (ridotto()) { suona(r > 3 ? 'leggenda' : r > 1 ? 'bene' : 'carta'); return f() }
+  const r = DB[id].rar, h = DB[id].casa, x = b.parentNode, a = $('#apertura'); if (ridotto()) { suona(r > 4 ? 'leggenda' : r > 2 ? 'rara' : r > 1 ? 'bene' : 'carta'); return f() }
   return gira3(b, x, a, r, h, f);
 }
 // La carta si gira in rilievo. Dalle epiche in su la scena si scurisce e la carta trema; leggendarie e mitiche vengono al centro
@@ -705,7 +705,7 @@ async function gira3(b, x, a, r, h, f) {
     suona('carica'); if (centro) muta(x, [{ transform: 'none' }, { transform: meta }], 420, { fill: 'forwards', easing: 'cubic-bezier(.3,.8,.3,1)' });
     await muta(b, [0, 1, -1.5, 2, -2.5, 3, -3.5, 4, 0].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .008})`, filter: `brightness(${1 + i * .13})` })), centro ? 900 : 560);
   }
-  suona(r > 4 ? 'leggenda' : r > 3 ? 'apre' : r > 2 ? 'bene' : 'carta');
+  suona(r > 4 ? 'leggenda' : r > 2 ? 'rara' : 'carta');
   await muta(b, [giro(0, 1), giro(90, 1.08, 1.5)], 130, { easing: 'ease-in' }); f();
   const p = posto(x); if (r > 2) { const l = document.createElement('i'); l.className = 'raggiC'; x.prepend(l); muta(l, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: .9, transform: 'scale(1.05) rotate(20deg)', offset: .7 }, { opacity: 0, transform: 'scale(1.1) rotate(34deg)' }], r > 4 ? 2300 : r > 3 ? 1500 : 800, { easing: 'linear' }).then(() => l.remove()) }
   scoppio(p.x, p.y, TINTE[h], { n: [0, 0, 10, 26, 48, 70, 100][r], vel: [0, 0, 200, 300, 420, 540, 660][r], f: 't', s: 5 }); if (r > 2) anello(p.x, p.y, '#ffd98a', p.w * [1, 1.2, 1.2, 1.2][r - 3], .6);

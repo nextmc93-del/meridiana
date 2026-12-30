@@ -69,12 +69,13 @@ function fendente(x, y, casa, dim) {
 // Carica, slancio, impatto e ritorno. "ferma": l'insidia blocca il colpo a metà strada
 async function assalto(a, b, casa, { ferma = false, forza = 100, diretto = false } = {}) {
   if (!a || !b) return; const A = posto(a), B = posto(b), g = copia(a), dx = B.x - A.x, dy = (B.y - A.y) * (diretto ? .9 : .72), ang = Math.max(-16, Math.min(16, dx / 26)) * (dy > 0 ? -1 : 1);
-  a.style.visibility = 'hidden'; suona('slancio');
+  a.style.visibility = 'hidden';
   await muta(g, [{ transform: 'none' }, { transform: `translate(${-dx * .08}px,${-dy * .14}px) scale(1.14) rotate(${-ang * .4}deg)` }], 230, { fill: 'forwards' });
+  suona('attacco'); // il fendente arriva insieme all'impatto
   const k = ferma ? .5 : 1, meta = `translate(${dx * k}px,${dy * k}px) scale(1.1) rotate(${ang}deg)`; let vivo = !ridotto();
   const scia = () => { if (!vivo) return; const q = posto(g); scoppio(q.x, q.y, TINTE[casa], { n: 4, vel: 60, g: 0, vita: .4, s: 6, largo: q.w * .3 }); requestAnimationFrame(scia) }; scia();
   await muta(g, [{ transform: `translate(${-dx * .08}px,${-dy * .14}px) scale(1.14) rotate(${-ang * .4}deg)` }, { transform: meta }], 170, { easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' }); vivo = false;
-  if (ferma) { suona('scudo'); const q = posto(g); anello(q.x, q.y, '#fff', 120); scoppio(q.x, q.y, ['#fff', '#ffd98a'], { n: 24, f: 's', g: 0, vel: 380, vita: .4 }) }
+  if (ferma) { suona('parata'); const q = posto(g); anello(q.x, q.y, '#fff', 120); scoppio(q.x, q.y, ['#fff', '#ffd98a'], { n: 24, f: 's', g: 0, vel: 380, vita: .4 }) }
   else {
     suona('colpo'); fendente(B.x, B.y, casa, Math.max(150, B.w * 1.5)); scoppio(B.x, B.y, ['#fff', ...TINTE[casa]], { n: 30, vel: 520, f: 's', g: 200, vita: .45, s: 4 }); anello(B.x, B.y, '#fff', 110, .35); scuoti(Math.min(16, 5 + forza / 26));
     muta(b, [{ transform: 'none', filter: 'brightness(2.6)' }, { transform: `translate(${dx * .06}px,${dy * .07}px) rotate(${ang * .5}deg)`, filter: 'brightness(1.5)', offset: .3 }, { transform: 'none', filter: 'none' }], 340);
@@ -91,8 +92,8 @@ function dardo(da, a, col, ms = 380) {
 async function atterra(x, da, casa, piatto) {
   if (!x || !da || ridotto()) return; const r = posto(x), g = copia(x, r); x.style.visibility = 'hidden';
   const k = da.w / r.w; await muta(g, [{ transform: `translate(${da.x - r.x}px,${da.y - r.y}px) scale(${k})` }, { transform: `translate(${(da.x - r.x) * .25}px,${(da.y - r.y) * .25 - 34}px) scale(1.25) rotate(-5deg)`, offset: .62 }, { transform: 'none' }], piatto ? 280 : 430, { easing: 'ease-in' });
-  g.remove(); x.style.visibility = ''; if (piatto) return;
-  suona('tonfo'); scoppio(r.x, r.y + r.h * .45, ['#fdeee0', ...TINTE[casa]], { n: 18, vel: 200, g: 60, vita: .5, s: 5, largo: r.w * .35 });
+  g.remove(); x.style.visibility = ''; suona('gioca'); if (piatto) return;
+  scoppio(r.x, r.y + r.h * .45, ['#fdeee0', ...TINTE[casa]], { n: 18, vel: 200, g: 60, vita: .5, s: 5, largo: r.w * .35 });
 }
 // Il sigillo si spezza e la carta si gira
 async function apertura(vecchia, x, casa) {

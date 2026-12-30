@@ -24,6 +24,7 @@ function avviaVistaDuello() {
     <div class="fascia" id="lui"></div><div class="campo"><div class="tappeto" id="tappeto"><i class="k${rivale.casa ?? 3}"></i><i class="k${casaPrevalente()}"></i></div><div class="fila dietro" id="dietroLui"></div><div class="fila davanti" id="davantiLui"></div><div class="mezzo" id="mezzo"></div><div class="fila davanti" id="davantiMio"></div><div class="fila dietro" id="dietroMio"></div></div><div class="stato"><button class="fasi" id="fasi" aria-label="Fasi del turno: come funzionano"></button></div><div class="miaRiga"><div class="fascia" id="io"></div><p class="consiglio" id="consiglio"></p></div><div class="mano" id="mano"></div><div class="foglio" id="foglio"></div><div class="annuncio" id="annuncio"></div><div class="domanda" id="domanda" role="dialog" aria-label="Attivare un’insidia?" hidden></div></div><div id="faro" hidden></div><div class="passo" id="passo" hidden></div><aside><div id="lato"></div><ol id="diario"></ol></aside></section>`;
   giraDisco(true); disegnaTavolo();
   if (ridotto() && !S.anim) avvisa('Le animazioni sono ridotte dalle impostazioni del dispositivo. Puoi attivarle dal Menu.');
+  if (V.turno < 2 && !tut && diario[0] !== 'Duello ripreso.') suona('mescola');
   prosegui();
 }
 function giraDisco(subito) {
@@ -91,6 +92,8 @@ function pilaCielo(i, M) {
 const LAPIDE = '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M12 7v7M9.500 10h5"/></svg>', INCISE = { prima: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M20 4L8 16M13 19l6-6M11 19l-6-6M17 17l3 3M7 17l-3 3"/></svg>', insidia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500L21 12L12 21.500L3 12ZM12 7.500v5M12 15.800v.4"/></svg>', retrovia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.500 3c0 5 9 7 9 9s-9 4-9 9M16.500 3c0 5-9 7-9 9s9 4 9 9"/></svg>' };
 // Il pulsante porta alla prossima fase in cui puoi fare qualcosa; nel tutorial, a quella indicata dal passo
 const prossima = () => tut ? passoOra()?.fase || 4 : new Duello(clone(V)).prossimaFase();
+// Le Case del giorno, Alba e Zenit, hanno la magia solare; Vespro e Notte quella lunare
+const incanto = casa => casa < 2 ? 'solare' : 'lunare';
 const barraFasi = () => FASI.map((f, n) => `<span class="${n === V.fase ? 'ora-fase' : n < V.fase ? 'passata' : ''}">${f.nome}</span>`).join('');
 // Sul tavolo gli avvisi si leggono nella riga dei consigli, così non coprono il campo
 let avvisoT = '', timerT;
@@ -230,14 +233,14 @@ async function anima1(e) {
     const muore = dopo[k + 1]?.t === 'morte' && dopo[k + 1].u === e.u;
     return assalto(el(e.u), e.tg === 'rivale' ? barra(1 - e.i) : el(e.tg), DB[c.id].casa, { ferma: fx.includes('stop') || (fx.includes('hit') && muore), forza: forzaDi(V, c), diretto: e.tg === 'rivale' });
   }
-  if (e.t === 'morte') { const x = el(e.u); fonte = posto(x); suona('frantuma'); scuoti(7); frantuma(x, casa); V = e.s; disegnaTavolo(); return pausa(520) }
+  if (e.t === 'morte') { const x = el(e.u); fonte = posto(x); suona('distrugge'); scuoti(7); frantuma(x, casa); V = e.s; disegnaTavolo(); return pausa(520) }
   if (e.t === 'scopri') {
     const x = el(e.u); V = e.s; if (!e.i || !x || ridotto()) { disegnaTavolo(); return pausa(e.i ? 500 : 60) }
     suona('carta'); await muta(x, [{ transform: 'none' }, { transform: 'scaleX(0)' }], 170); disegnaTavolo(); const y = el(e.u), q = posto(y); if (!y) return;
     y.style.zIndex = 5; anello(q.x, q.y, '#ffd98a', q.w); scoppio(q.x, q.y, ['#ffd98a', ...TINTE[casa]], { n: 20, vel: 220, f: 's', g: 0, vita: .6 }); await muta(y, [{ transform: 'scaleX(0)', filter: 'brightness(2.4)' }, { transform: 'scale(1.25)', filter: 'brightness(1.3)', offset: .55 }, { transform: 'none', filter: 'none' }], 420); return pausa(420);
   }
   if (e.t === 'guardia' || e.t === 'resiste') {
-    V = e.s; disegnaTavolo(); const x = el(e.u), q = posto(x); if (!q) return; if (e.t === 'resiste') fonte = q; suona('scudo'); fluttua(x, e.t === 'guardia' ? 'Guardia' : 'Resiste', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w, .6); return pausa(e.t === 'guardia' ? 560 : 260);
+    V = e.s; disegnaTavolo(); const x = el(e.u), q = posto(x); if (!q) return; if (e.t === 'resiste') fonte = q; suona('parata'); fluttua(x, e.t === 'guardia' ? 'Guardia' : 'Resiste', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w, .6); return pausa(e.t === 'guardia' ? 560 : 260);
   }
   if (e.t === 'rimanda') {
     const x = el(e.u), q = posto(x), g = x && !ridotto() && copia(x); V = e.s; disegnaTavolo(); suona('slancio');
@@ -245,7 +248,7 @@ async function anima1(e) {
     return;
   }
   if (e.t === 'unione') { // le creature si sciolgono in luce, convergono al centro e compare la Costellazione
-    const q = centroTavolo(), da = e.mat.map(c => el(c.u)).filter(Boolean); suona('magia'); const luce = ['#cfe0ff', '#fff', ...TINTE[casa]];
+    const q = centroTavolo(), da = e.mat.map(c => el(c.u)).filter(Boolean); suona('lunare'); const luce = ['#cfe0ff', '#fff', ...TINTE[casa]];
     await Promise.all(da.map(x => { const a = posto(x), g = ridotto() ? null : copia(x); scoppio(a.x, a.y, luce, { n: 26, vel: 160, f: 's', g: 0, vita: .8 }); x.style.visibility = 'hidden'; return g ? muta(g, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.1)', filter: 'brightness(2.6)', offset: .35 }, { transform: `translate(${q.x - a.x}px,${q.y - a.y}px) scale(.12) rotate(200deg)`, filter: 'brightness(5)' }], 640, { easing: 'ease-in' }).then(() => g.remove()) : 0 }));
     V = e.s; disegnaTavolo(); lampo('#cfe0ff', .45); anello(q.x, q.y, '#cfe0ff', q.w * .7, .9); suona('leggenda'); return annuncia(e.id, e.i, e.i ? `${rivale.nome} unisce le sue creature` : 'Unione riuscita', 'leggenda');
   }
@@ -253,7 +256,7 @@ async function anima1(e) {
   if (e.t === 'apre' || e.t === 'evoca') {
     const x0 = el(e.u), mano = e.i ? barra(1) : manoVuota, da = x0 ? null : e.i ? { ...posto(mano), w: 60 } : mano || posto(barra(0)), vecchia = x0 && x0.cloneNode(true);
     V = e.s; disegnaTavolo(); const x = el(e.u); if (!x) return;
-    if (!x0) { suona('carta'); await atterra(x, da, casa) }
+    if (!x0) { suona(ridotto() ? 'gioca' : 'carta'); await atterra(x, da, casa) }
     if (e.t === 'evoca') return pausa(160);
     if (DB[e.id].rar > 4 && !DB[e.id].stella && !x.classList.contains('coperta')) { x.style.visibility = 'hidden'; suona('leggenda'); await annuncia(e.id, e.i, nm(e.id), 'leggenda') }
     const y = el(e.u); await apertura(vecchia, y, casa); fonte = posto(y); return pausa(140);
@@ -268,10 +271,10 @@ async function anima1(e) {
     const b = posto(el(e.u)); if (b) { suona('tonfo'); scoppio(b.x, b.y + b.h * .4, TINTE[casa], { n: 16, vel: 180, g: 60, vita: .5, largo: b.w * .3 }) } return pausa(e.i ? 320 : 60);
   }
   if (e.t === 'arena' || e.t === 'arenaVia') {
-    const via = e.t === 'arenaVia'; suona(via ? 'frantuma' : 'ora'); if (!via) await annuncia(e.id, e.i, TESTI.arena(e), 'arena'); V = e.s; scelta = null; disegnaTavolo(); const q = posto($('.arenaA')); lampo(TINTE[casa][1], .3);
+    const via = e.t === 'arenaVia'; suona(via ? 'distrugge' : incanto(casa)); if (!via) await annuncia(e.id, e.i, TESTI.arena(e), 'arena'); V = e.s; scelta = null; disegnaTavolo(); const q = posto($('.arenaA')); lampo(TINTE[casa][1], .3);
     if (q) { anello(q.x, q.y, TINTE[casa][0], 300, .8); scoppio(q.x, q.y, TINTE[casa], { n: 36, vel: 420, g: 60, f: via ? 't' : 'o', s: 5 }) } muta($('#suolo'), [{ opacity: 0 }, { opacity: 1 }], 600); return pausa(380);
   }
-  if (e.t === 'bonus') { V = e.s; disegnaTavolo(); const q = posto($('.arenaA')), t = e.tg && posto(el(e.tg)); suona('magia'); fonte = q; muta($('.arenaA'), [{ filter: 'brightness(2.2)' }, { filter: 'none' }], 420); if (q) anello(q.x, q.y, TINTE[casa][0], 120, .5); if (t) { await dardo(q, t, TINTE[casa]); anello(t.x, t.y, TINTE[casa][0], t.w) } return pausa(e.i ? 420 : 200) }
+  if (e.t === 'bonus') { V = e.s; disegnaTavolo(); const q = posto($('.arenaA')), t = e.tg && posto(el(e.tg)); suona(incanto(casa)); fonte = q; muta($('.arenaA'), [{ filter: 'brightness(2.2)' }, { filter: 'none' }], 420); if (q) anello(q.x, q.y, TINTE[casa][0], 120, .5); if (t) { await dardo(q, t, TINTE[casa]); anello(t.x, t.y, TINTE[casa][0], t.w) } return pausa(e.i ? 420 : 200) }
   if (e.t === 'offerta') { const k = prima.p[e.i].campo.find(c => c && !e.s.p[e.i].campo.some(q => q?.u === c.u)), x = k && el(k.u), q = posto(x); if (x) { suona('magia'); scoppio(q.x, q.y, ['#ffd98a', '#fff3c9', ...TINTE[casa]], { n: 40, vel: 90, g: -340, vita: 1, s: 6, largo: q.w * .4 }); await muta(x, [{ transform: 'none', filter: 'none', opacity: 1 }, { transform: 'translateY(-40px) scale(.9)', filter: 'brightness(4)', opacity: 0 }], 420) } V = e.s; return disegnaTavolo() }
   if (e.t === 'ora') {
     V = e.s; fonte = null; disegnaTavolo(); giraDisco(); suona('ora'); const a = $('#annuncio'), q = centroTavolo(); if (!a) return;
@@ -279,7 +282,7 @@ async function anima1(e) {
     scoppio(q.x, q.y, TINTE[e.ora], { n: 44, vel: 520, g: 40, f: ['p', 's', 't', 'o'][e.ora], s: 6, vita: 1.1 }); await pausa(1050); await muta(a.firstChild, [{ opacity: 1 }, { opacity: 0 }], 160); a.innerHTML = ''; return;
   }
   if (e.t === 'pesca') {
-    V = e.s; disegnaTavolo(); suona('carta'); const x = e.i ? null : $(`[data-mano="${e.u}"]`);
+    V = e.s; disegnaTavolo(); suona('pesca'); const x = e.i ? null : $(`[data-mano="${e.u}"]`);
     if (x && !ridotto()) { const r = posto(x), d = posto($('#mazzo0')), g = document.createElement('div'); g.innerHTML = dorso; g.style.cssText = `position:fixed;left:${r.l}px;top:${r.t}px;width:${r.w}px`; strato.append(g); x.style.visibility = 'hidden'; await muta(g, [{ transform: `translate(${d.x - r.x}px,${d.y - r.y}px) scale(.3) rotate(25deg)` }, { transform: 'scaleX(1)', offset: .7 }, { transform: 'scaleX(0)' }], 330); g.remove(); x.style.visibility = ''; await muta(x, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 110) } else await pausa(160);
     return;
   }
@@ -289,11 +292,11 @@ async function anima1(e) {
     if (fonte) await dardo(fonte, b, col); V = e.s; disegnaTavolo(); giraDisco(true); const p = barra(e.i); if (!p) return;
     fluttua(p, (male ? '−' : '+') + e.n, male ? 'male' : 'bene');
     if (male) { suona('colpo'); scuoti(Math.min(18, 4 + e.n / 13)); scoppio(b.x, b.y, col, { n: Math.min(60, 14 + e.n / 4), vel: 380, f: 't', s: 5 }); if (!e.i) lampo('#ff2d2d', .28); muta(p, [{ filter: 'brightness(3)', transform: 'scale(1.06)' }, { filter: 'none', transform: 'none' }], 320); return pausa(520) }
-    suona('bene'); scoppio(b.x, b.y, col, { n: 22, vel: 90, g: -160, vita: 1, s: 5, largo: 40 }); return pausa(420);
+    suona('cura'); scoppio(b.x, b.y, col, { n: 22, vel: 90, g: -160, vita: 1, s: 5, largo: 40 }); return pausa(420);
   }
   V = e.s; disegnaTavolo(); const x = e.u && el(e.u), q = posto(x || sua);
-  if (e.t === 'turno') { fonte = null; const a = $('#annuncio'); if (a) { a.innerHTML = `<div class="turno">${e.i ? rivale.nome : 'Il tuo turno'}</div>`; await muta(a.firstChild, [{ transform: 'translateX(-100%) skewX(-12deg)' }, { transform: 'none', offset: .3 }, { transform: 'none', offset: .72 }, { transform: 'translateX(100%) skewX(-12deg)' }], ridotto() ? 1 : 1000); if (ridotto()) await pausa(700); a.innerHTML = '' } return }
-  if (e.t === 'strategia' || e.t === 'insidia') { suona(e.t === 'strategia' ? 'magia' : 'insidia'); await annuncia(e.id, e.i, TESTI[e.t](e), e.t); fonte = centroTavolo(); const t = e.tg && posto(el(e.tg)); if (t) { await dardo(fonte, t, TINTE[casa]); anello(t.x, t.y, TINTE[casa][0], t.w); scoppio(t.x, t.y, TINTE[casa], { n: 24 }) } return }
+  if (e.t === 'turno') { fonte = null; if (V.turno > 1) suona('turno'); const a = $('#annuncio'); if (a) { a.innerHTML = `<div class="turno">${e.i ? rivale.nome : 'Il tuo turno'}</div>`; await muta(a.firstChild, [{ transform: 'translateX(-100%) skewX(-12deg)' }, { transform: 'none', offset: .3 }, { transform: 'none', offset: .72 }, { transform: 'translateX(100%) skewX(-12deg)' }], ridotto() ? 1 : 1000); if (ridotto()) await pausa(700); a.innerHTML = '' } return }
+  if (e.t === 'strategia' || e.t === 'insidia') { suona(e.t === 'strategia' ? incanto(casa) : 'maledizione'); await annuncia(e.id, e.i, TESTI[e.t](e), e.t); fonte = centroTavolo(); const t = e.tg && posto(el(e.tg)); if (t) { await dardo(fonte, t, TINTE[casa]); anello(t.x, t.y, TINTE[casa][0], t.w); scoppio(t.x, t.y, TINTE[casa], { n: 24 }) } return }
   if (e.t === 'richiamo') { suona('ora'); fonte = q; if (q) { fluttua(x, e.nome, 'lieve bene'); anello(q.x, q.y, '#ffd98a', q.w * 1.1, .7); anello(q.x, q.y, TINTE[casa][0], q.w * .7, .5) } await muta(x, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(1.8)', offset: .4 }, { transform: 'none', filter: 'none' }], 480); return pausa(160) }
   if (e.t === 'potenzia' && q) { fluttua(x, cambio(e), 'lieve ' + (e.su ? 'bene' : 'male')); suona(e.su ? 'bene' : 'male'); scoppio(q.x, q.y + (e.su ? q.h * .3 : -q.h * .3), e.su ? ['#ffd98a', '#c9ff9a'] : ['#b06bd6', '#5a2a7a'], { n: 22, vel: 60, g: e.su ? -420 : 420, vita: .8, s: 5, largo: q.w * .35 }); muta(x, [{ transform: 'none' }, { transform: `scale(${e.su ? 1.12 : .88})`, filter: `brightness(${e.su ? 1.6 : .5})`, offset: .4 }, { transform: 'none' }], 380); return pausa(380) }
   if ((e.t === 'scudato' || e.t === 'scudo') && q) { const via = e.t === 'scudo'; suona(via ? 'frantuma' : 'scudo'); fluttua(x, via ? 'Scudo infranto' : 'Scudo', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w * (via ? 1.2 : .8), .6); scoppio(q.x, q.y, ['#bfe9ff', '#fff'], { n: via ? 40 : 14, vel: via ? 380 : 120, f: 't', s: 6, largo: q.w * .3 }); return pausa(420) }
