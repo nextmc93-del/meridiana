@@ -105,4 +105,4 @@ function temiDi(m, guida) {
     return { ...t, usano: usano.length, attivano: attivano.length, forza: conGuida };
   }).filter(t => t.forza > 1 && t.usano && t.usano + t.attivano > 2).sort((a, b) => b.forza - a.forza).slice(0, 3);
 }
-if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, materialiPer, guidaMigliore, conCostellazioni, temiDi, sinergia, TEMI, PESI });
+if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, materialiPer, guidaMigliore, conCostellazioni, temiDi, sinergia, valore, TEMI, PESI });

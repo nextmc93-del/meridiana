@@ -16,6 +16,7 @@ const MISSIONI = {
   rivali: { segno: 'rivali', s: 4, t: n => `Sconfiggi ${n} rivali diversi` },
   difficile: { segno: 'difficile', s: 3, t: n => `Vinci ${n} duelli a Difficile o Estremo`, se: () => S.stat.vittorie >= 15 },
   unioni: { segno: 'stelle', s: 3, t: n => `Unisci ${n} Costellazioni`, se: () => COSTELLAZIONI.filter(c => S.coll[c.id]).length >= 2 },
+  ore: { segno: 'ombre', g: 4, s: 20, t: n => `Accendi ${n} ore del quadrante` },
   colpo: { segno: 'strappo', s: 1, t: () => 'Infliggi 200 danni in un colpo' }
 };
 const testoMissione = m => MISSIONI[m.t].t(m.n, m.x);
@@ -73,6 +74,7 @@ function missioneEvento(e, prima) {
   if (e.t === 'apre') segna('risvegli');
   if (e.t === 'strategia') segna('strategie');
   if (e.t === 'insidia') segna('insidie');
+  if (e.t === 'prova') segna('ore');
   if (e.t === 'unione') segna('unioni');
   if (['evoca', 'strategia', 'insidia', 'arena'].includes(e.t) && !e.presa && DB[e.id]) segna('casa', 1, DB[e.id].casa);
   if (e.t === 'evoca' && DB[e.id]) segna('elemento', 1, DB[e.id].el);
