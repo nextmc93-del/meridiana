@@ -3,28 +3,42 @@ on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/app.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/app.yml']
 permissions:
   contents: write
 jobs:
   costruisci:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
+    env:
+      DISPENSA: ${{ github.workspace }}/../dispensa
     steps:
       - uses: actions/checkout@v4
+      # Le illustrazioni già alleggerite si conservano: si rifanno solo quelle nuove o cambiate
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../dispensa
+          key: avif-${{ hashFiles('carte/*.webp', 'android/alleggerisci.py') }}
+          restore-keys: avif-
       - name: Compila
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+          pip install --quiet "pillow>=11.3"
           mkdir -p uscita && bash android/costruisci.sh . uscita/Meridiana-senza-firma.apk
+          echo "::notice title=APK::$(( $(stat -c %s uscita/Meridiana-senza-firma.apk) / 1048576 )) MiB, limite di GitHub 100"
           keytool -genkeypair -keystore prova.jks -storepass provaprova -alias p -keyalg RSA -keysize 2048 -validity 30 -dname CN=prova
           firma() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks prova.jks --ks-pass pass:provaprova --out "$1" "$2"; }
           firma prova.apk uscita/Meridiana-senza-firma.apk
           # Per provare l'aggiornamento dell'app basta una pagina vuota: il gioco vero blocca l'emulatore
-          mkdir mini && echo '<body style="background:#234">prova' > mini/index.html
-          python3 -c "import json,hashlib;json.dump({'n':999999,'apk':0,'file':{'index.html':hashlib.sha256(open('mini/index.html','rb').read()).hexdigest()[:12]}},open('mini/elenco.json','w'))"
+          # Contiene un'illustrazione che sul sito non c'è: se si vede, l'ha data l'app
+          mkdir -p mini/carte && cp carte/corona.webp mini/carte/prova.webp
+          echo '<body style="background:#234">prova<img src="carte/prova.webp" onload="console.log(`Illustrazione ${naturalWidth}x${naturalHeight}`)" onerror="console.log(`Illustrazione assente`)"><script>fetch("carte/prova.webp").then(r => console.log("Tipo " + r.headers.get("content-type")))</script>' > mini/index.html
+          python3 -c "import json,hashlib;json.dump({'n':999999,'apk':0,'file':{f:hashlib.sha256(open('mini/'+f,'rb').read()).hexdigest()[:12] for f in ('index.html','carte/prova.webp')}},open('mini/elenco.json','w'))"
           for n in 1 3 99; do VERSIONE=$n bash android/costruisci.sh mini m$n.apk && firma mini-$n.apk m$n.apk; done
           mkdir v && git archive HEAD | tar -x -C v && echo 'body{filter:invert(1)}' >> v/style.css
           python3 -c "import json;p='v/elenco.json';d=json.load(open(p));d['n']=0;d['file']={f:('%012d'%i if f=='style.css' or f.startswith('carte/') else h) for i,(f,h) in enumerate(d['file'].items())};json.dump(d,open(p,'w'))"
-          bash android/costruisci.sh v v.apk && firma vecchia.apk v.apk
+          INTERE=1 bash android/costruisci.sh v v.apk && firma vecchia.apk v.apk
       - name: Emulatore
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Prova
@@ -38,7 +52,13 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: SOLO_APP=1 timeout 420 bash android/prova.sh
+      - name: Esito della prova
+        if: always()
+        run: |
+          [ -f uscita/prova/app.txt ] && sed 's/%/%25/g' uscita/prova/app.txt | tail -30 | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Emulatore::/'
+          grep -q 'Illustrazione [1-9]' uscita/prova/app.txt || { echo "::error::Illustrazione dell'app non vista nell'emulatore"; exit 1; }
       - name: Consegna sul ramo apk
+        if: github.event_name == 'push'
         run: |
           cd uscita && git init -q -b apk && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Compilazione ${GITHUB_SHA::7}"

@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -29,6 +30,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONObject;
 
 /**
@@ -40,6 +43,9 @@ class Archivio {
   private final Context c;
   private final File cartella;
   private final Map<String, String> dentro = new HashMap<>(); // impronta -> file nell'app
+  // Le illustrazioni dentro l'app sono in AVIF, più leggere; per il gioco si chiamano sempre .webp, come sul sito
+  private final Set<String> leggere = new HashSet<>();
+  private final boolean avif;
   private volatile Map<String, String> file = Collections.emptyMap(); // nome -> impronta
   private volatile int n, nPronto, apk, nCorso;
   private volatile boolean cercando;
@@ -52,10 +58,13 @@ class Archivio {
     this.c = c;
     cartella = new File(c.getNoBackupFilesDir(), "gioco");
     cartella.mkdirs();
+    avif = capisceAvif(c);
     if (!appValida()) fileApp().delete();
     try {
       JSONObject o = new JSONObject(new String(tutto(c.getAssets().open("gioco/elenco.json")), "UTF-8"));
       for (Map.Entry<String, String> e : mappa(o).entrySet()) dentro.put(e.getValue(), e.getKey());
+      String[] l = c.getAssets().list("gioco/carte");
+      if (l != null) for (String f : l) if (f.endsWith(".avif")) leggere.add("carte/" + f.substring(0, f.length() - 5) + ".webp");
       usa(o);
     } catch (Exception e) { throw new RuntimeException(e); }
   }
@@ -231,11 +240,25 @@ class Archivio {
     }
   }
 
-  InputStream apri(String nome) throws IOException {
+  /** Una WebView vecchia non legge gli AVIF: per lei quelle illustrazioni arrivano dal sito. */
+  private static boolean capisceAvif(Context c) {
+    try {
+      Matcher m = Pattern.compile("Chrome/(\\d+)").matcher(WebSettings.getDefaultUserAgent(c));
+      return m.find() && Integer.parseInt(m.group(1)) >= 90;
+    } catch (RuntimeException e) { return false; }
+  }
+
+  /** Il file nell'app che corrisponde al nome, oppure null se è tra quelli scaricati. */
+  private String interno(String nome) throws IOException {
     String i = file.get(nome);
     if (i == null) throw new FileNotFoundException(nome);
-    String d = dentro.get(i);
-    return d != null ? c.getAssets().open("gioco/" + d) : new FileInputStream(new File(cartella, i));
+    return dentro.get(i);
+  }
+
+  InputStream apri(String nome) throws IOException {
+    String d = interno(nome);
+    if (d == null) return new FileInputStream(new File(cartella, file.get(nome)));
+    return c.getAssets().open("gioco/" + (leggere.contains(d) ? d.substring(0, d.length() - 5) + ".avif" : d));
   }
 
   /** Risponde al gioco con i file del telefono; null = indirizzo esterno, ci pensa la rete. */
@@ -245,8 +268,11 @@ class Archivio {
     if (nome.isEmpty()) nome = "index.html";
     Map<String, String> testa = new HashMap<>();
     testa.put("Cache-Control", "no-cache");
-    try { return new WebResourceResponse(tipo(nome), testo(nome) ? "utf-8" : null, 200, "OK", testa, apri(nome)); }
-    catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Assente", testa, new ByteArrayInputStream(new byte[0])); }
+    try {
+      String d = interno(nome); boolean leggera = d != null && leggere.contains(d);
+      if (leggera && !avif) return null;
+      return new WebResourceResponse(leggera ? "image/avif" : tipo(nome), testo(nome) ? "utf-8" : null, 200, "OK", testa, apri(nome));
+    } catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Assente", testa, new ByteArrayInputStream(new byte[0])); }
   }
 
   private static boolean testo(String n) { return n.matches(".*\\.(html|js|css|json|svg|webmanifest)"); }
@@ -255,7 +281,7 @@ class Archivio {
       case "html": return "text/html"; case "js": return "text/javascript"; case "css": return "text/css";
       case "json": case "webmanifest": return "application/json"; case "svg": return "image/svg+xml";
       case "webp": return "image/webp"; case "png": return "image/png"; case "woff2": return "font/woff2";
-      case "mp3": return "audio/mpeg"; case "wav": return "audio/wav"; default: return "application/octet-stream";
+      case "mp3": return "audio/mpeg"; case "wav": return "audio/wav"; case "flac": return "audio/flac"; default: return "application/octet-stream";
     }
   }
 }
