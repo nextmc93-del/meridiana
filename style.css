@@ -758,3 +758,6 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 .fineP{position:sticky;bottom:0;margin:14px -14px -16px;padding:11px 14px 14px;background:linear-gradient(#40163c00,#40163c 22%);flex-wrap:nowrap}.fineP .tasto{flex:1;padding-inline:6px;min-height:42px;font-size:14px}
 @media(min-width:620px){.scaffale{grid-template-columns:repeat(auto-fill,minmax(122px,1fr))}.titoloM h1{flex:0 1 auto}.titoloM .mini{flex:none}}
 .barraG>span{white-space:nowrap}
+
+.compraP{min-height:0;aspect-ratio:1/1.02;height:auto;align-self:end}
+@media(max-width:345px){#testa .marchio{font-size:0}}
