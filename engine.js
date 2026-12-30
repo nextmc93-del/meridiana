@@ -172,7 +172,7 @@ class Duello {
     if (this.legge(3) && this.G.p[i].lutto !== this.G.turno && this.G.p[i].mazzo.length) { this.G.p[i].lutto = this.G.turno; this.emit('legge', { i, ora: 3 }); this.pesca(i, 1) }
     if (chiusa) return;
     if (legata) { this.emit('legame', { i, arc: DB[c.id].arc }); this.fx(legata, i, {}) }
-    if (DB[c.id].death) this.fx(DB[c.id].death, i, { self: o });
+    if (DB[c.id].death) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Quando viene distrutta' }); this.fx(DB[c.id].death, i, { self: o }) }
     this.poteri(i, 'morte', { self: o });
     this.insidia(i, 'death', c);
   }
@@ -300,7 +300,7 @@ class Duello {
     if (c.stanca && c.ancora) c.stanca = c.ancora = false; // attacco in più concesso da una carta
     this.emit('attacco', { u, tg, i });
     if (this.legge(1)) { this.emit('legge', { i, ora: 1, u }); this.danno(1 - i, REGOLE.zenit); if (this.G.vince !== null) return }
-    if (DB[c.id].atk) this.fx(DB[c.id].atk, i, { self: c });
+    if (DB[c.id].atk) { this.emit('richiamo', { u, i, id: c.id, nome: 'Quando attacca' }); this.fx(DB[c.id].atk, i, { self: c }) }
     const arc = DB[c.id].arc; this.legame(i, arc, 'attacco', { self: c }); if (this.dove(u)) this.poteri(i, 'attacco', { self: c });
     const bers = tg !== 'rivale' && this.dove(tg) && difesa.find(e => e?.u === tg); if (bers) this.legame(1 - i, DB[bers.id].arc, 'difesa', { self: bers, ctx: c });
     if (this.G.vince !== null) return;

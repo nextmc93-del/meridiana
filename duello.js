@@ -139,7 +139,23 @@ const invito = t => scelta.g ? `<button class="tasto" data-mira>${t}</button>` :
 // Valori attuali di una creatura in campo, con i bonus del momento
 function statoCampo(u) {
   const c = V.p.flatMap(p => p.campo).find(c => c?.u === u); if (!c) return '';
-  return `<p class="adesso">${c.sig ? `In viaggio: ${n1(c.sig, 'rintocco', 'rintocchi')} al risveglio` : `In campo: <b class="nf">${ICONA.spada}${forzaDi(V, c)}</b><b class="nt">${ICONA.scudo}${vigoreDi(V, c)}</b>${c.scudo ? ' con Scudo' : ''}`}</p>${V.p.some((p, i) => p.campo.includes(c) && !c.sig && legameAttivo(V, i, DB[c.id].arc)) ? `<p class="adesso legame">Legame ${DEGLI[DB[c.id].arc]} attivo</p>` : ''}`;
+  return `<p class="adesso">${c.sig ? `In viaggio: ${n1(c.sig, 'rintocco', 'rintocchi')} al risveglio` : `In campo: <b class="nf">${ICONA.spada}${forzaDi(V, c)}</b><b class="nt">${ICONA.scudo}${vigoreDi(V, c)}</b>${c.scudo ? ' con Scudo' : ''}`}</p>${V.p.some((p, i) => p.campo.includes(c) && !c.sig && legameAttivo(V, i, DB[c.id].arc)) ? `<p class="adesso legame">Legame ${DEGLI[DB[c.id].arc]} attivo</p>` : ''}${prossimiEffetti(c)}`;
+}
+// Per una creatura in campo: quando toccherà ai suoi effetti, vista la situazione
+function prossimiEffetti(c) {
+  const i = V.p[0].campo.includes(c) ? 0 : 1, k = V.p[i].campo.indexOf(c), b = DB[c.id]; if (i && coperta(V, 1, k) || !b.effetti?.length || V.vince !== null) return '';
+  const mio = V.attivo === i, suo = i ? 'suo' : 'tuo', manca = (b.casa - V.ora + 4) % 4, fermo = V.fissa !== undefined;
+  const stato = {
+    open: () => c.sig ? 'al risveglio' : 'già attivato',
+    hora: () => fermo ? 'non si attiva, in questo duello l’ora non cambia' : manca ? `fra ${n1(manca, 'ora', 'ore')}` : `è già ${CASE[b.casa].nome}, si attiva al prossimo giro`,
+    ombra: () => fermo ? 'non si attiva, in questo duello l’ora non cambia' : 'al prossimo cambio d’ora',
+    start: () => `all’inizio del prossimo turno ${suo}`,
+    dom: () => V.arena?.i === i ? `all’inizio del prossimo turno ${suo}` : `ora non si attiva, l’arena non è ${i ? 'sua' : 'tua'}`,
+    masc: () => c.vista ? 'non si attiva, è già scoperta' : 'pronta, è ancora coperta',
+    rad: () => mio ? c.colpito ? 'questo turno no, ha attaccato' : 'alla fine di questo turno, se non attacca' : `alla fine del prossimo turno ${suo}, se non attacca`
+  };
+  const l = b.effetti.filter(e => stato[e.k]).map(e => e.nome === 'Risveglio e Marea' ? ['Marea', stato.ombra()] : [e.nome, stato[e.k]()]);
+  return l.length ? `<ul class="prossimi">${l.map(([a, t]) => `<li><b>${a}</b>: ${c.sig && a !== 'Risveglio' ? 'solo dopo il risveglio' : t}</li>`).join('')}</ul>` : '';
 }
 // Perché una tua creatura risvegliata non può attaccare adesso
 function perche(u) {
@@ -209,14 +225,18 @@ const chi = i => i ? rivale.nome : 'Tu';
 const velata = u => [V, D?.G].some(G => G && G.p[1].campo.some((c, k) => c?.u === u && coperta(G, 1, k)));
 const nv = e => (e.s && e.s.p[1].campo.some((c, k) => c?.u === e.u && coperta(e.s, 1, k))) || (e.t === 'rimanda' && velata(e.u)) ? 'una creatura coperta' : nm(e.id);
 const maiuscola = t => t[0].toUpperCase() + t.slice(1);
+// Nel diario, dopo il nome dell'effetto, che cosa fa. Di una creatura coperta del rivale non si dice nulla
+const minuscolaE = t => t.startsWith('Quando') ? t[0].toLowerCase() + t.slice(1) : t;
+const diceEffetto = (e, nome) => { const f = nv(e) !== 'una creatura coperta' && DB[e.id].effetti?.find(x => x.nome.split(' e ').includes(nome)); return f ? `: ${cita(e, f.testo)}` : '.' };
+const cita = (e, t) => e.i ? `«${t}»` : t; // il testo della carta parla a chi la possiede: se è del rivale va tra virgolette
 const TESTI = {
   sabbia: e => e.dono ? `${e.i ? rivale.nome + ' riceve' : 'Ricevi'} ${e.dono} sabbia.` : `${e.i ? rivale.nome + ' usa' : 'Usi'} la clessidra: ${CLESSIDRA[e.potere].nome}.`, versa: e => `${e.i ? rivale.nome + ' versa' : 'Versi'} ${nm(e.id)} nella clessidra.`,
   prova: e => `${e.i ? rivale.nome + ' accende' : 'Accendi'} l’ora ${CASE[e.ora].nome}.`, legge: e => `${LEGGI[e.ora].nome}.`, meridiana: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} il potere della meridiana: ${MERIDIANA[e.potere].nome}.`,
   ora: e => e.spinta ? `${e.i ? rivale.nome + ' sposta' : 'Sposti'} l’ora: ${CASE[e.ora].nome}.` : `La meridiana segna ${CASE[e.ora].nome}.`,
   turno: e => e.i ? `Turno ${diNome(rivale.nome)}.` : 'Il tuo turno.',
   schiera: e => `${e.i ? rivale.nome + ' schiera' : 'Schieri'} ${nm(e.id)} in prima linea.`, arena: e => e.presa ? `${e.i ? rivale.nome + ' prende' : 'Prendi'} il controllo di ${nm(e.id)}.` : `${e.i ? rivale.nome + ' gioca' : 'Giochi'} l’arena ${nm(e.id)}.`, arenaVia: e => `L’arena ${nm(e.id)} viene distrutta.`, bonus: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} il bonus di ${nm(e.id)}.`,
-  richiamo: e => `${e.nome}: ${nv(e)}.`, apre: e => `${maiuscola(nv(e))} si risveglia.`, scopri: e => `${nm(e.id)} viene scoperta.`, copre: e => e.i ? 'Una creatura del rivale torna coperta.' : 'Una tua creatura torna coperta.', guardia: e => `${nm(e.id)} interviene con Guardia.`, resiste: e => `${nm(e.id)} resiste all’attacco.`, morte: e => `${e.i ? 'Il rivale perde' : 'Perdi'} ${nm(e.id)}.`, danno: e => `${e.i ? rivale.nome + ' subisce' : 'Subisci'} ${e.n} danni.`,
-  cura: e => `${e.i ? rivale.nome + ' recupera' : 'Recuperi'} ${e.n} punti Vita.`, strategia: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} ${nm(e.id)}.`, insidia: e => `${e.i ? 'Insidia ' + diNome(rivale.nome) : 'La tua insidia'}: ${nm(e.id)}.`,
+  richiamo: e => `${maiuscola(nv(e))}, ${minuscolaE(e.nome)}${diceEffetto(e, e.nome)}`, apre: e => `${maiuscola(nv(e))} si risveglia${DB[e.id].open ? diceEffetto(e, 'Risveglio') : '.'}`, scopri: e => `${nm(e.id)} viene scoperta.`, copre: e => e.i ? 'Una creatura del rivale torna coperta.' : 'Una tua creatura torna coperta.', guardia: e => `${nm(e.id)} interviene con Guardia.`, resiste: e => `${nm(e.id)} resiste all’attacco.`, morte: e => `${e.i ? 'Il rivale perde' : 'Perdi'} ${nm(e.id)}.`, danno: e => `${e.i ? rivale.nome + ' subisce' : 'Subisci'} ${e.n} danni.`,
+  cura: e => `${e.i ? rivale.nome + ' recupera' : 'Recuperi'} ${e.n} punti Vita.`, strategia: e => `${e.i ? rivale.nome + ' usa' : 'Usi'} ${nm(e.id)}${DB[e.id].scelte ? '.' : `: ${cita(e, DB[e.id].testo)}`}`, insidia: e => `${e.i ? 'Insidia ' + diNome(rivale.nome) : 'La tua insidia'}: ${nm(e.id)}. ${cita(e, DB[e.id].testo)}`,
   prepara: e => `${e.i ? rivale.nome + ' prepara' : 'Prepari'} un’insidia.`, evoca: e => e.i ? `${rivale.nome} evoca ${nv(e)}, ora in viaggio.` : `Evochi ${nm(e.id)}, ora in viaggio.`,
   offerta: e => `${e.i ? rivale.nome + ' offre' : 'Offri'} ${nm(e.id)}.`, rimanda: e => `${maiuscola(nv(e))} torna ${DB[e.id].stella ? 'nel Firmamento' : 'in mano'}.`,
   legame: e => `Legame ${DEGLI[e.arc]}${e.i ? ` ${diNome(rivale.nome)}` : ''}.`, unione: e => `${e.i ? rivale.nome + ' unisce' : 'Unisci'} ${e.mat.map(c => nm(c.id)).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${nm(e.id)}.`, ritorna: e => `${nm(e.id)} torna in mano.`, scarta: e => `${e.i ? rivale.nome + ' scarta' : 'Scarti'} ${nm(e.id)}.`, scudo: e => `Lo scudo protegge ${nv(e)}.`,
@@ -252,7 +272,7 @@ async function anima1(e) {
   const casa = e.id ? nv(e) === 'una creatura coperta' ? 2 : DB[e.id].casa : 0; // il colore non tradisce la carta coperta
   if (e.t === 'attacco') {
     V = e.s; disegnaTavolo(); fonte = null;
-    const c = V.p[e.i].campo.find(c => c?.u === e.u), dopo = D.ev.slice(0, 5), k = dopo.findIndex(x => x.t === 'insidia'), fx = k > -1 ? DB[dopo[k].id].fx.map(f => f[0]) : [];
+    const c = V.p[e.i].campo.find(c => c?.u === e.u), dopo = D.ev.slice(0, 8), k = dopo.findIndex(x => x.t === 'insidia'), fx = k > -1 ? DB[dopo[k].id].fx.map(f => f[0]) : [];
     const muore = dopo[k + 1]?.t === 'morte' && dopo[k + 1].u === e.u;
     return assalto(el(e.u), e.tg === 'rivale' ? barra(1 - e.i) : el(e.tg), DB[c.id].casa, { ferma: fx.includes('stop') || (fx.includes('hit') && muore), forza: forzaDi(V, c), diretto: e.tg === 'rivale' });
   }
@@ -282,7 +302,7 @@ async function anima1(e) {
     if (!x0) { suona(ridotto() ? 'gioca' : 'carta'); await atterra(x, da, casa) }
     if (e.t === 'evoca') return pausa(160);
     if (DB[e.id].rar > 4 && !DB[e.id].stella && !x.classList.contains('coperta')) { x.style.visibility = 'hidden'; suona(DB[e.id].rar > 5 ? 'mitica' : 'leggenda'); await annuncia(e.id, e.i, nm(e.id), 'leggenda') }
-    const y = el(e.u); await apertura(vecchia, y, casa); fonte = posto(y); return pausa(140);
+    const y = el(e.u); await apertura(vecchia, y, casa); fonte = posto(y); if (DB[e.id].open && nv(e) !== 'una creatura coperta') fluttua(y, 'Risveglio', 'lieve bene'); return pausa(140);
   }
   if (e.t === 'prepara') {
     const da = e.i ? { ...posto(barra(1)), w: 40 } : manoVuota; V = e.s; disegnaTavolo(); suona('carta');
@@ -333,7 +353,7 @@ async function anima1(e) {
   V = e.s; disegnaTavolo(); const x = e.u && el(e.u), q = posto(x || sua);
   if (e.t === 'turno') { fonte = null; if (V.turno > 1) suona('turno'); const a = $('#annuncio'); if (a) { a.innerHTML = `<div class="turno">${e.i ? rivale.nome : 'Il tuo turno'}</div>`; await muta(a.firstChild, [{ transform: 'translateX(-100%) skewX(-12deg)' }, { transform: 'none', offset: .3 }, { transform: 'none', offset: .72 }, { transform: 'translateX(100%) skewX(-12deg)' }], ridotto() ? 1 : 1000); if (ridotto()) await pausa(700); a.innerHTML = '' } return }
   if (e.t === 'strategia' || e.t === 'insidia') { suona(e.t === 'strategia' ? incanto(casa) : 'maledizione'); await annuncia(e.id, e.i, TESTI[e.t](e), e.t); fonte = centroTavolo(); const t = e.tg && posto(el(e.tg)); if (t) { await dardo(fonte, t, TINTE[casa]); anello(t.x, t.y, TINTE[casa][0], t.w); scoppio(t.x, t.y, TINTE[casa], { n: 24 }) } return }
-  if (e.t === 'richiamo') { suona(SUONO_ORA[V.ora]); fonte = q; if (q) { fluttua(x, e.nome, 'lieve bene'); anello(q.x, q.y, '#ffd98a', q.w * 1.1, .7); anello(q.x, q.y, TINTE[casa][0], q.w * .7, .5) } await muta(x, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(1.8)', offset: .4 }, { transform: 'none', filter: 'none' }], 480); return pausa(160) }
+  if (e.t === 'richiamo') { suona(SUONO_ORA[V.ora]); if (q) fonte = q; else fluttua(barra(e.i), e.nome, 'lieve bene'); if (q) { fluttua(x, e.nome, 'lieve bene'); anello(q.x, q.y, '#ffd98a', q.w * 1.1, .7); anello(q.x, q.y, TINTE[casa][0], q.w * .7, .5) } await muta(x, [{ transform: 'none', filter: 'none' }, { transform: 'scale(1.14)', filter: 'brightness(1.8)', offset: .4 }, { transform: 'none', filter: 'none' }], 480); return pausa(160) }
   if (e.t === 'potenzia' && q) { fluttua(x, cambio(e), 'lieve ' + (e.su ? 'bene' : 'male')); suona(e.su ? 'potenzia' : 'indebolisce'); scoppio(q.x, q.y + (e.su ? q.h * .3 : -q.h * .3), e.su ? ['#ffd98a', '#c9ff9a'] : ['#b06bd6', '#5a2a7a'], { n: 22, vel: 60, g: e.su ? -420 : 420, vita: .8, s: 5, largo: q.w * .35 }); muta(x, [{ transform: 'none' }, { transform: `scale(${e.su ? 1.12 : .88})`, filter: `brightness(${e.su ? 1.6 : .5})`, offset: .4 }, { transform: 'none' }], 380); return pausa(380) }
   if ((e.t === 'scudato' || e.t === 'scudo') && q) { const via = e.t === 'scudo'; suona(via ? 'scudoRotto' : 'scudoSu'); fluttua(x, via ? 'Scudo infranto' : 'Scudo', 'lieve bene'); anello(q.x, q.y, '#bfe9ff', q.w * (via ? 1.2 : .8), .6); scoppio(q.x, q.y, ['#bfe9ff', '#fff'], { n: via ? 40 : 14, vel: via ? 380 : 120, f: 't', s: 6, largo: q.w * .3 }); return pausa(420) }
   if ((e.t === 'rintocco' || e.t === 'ritardo') && q) { suona('tic'); anello(q.x, q.y, e.t === 'rintocco' ? '#ffd98a' : '#b06bd6', q.w * .6, .4); const s = $('.sigillo svg', x); muta(s, [{ transform: 'scale(2.2) rotate(-30deg)', filter: 'brightness(2)' }, { transform: 'none', filter: 'none' }], 320); return pausa(260) }
