@@ -3,7 +3,7 @@
    volte = quante volte per turno. fisso = bonus costante (fronte: solo in prima linea; ora: solo nell'ora della propria Casa; el/kw: solo quelle creature).
    mano, vita, sabbia, insidiaPronta valgono all'inizio del duello; viaggio e strategie cambiano le regole. liv = 1 comune, 2 raro, 0 solo per boss e sfide */
 const POTERI = {
-  rugiada: { nome: 'Rugiada', casa: 0, liv: 1, testo: 'All’inizio del tuo turno recuperi 40 punti Vita.', inizio: [['heal', 40]] },
+  rugiada: { nome: 'Rugiada', casa: 0, liv: 1, testo: 'All’inizio del tuo turno recuperi 50 punti Vita.', inizio: [['heal', 50]] },
   scorza: { nome: 'Scorza antica', casa: 0, liv: 1, testo: 'Le tue creature hanno +20 Vigore.', fisso: { t: 20 } },
   benedizione: { nome: 'Benedizione', casa: 0, liv: 1, testo: 'Le tue creature che si risvegliano ottengono +10 Forza e +10 Vigore.', risveglio: [['buff', 'self', 10, 10]] },
   cuore: { nome: 'Cuore grande', casa: 0, liv: 1, testo: 'La tua Vita massima aumenta di 200 e ne recuperi altrettanta.', vita: 200 },
@@ -57,7 +57,7 @@ const POTERI = {
 };
 /* Boss: la prima fase vale dall'inizio; le altre scattano quando la Vita scende alla soglia. campo = creature che entrano, fissa = ora che non cambia, fx = effetto immediato */
 const BOSS = {
-  tauron: { nome: 'Tauron, Signore del Colosseo', volto: 'tauron', casa: 1, atto: 0, vita: 380, frase: 'La folla vuole un vincitore. Io voglio un avversario.', mazzo: 'tauron fante3 gladiatore2 soldatino3 toro2 scorpione2 cinghiale2 trombettiere2 mantide2 riflesso2 fuoco arrembaggio lottatore2',
+  tauron: { nome: 'Tauron, Signore del Colosseo', volto: 'tauron', casa: 1, atto: 0, vita: 340, frase: 'La folla vuole un vincitore. Io voglio un avversario.', mazzo: 'tauron fante3 gladiatore2 soldatino3 toro2 scorpione2 cinghiale2 trombettiere2 mantide2 riflesso2 fuoco arrembaggio lottatore2',
     fasi: [{ nome: 'Il campione', poteri: ['bArena'] }, { nome: 'La furia del toro', soglia: .5, poteri: ['bArena', 'bFolla'], campo: ['gladiatore'] }] },
   calipsa: { nome: 'Calipsa, Regina dei Relitti', volto: 'calipsa', casa: 2, atto: 0, vita: 440, frase: 'Tutto ciò che affonda diventa mio.', mazzo: 'calipsa anguilla2 medusa2 mozzo3 vedetta2 polpo2 sirena2 gabbiano2 granchio2 spettrale2 volpe2 contrattempo2 minuti piranha2',
     fasi: [{ nome: 'Bassa marea', poteri: ['bRisacca'] }, { nome: 'Mare in tempesta', soglia: .5, poteri: ['bRisacca', 'bGorgo'] }] },
@@ -65,7 +65,7 @@ const BOSS = {
     fasi: [{ nome: 'Apertura', poteri: ['bCalcolo'] }, { nome: 'Matto in tre', soglia: .5, poteri: ['bCalcolo', 'bScacco'], fx: [['reseal', 'eStrong', 2]] }] },
   moros: { nome: 'Moros, Drago delle Tombe', volto: 'moros', casa: 3, atto: 1, vita: 600, arena: 'cripta', frase: 'Ogni tua vittoria riempie il mio regno.', mazzo: 'moros topo3 lupo3 ossolino2 civetta2 ragno2 becchino2 mummia2 cavaliere2 vedova2 medusa cenere2 fossa2 rintocco patto negromante2',
     fasi: [{ nome: 'Il guardiano', poteri: ['bOssa'] }, { nome: 'Il regno si alza', soglia: .5, poteri: ['bOssa', 'bRitorno'], campo: ['lupo'] }] },
-  obliton: { nome: 'Obliton, la Fine del Tempo', volto: 'obliton', casa: 3, atto: 2, vita: 780, arena: 'torre', frase: 'Prima di me non c’era il tempo. Dopo di me, nemmeno.', mazzo: 'obliton orazero carceriere2 meccanica2 mietitore2 becchino2 chirottero2 chirurgo2 ramato2 corvomolla2 sposa2 gufo2 lupo2 cavaliere2 rintocco cenere2 abisso fossa vendetta sospensione',
+  obliton: { nome: 'Obliton, la Fine del Tempo', volto: 'obliton', casa: 3, atto: 2, vita: 700, arena: 'torre', frase: 'Prima di me non c’era il tempo. Dopo di me, nemmeno.', mazzo: 'obliton orazero carceriere2 meccanica2 mietitore2 becchino2 chirottero2 chirurgo2 ramato2 corvomolla2 sposa2 gufo2 lupo2 cavaliere2 rintocco cenere2 abisso fossa vendetta sospensione',
     fasi: [{ nome: 'Gli ingranaggi', poteri: ['bRuggine'] }, { nome: 'La notte ferma', soglia: .66, poteri: ['bRuggine', 'bCalcolo'], fissa: 3 }, { nome: 'L’ultimo rintocco', soglia: .33, poteri: ['bFine', 'bCalcolo'], campo: ['orazero'], fissa: 3 }] },
   vuoto: { nome: 'Nyxar, il Cielo Vuoto', volto: 'vuoto', casa: 3, atto: 2, vita: 780, arena: 'cimiterostelle', frase: 'Ho spento stelle più antiche del tuo nome.', mazzo: 'vuoto saturnia fantasmaastro2 topoluna3 iguanacosmica2 cannibalelune2 lupamannara2 lince2 lupo2 civetta2 cavaliere2 razza2 necrovar cenere2 richiamocaccia2 sepolturaviva abisso2 vendetta fossa',
     fasi: [{ nome: 'Eclissi', poteri: ['bVuoto'] }, { nome: 'Le stelle cadono', soglia: .66, poteri: ['bVuoto', 'bOssa'], fx: [['dmg', 80]] }, { nome: 'Il vuoto', soglia: .33, poteri: ['bVuoto', 'bCrollo'], fx: [['reseal', 'eAll', 1]] }] }
@@ -123,7 +123,7 @@ const VIANDANTI = [
   { nome: 'La Becchina', copertina: 'becchino', potere: 'lutto', stile: 'Trasforma le perdite in forza', mazzo: 'topo2 lupo2 civetta2 ragno2 cenere mozzo2 gufo nebbia imboscata vedova' }
 ];
 const GRADI_SPED = 6; // gradi di difficoltà: ognuno aggiunge una condizione a quelle precedenti
-const PENE = ['Nessuna condizione aggiuntiva.', 'I rivali hanno il 10% di Vita in più.', 'Dopo una vittoria recuperi meno Vita.', 'I boss hanno il 15% di Vita in più.', 'I rivali cominciano con una carta in più.', 'Cominci con 800 punti Vita.'];
+const PENE = ['Nessuna condizione aggiuntiva.', 'I rivali hanno il 10% di Vita in più.', 'Dopo una vittoria recuperi meno Vita.', 'I boss hanno il 15% di Vita in più.', 'I rivali cominciano con una carta in più.', 'Cominci con 1000 punti Vita invece di 1200.'];
 const TIPI_SOSTA = { sosta: ['Fuoco da campo', 'Recupera Vita o migliora il mazzo'], mercante: ['Mercante', 'Spendi le monete in carte e poteri'], evento: ['Incontro', 'Non sai che cosa ti aspetta'] };
 const nuovaMappa = () => ATTI.map((a, i) => {
   const r = mescola([...a.rivali]), due = () => mescola(['sosta', 'mercante', 'evento']).slice(0, 2).map(t => ({ t })), b = aCaso(Object.keys(BOSS).filter(k => BOSS[k].atto === i));
@@ -135,7 +135,7 @@ function poteriPer(avuti, n = 3, arduo) {
   while (v.length < n && (rari.length || comuni.length)) v.push((Math.random() < .28 && rari.length || !comuni.length ? rari : comuni).pop()); return v;
 }
 function nuovaSpedizione(casa, grado = 0) {
-  const max = grado > 4 ? 800 : 1000;
+  const max = grado > 4 ? 1000 : 1200;
   return { casa, grado, vita: max, max, mazzo: leggi(VIANDANTI[casa].mazzo), poteri: [VIANDANTI[casa].potere], monete: 0, atto: 0, passo: 0, mappa: nuovaMappa(), fatti: 0, stato: { f: 'avvio', poteri: poteriPer([VIANDANTI[casa].potere]) } };
 }
 const rivaleDi = id => FIGURE[id] ? { ...FIGURE[id], id } : RIVALI.find(r => r.id === id);
@@ -154,7 +154,7 @@ function avanza(X) { if (++X.passo >= X.mappa[X.atto].length) { X.passo = 0; X.a
 // Dopo una vittoria: Vita recuperata, monete, e una scelta. I duelli ardui e i boss danno anche un potere
 function vintoSpedizione(X, vita) {
   const n = nodoOra(X), A = ATTI[X.atto], forte = n.t !== 'duello'; X.fatti++; X.vita = Math.max(1, Math.min(X.max, vita));
-  const cura = curaX(X, n.t === 'boss' ? X.max : X.grado > 1 ? 120 : 220), monete = { duello: 30, arduo: 50, boss: 70 }[n.t]; X.monete += monete;
+  const cura = curaX(X, n.t === 'boss' ? X.max : X.grado > 1 ? 150 : 250), monete = { duello: 30, arduo: 50, boss: 70 }[n.t]; X.monete += monete;
   X.stato = { f: 'premio', cura, monete, carte: treCarte(X.mazzo, forte ? A.sorti.map((q, i) => i < 2 ? q / 2 : q * 2) : A.sorti), poteri: forte ? poteriPer(X.poteri) : [] };
 }
 const PREZZI = [0, 25, 35, 55, 85, 120, 160], PREZZO_POTERE = 90, PREZZO_TOGLI = 35, PREZZO_CURA = 30;
@@ -222,7 +222,7 @@ function sfidaSettimana(s, mazzo, cielo) {
 }
 /* ---- Boss, con il proprio mazzo ---- */
 const ORDINE_BOSS = Object.keys(BOSS), PREMI_BOSS = [250, 400, 600];
-const sfidaBoss = (id, mazzo, cielo) => { const b = BOSS[id], m = leggi(b.mazzo), v = [700, 1000, 1200][b.atto]; return { io: { mazzo, cielo }, lui: { mazzo: m, cielo: cieloDi(m, 3), boss: id, vita: v, max: v, arena: b.arena } } };
+const sfidaBoss = (id, mazzo, cielo) => { const b = BOSS[id], m = leggi(b.mazzo), v = { tauron: 650, calipsa: 850, obliton: 1000 }[id] || [700, 1000, 1200][b.atto]; return { io: { mazzo, cielo }, lui: { mazzo: m, cielo: cieloDi(m, 3), boss: id, vita: v, max: v, arena: b.arena } } };
 
 /* ---- Enigmi: vinci in questo turno. Mazzi vuoti e nessuna insidia, quindi nulla è lasciato al caso ----
    io e lui = creature in campo, la prima in prima linea ('' = posto vuoto, 'id:2' = in viaggio con 2 rintocchi); mossa = la prima di una soluzione, per l'aiuto */
