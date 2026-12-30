@@ -1,7 +1,7 @@
 // Illustrazioni: file già dipinti in carte/ (li scrive strumenti/illustra.js). Epiche e leggendarie hanno la figura su un livello a parte, che si può animare.
 // Le illustrazioni delle espansioni più recenti arrivano in pacchi (strumenti/pacchi.js), perché la pagina ha un limite di file. Nell'app sono file singoli
 const PACCHI = false, VUOTA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', aperti = new Map(), chieste = new Map();
-const pacco = c => c.stella ? c.numero > 20 && 'pacco-0' : c.serie > 5 && `pacco-${c.serie}-${Math.ceil(c.numero / 27)}`;
+const pacco = c => c.stella ? c.indice > 20 && 'pacco-0' : c.serie > 5 && `pacco-${c.serie}-${Math.ceil(c.numero / 27)}`;
 function chiedi(p) {
   if (!chieste.has(p)) chieste.set(p, fetch(`carte/${p}.json`).then(r => { if (!r.ok) throw r.status; return r.json() }).then(l => {
     for (const { id, webp } of l) aperti.set(id, 'data:image/webp;base64,' + webp);

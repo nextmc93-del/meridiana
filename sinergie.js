@@ -62,12 +62,12 @@ function mazzoDa(guida, coll, n = 30, base = []) {
 }
 // Se il mazzo forma meno di 3 Costellazioni, scambia le creature meno utili con quelle che servono, sempre tra le carte possedute
 function conCostellazioni(m, coll, ferme) {
-  const quanti = l => cieloDi(l).length, fisse = [...ferme];
+  const quanti = l => cieloDi(l, FIRMAMENTO, coll).length, fisse = [...ferme];
   const libera = (l, c) => l.filter(x => x === c.id).length < Math.min(maxCopie(c.id), coll[c.id] || 0) && (!LIMITI[c.rar] || l.filter(x => DB[x].rar === c.rar).length < LIMITI[c.rar]);
   const affine = c => valore(c) + PESI.guida * sinergia(ferme[0], c.id);
   for (let giro = 0; giro < FIRMAMENTO && quanti(m) < FIRMAMENTO; giro++) {
     let meglio = null; const ora = quanti(m);
-    for (const s of COSTELLAZIONI) {
+    for (const s of COSTELLAZIONI.filter(s => coll[s.id])) {
       let p = [...m], costo = 0, persi = 0; if (!mancanti(s, p).length) continue;
       while (persi++ < 3) {
         const x = mancanti(s, p)[0]; if (!x) break;
@@ -81,6 +81,14 @@ function conCostellazioni(m, coll, ferme) {
     if (!meglio) break; m = meglio.p;
   }
   return m;
+}
+// Le carte possedute migliori per formare una Costellazione, oppure null se non bastano
+function materialiPer(s, coll) {
+  const l = []; for (const m of [...s.unione].sort((a, b) => (a[0] === '@') - (b[0] === '@'))) {
+    const c = CARTE.filter(c => vaBene(m, c.id) && l.filter(x => x === c.id).length < Math.min(maxCopie(c.id), coll[c.id] || 0) && (!LIMITI[c.rar] || l.filter(x => DB[x].rar === c.rar).length < LIMITI[c.rar])).sort((a, b) => valore(b) - b.r - valore(a) + a.r)[0];
+    if (!c) return null; l.push(c.id);
+  }
+  return l;
 }
 // Per la creazione automatica: la carta posseduta attorno a cui viene il mazzo migliore
 function guidaMigliore(coll, base = []) {
@@ -97,4 +105,4 @@ function temiDi(m, guida) {
     return { ...t, usano: usano.length, attivano: attivano.length, forza: conGuida };
   }).filter(t => t.forza > 1 && t.usano && t.usano + t.attivano > 2).sort((a, b) => b.forza - a.forza).slice(0, 3);
 }
-if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, guidaMigliore, conCostellazioni, temiDi, sinergia, TEMI, PESI });
+if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, materialiPer, guidaMigliore, conCostellazioni, temiDi, sinergia, TEMI, PESI });

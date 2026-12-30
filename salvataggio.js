@@ -16,12 +16,12 @@ let prova = null, preferenze = null, guadagno = null;
 function normalizza(o) {
   if (!o || typeof o !== 'object' || !o.coll) return null;
   const n = v => Math.max(0, Math.floor(Number(v) || 0)), coll = {};
-  for (const c of CARTE) if (n(o.coll[c.id])) coll[c.id] = n(o.coll[c.id]); // le copie oltre il limite del mazzo si accumulano
+  for (const c of RACCOLTA) if (n(o.coll[c.id])) coll[c.id] = n(o.coll[c.id]); // le copie oltre il limite del mazzo si accumulano
   // Dalla versione 4: arene di base in regalo, valori divisi per dieci
   if (!(o.v >= 4)) for (const c of CARTE) if (c.tipo === 'arena' && c.serie === 1) coll[c.id] = Math.max(2, coll[c.id] || 0);
   // Dalla versione 5: una copia in regalo delle nuove strategie, tranne l'epica
   if (!(o.v >= 5)) for (const id of ['marcia', 'tregua', 'azzardo', 'saccheggio', 'doppiogioco', 'esodo', 'proibito']) coll[id] = Math.max(1, coll[id] || 0);
-  const mazzi = Array.from({ length: Math.max(MAZZI, Math.min(MAZZI_MAX, Array.isArray(o.mazzi) ? o.mazzi.length : 0)) }, (_, i) => ({ porta: pulisciPorta(o.mazzi?.[i]?.porta), nome: pulisciNome(o.mazzi?.[i]?.nome), carte: (Array.isArray(o.mazzi?.[i]?.carte) ? o.mazzi[i].carte : []).filter(id => DB[id] && !DB[id].stella), cielo: Array.isArray(o.mazzi?.[i]?.cielo) ? [...new Set(o.mazzi[i].cielo)].filter(id => DB[id]?.stella).filter((id, k, l) => DB[id].rar < 6 || l.slice(0, k).filter(x => DB[x].rar === 6).length < STELLE_MITICHE).slice(0, FIRMAMENTO) : null })); // cielo null = Firmamento automatico
+  const mazzi = Array.from({ length: Math.max(MAZZI, Math.min(MAZZI_MAX, Array.isArray(o.mazzi) ? o.mazzi.length : 0)) }, (_, i) => ({ porta: pulisciPorta(o.mazzi?.[i]?.porta), nome: pulisciNome(o.mazzi?.[i]?.nome), carte: (Array.isArray(o.mazzi?.[i]?.carte) ? o.mazzi[i].carte : []).filter(id => DB[id] && !DB[id].stella), cielo: o.v >= 6 && Array.isArray(o.mazzi?.[i]?.cielo) ? [...new Set(o.mazzi[i].cielo)].filter(id => DB[id]?.stella && coll[id]).filter((id, k, l) => DB[id].rar < 6 || l.slice(0, k).filter(x => DB[x].rar === 6).length < STELLE_MITICHE).slice(0, FIRMAMENTO) : null })); // cielo null = Firmamento automatico. Dalla versione 6 le Costellazioni si trovano nelle bustine
   // I mazzi della vecchia versione ricevono due arene della Casa più presente
   if (!(o.v >= 4)) for (const m of mazzi) if (m.carte.length >= 28 && m.carte.length < REGOLE.mazzoMax - 1) {
     const peso = h => m.carte.filter(id => DB[id].casa === h).length, a = CARTE.filter(c => c.tipo === 'arena' && c.serie === 1).sort((x, y) => peso(y.casa) - peso(x.casa))[0]; m.carte.push(a.id, a.id);
@@ -31,7 +31,7 @@ function normalizza(o) {
   const vinte = {}; for (const r of RIVALI) vinte[r.id] = n(o.vinte?.[r.id]);
   // Vittorie per difficoltà: quelle fatte prima dei livelli valgono come Normale
   const gradi = {}; for (const x of RIVALI) gradi[x.id] = o.gradi ? LIVELLI.map((_, l) => n(o.gradi[x.id]?.[l])) : [0, vinte[x.id], 0, 0];
-  const esito = { v: 5, gradi, diff: o.diff === undefined ? 1 : Math.min(3, n(o.diff)), finestra: !!o.finestra, rev: n(o.rev), coll, mazzi, scelto: Math.min(mazzi.length - 1, n(o.scelto)), base: o.base === undefined ? 1 : Math.min(3, n(o.base)), soldi: n(o.soldi), vinte, partite: n(o.partite), anim: Math.min(2, n(o.anim)), musica: Math.min(100, o.musica === undefined ? 60 : n(o.musica)), effetti: Math.min(100, o.effetti === undefined ? o.muto ? 0 : 80 : n(o.effetti)), rapido: !!o.rapido, paga: 1, passi: [0, 1, 2, 3, 4, 5].map(i => o.paga ? Math.min(20, n(o.passi?.[i])) : 0), // senza "paga" i passi con una mossa non erano stati pagati: le lezioni si possono rifare
+  const esito = { v: 6, gradi, diff: o.diff === undefined ? 1 : Math.min(3, n(o.diff)), finestra: !!o.finestra, rev: n(o.rev), coll, mazzi, scelto: Math.min(mazzi.length - 1, n(o.scelto)), base: o.base === undefined ? 1 : Math.min(3, n(o.base)), soldi: n(o.soldi), vinte, partite: n(o.partite), anim: Math.min(2, n(o.anim)), musica: Math.min(100, o.musica === undefined ? 60 : n(o.musica)), effetti: Math.min(100, o.effetti === undefined ? o.muto ? 0 : 80 : n(o.effetti)), rapido: !!o.rapido, paga: 1, passi: [0, 1, 2, 3, 4, 5].map(i => o.paga ? Math.min(20, n(o.passi?.[i])) : 0), // senza "paga" i passi con una mossa non erano stati pagati: le lezioni si possono rifare
     lezioni: o.v >= 4 ? Math.min(127, n(o.lezioni)) : 0, storia: { passo: Math.min(TAPPE_STORIA.length, n(o.storia?.passo)), viste: Math.min(n(o.storia?.passo), n(o.storia?.viste)), perse: n(o.storia?.perse), alleato: ALLEATI[o.storia?.alleato] ? o.storia.alleato : '', finale: ['notte', 'tutti'].includes(o.storia?.finale) ? o.storia.finale : '' },
     stat: Object.fromEntries(['tutorial', 'vittorie', 'aperte', 'insidie', 'ombre', 'strappo', 'richiami'].map(k => [k, n(o.stat?.[k])])), presi: (Array.isArray(o.presi) ? o.presi : []).map(n).filter(i => TRAGUARDI[i]),
     // Per espansione: bustine aperte dall'ultima mitica, bustine gratuite da aprire, premi dell'elenco già riscossi
@@ -60,7 +60,7 @@ async function collegaRemoto() { // restituisce true se ha trovato progressi pi�
   if (S && !prova && (!r || S.rev > r.rev)) salva();
   return false;
 }
-const valoreStat = k => k === 'storia' ? S.storia.passo : k === 'rivali' ? RIVALI.filter(r => S.vinte[r.id]).length : k === 'leggende' || k === 'mitiche' ? CARTE.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && S.coll[c.id]).length : k === 'carte' ? CARTE.filter(c => S.coll[c.id]).length : S.stat[k];
+const valoreStat = k => k === 'storia' ? S.storia.passo : k === 'rivali' ? RIVALI.filter(r => S.vinte[r.id]).length : k === 'leggende' || k === 'mitiche' ? RACCOLTA.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && S.coll[c.id]).length : k === 'carte' ? RACCOLTA.filter(c => S.coll[c.id]).length : S.stat[k];
 function controllaTraguardi() { // assegna i premi raggiunti e restituisce quelli nuovi
   const nuovi = TRAGUARDI.map((t, i) => i).filter(i => !S.presi.includes(i) && valoreStat(TRAGUARDI[i][0]) >= TRAGUARDI[i][1]);
   for (const i of nuovi) { S.presi.push(i); S.soldi += TRAGUARDI[i][2] }
@@ -89,7 +89,7 @@ function nuovaPartita(casa) {
 }
 
 // Premi dell'elenco: quante carte diverse di un'espansione, quante bustine si possono riscuotere
-const ottenute = serie => CARTE.filter(c => c.serie === serie && S.coll[c.id]).length;
+const ottenute = serie => RACCOLTA.filter(c => c.serie === serie && S.coll[c.id]).length;
 const daRiscuotere = serie => TAPPE.slice(S.tappe[serie - 1]).filter(([n]) => ottenute(serie) >= n).reduce((t, [, b]) => t + b, 0);
 function riscuoti(serie) { const b = daRiscuotere(serie); if (!b) return 0; S.tappe[serie - 1] = TAPPE.filter(([n]) => ottenute(serie) >= n).length; S.omaggi[serie - 1] += b; salva(); return b }
 // Copie che non entrano in nessun mazzo: si possono tenere o convertire

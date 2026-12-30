@@ -81,7 +81,11 @@ const COSTELLAZIONI = [
 ];
 const nomeUnione = m => m[0] === '@' ? `una creatura ${DEGLI[m.slice(1)]}` : DB[m].nome;
 const testoUnione = c => { const v = []; for (const m of c.unione) { const u = v.find(x => x[0] === m); u ? u[1]++ : v.push([m, 1]) } return v.map(([m, n]) => m[0] === '@' ? n > 1 ? `${['', '', 'due', 'tre'][n]} creature ${DEGLI[m.slice(1)]}` : nomeUnione(m).replace('una creatura', c.unione.length > 1 ? 'un’altra creatura' : 'una creatura') : n > 1 ? `${['', '', 'due', 'tre'][n]} ${DB[m].nome}` : DB[m].nome).join(' + ') };
-COSTELLAZIONI.forEach((c, i) => { c.testo = descrivi(c); c.materiali = testoUnione(c); c.numero = i + 1; c.serie = 0; DB[c.id] = c });
+// Le Costellazioni si trovano nelle bustine: ognuna sta in un'espansione che contiene il suo archetipo, o in una successiva
+const CIELO_SERIE = ['bastione stendardo bifronte duelune polaris', 'alagemella chimera ombratetti retopo algol achernar', 'polena altair canopo vega', 'caldaione mira rigel deneb spica', 'arturo antares sirio betelgeuse', 'piramideumana millevolti castore mirach', 'planetario sciame alphecca aldebaran', 'boscocammina lucciole capella alhena', 'carovana sfingedoppia fomalhaut thuban'].map(t => t.split(' '));
+COSTELLAZIONI.forEach((c, i) => { c.testo = descrivi(c); c.materiali = testoUnione(c); c.indice = i + 1; c.serie = CIELO_SERIE.findIndex(l => l.includes(c.id)) + 1; c.numero = CARTE.filter(x => x.serie === c.serie).length + CIELO_SERIE[c.serie - 1].indexOf(c.id) + 1; DB[c.id] = c });
+const RACCOLTA = [...CARTE, ...COSTELLAZIONI]; // tutto ciò che si può collezionare
+TRAGUARDI.find(t => t[0] === 'carte' && t[1] === CARTE.length)[1] = RACCOLTA.length;
 const FIRMAMENTO = 3, STELLE_MITICHE = 1; // quante Costellazioni si portano in duello, e quante di queste possono essere mitiche. Il limite è separato da quello del mazzo
 const cieloValido = l => l.length <= FIRMAMENTO && l.filter(id => DB[id].rar === 6).length <= STELLE_MITICHE;
 const vaBene = (m, id) => m[0] === '@' ? DB[id].arc === m.slice(1) || DB[id].kw === 'errante' : m === id;
@@ -89,10 +93,10 @@ const vaBene = (m, id) => m[0] === '@' ? DB[id].arc === m.slice(1) || DB[id].kw 
 function mancanti(c, carte) { const l = [...carte], no = []; for (const m of [...c.unione].sort((a, b) => (a[0] === '@') - (b[0] === '@'))) { const k = l.findIndex(id => vaBene(m, id)); k < 0 ? no.push(m) : l.splice(k, 1) } return no }
 // Quanto è facile formarla con questo mazzo: copie utili, contando meno le creature lente
 const facilita = (c, m) => c.unione.reduce((t, x) => t + Math.log(m.filter(id => vaBene(x, id)).reduce((n, id) => n + 1 / (1 + DB[id].r * .4), 0) + .01), 0);
-// Firmamento automatico: le Costellazioni possibili con il mazzo, le più facili per prime
-const cieloDi = (mazzo, n = FIRMAMENTO) => COSTELLAZIONI.filter(c => !mancanti(c, mazzo).length).sort((a, b) => facilita(b, mazzo) + (b.rar - a.rar) * .5 - facilita(a, mazzo)).filter((c, i, l) => c.rar < 6 || l.slice(0, i).filter(x => x.rar === 6).length < STELLE_MITICHE).slice(0, n).map(c => c.id);
+// Firmamento automatico: le Costellazioni possibili con il mazzo, le più facili per prime. coll = solo quelle possedute
+const cieloDi = (mazzo, n = FIRMAMENTO, coll) => COSTELLAZIONI.filter(c => (!coll || coll[c.id]) && !mancanti(c, mazzo).length).sort((a, b) => facilita(b, mazzo) + (b.rar - a.rar) * .5 - facilita(a, mazzo)).filter((c, i, l) => c.rar < 6 || l.slice(0, i).filter(x => x.rar === 6).length < STELLE_MITICHE).slice(0, n).map(c => c.id);
 // I rivali: nessuna a Facile, poi sempre di più
 const cieloRivale = (mazzo, liv) => liv ? cieloDi(mazzo, [0, 1, 2, 3][liv]) : [];
 const creatureLegate = (G, i, a) => G.p[i].campo.filter(c => c && !c.sig && DB[c.id].arc === a).length;
 const legameAttivo = (G, i, a) => !!a && !G.semplice && creatureLegate(G, i, a) > 1;
-if (typeof module !== 'undefined') Object.assign(globalThis, { ARCHETIPI, COSTELLAZIONI, FIRMAMENTO, STELLE_MITICHE, cieloValido, DEGLI, mancanti, vaBene, cieloDi, cieloRivale, nomeUnione, legameAttivo, creatureLegate });
+if (typeof module !== 'undefined') Object.assign(globalThis, { ARCHETIPI, COSTELLAZIONI, RACCOLTA, FIRMAMENTO, STELLE_MITICHE, cieloValido, DEGLI, mancanti, vaBene, cieloDi, cieloRivale, nomeUnione, legameAttivo, creatureLegate });
