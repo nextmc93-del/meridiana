@@ -394,7 +394,7 @@ finestra.addEventListener('click', async e => {
 });
 function chiudiBustine() { sacco = null; document.body.classList.remove('apre'); VISTE.bustine() }
 // Colore della luce secondo la rarità migliore: anticipa epiche, leggendarie e mitiche
-const ALONI = ['', '#ffe0a0', '#ffe0a0', '#ffe0a0', '#d79aff', '#ffc23d', '#8ff5ff'];
+const ALONI = ['', '#ffe0a0', '#ffe0a0', '#ffe0a0', '#d79aff', '#ffb545', '#8ff5ff'];
 // La striscia in alto si strappa seguendo il dito; con un tocco, o dalla seconda bustina, si strappa da sola
 function strappa(b, sola) {
   return new Promise(ok => {
@@ -428,7 +428,7 @@ async function avantiBustina() {
     muta($('.lembo', busta), [{ opacity: 1 }, { opacity: 0, transform: `translate(${q.w * .5}px,${-q.h * .4}px) rotate(48deg)` }], 480, { fill: 'forwards', easing: 'cubic-bezier(.2,.7,.4,1)' });
     muta($('.fascioB', busta), [{ opacity: 0, transform: 'scaleY(.1)' }, { opacity: 1, transform: 'none' }], 620 * lento, { fill: 'forwards' });
     const scintille = setInterval(() => scoppio(q.x + caso(-q.w * .4, q.w * .4), orlo, ['#fff', a.style.getPropertyValue('--alone')], { n: 3, vel: 120, su: 190, g: 60, vita: .8, s: 3 }), 45);
-    await muta(busta, [0, 1, -1.4, 1.8, -2.4, 3, -3.4, 3.6].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .012})`, filter: `brightness(${1 + i * .06})` })), (forte ? 900 : 640) * lento); clearInterval(scintille);
+    await muta(busta, [0, 1, -1.4, 1.8, -2.4, 3, -3.4, 3.6].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .012})`, filter: `brightness(${1 + i * .02})` })), (forte ? 900 : 640) * lento); clearInterval(scintille);
     if (!valida()) { aprendo = false; return }
     if (!k) suona('strappo'); lampo(forte ? a.style.getPropertyValue('--alone') : '#ffe9b0', forte ? .75 : .45); anello(q.x, orlo, '#fff', q.w * 1.5, .6); if (forte) anello(q.x, orlo, a.style.getPropertyValue('--alone'), q.w * 2.4, .9);
     scoppio(q.x, orlo, ['#ffd98a', '#fff', ...TINTE.flat()], { n: forte ? 90 : 55, vel: 560, su: 160, f: 't', s: 6 }); scoppio(q.x, orlo, ['#fff', '#ffe9b0'], { n: 26, vel: 640, f: 's', g: 0, vita: .5 });
