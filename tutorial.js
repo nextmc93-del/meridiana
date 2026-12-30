@@ -107,7 +107,7 @@ function lezioniPer(h) {
       ricorda: ['Due creature risvegliate dello stesso archetipo attivano il loro Legame.', 'Le Costellazioni non stanno nel mazzo: ne porti fino a tre nel Firmamento.', 'Puoi formarne una per turno, e può attaccare subito.'],
       passi: [
         leggiPasso(`${n(C[0])} e ${n(C[1])} appartengono allo stesso <b>archetipo</b>: ${ARCHETIPI[DB[C[2]].arc].nome}. Insieme attivano un <b>Legame</b>, un bonus scritto nel regolamento.`, () => inCampo(C[1])),
-        leggiPasso('La stella è il tuo <b>Firmamento</b>: qui aspettano le <b>Costellazioni</b>, creature molto potenti che non stanno nel mazzo.', '#cielo'),
+        leggiPasso('La pila blu sopra il mazzo è il tuo <b>Firmamento</b>: qui aspettano le <b>Costellazioni</b>, creature molto potenti che non stanno nel mazzo.', '#cielo'),
         { perche: () => `Unendo ${n(C[0])} e ${n(C[1])} puoi formare <b>${DB[C[2]].nome}</b>. Le due creature andranno al cimitero.`, fai: 'Apri il Firmamento, poi premi Unisci', punta: '#cielo', mossa: m => m.a === 'unisci' },
         leggiPasso(() => `${DB[C[2]].nome} è arrivata: ${FO(C[2])} Forza e ${TE(C[2])} Vigore. Non viaggia e può <b>attaccare subito</b>.`, () => inCampo(C[2])),
         passa(2, 'Mettiamola alla prova: passa al Confronto.'),

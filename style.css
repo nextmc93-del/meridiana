@@ -899,3 +899,12 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 @media(min-width:1000px){.tavolo>#io{grid-row:auto}.tavolo>.miaRiga{grid-row:3;grid-column:1}.tavolo>.stato{justify-self:center;width:100%;max-width:820px;display:flex;justify-content:flex-end;pointer-events:none}.stato .fasi{pointer-events:auto}.tavolo .miaRiga .consiglio{flex:none;width:210px}}
 @container (max-height:95px){.posto .vuoto small,.ins:not(.piena) small{display:none}.pedina>.ft{font-size:clamp(8.8px,12.6cqh,12px);letter-spacing:-.5px;padding-inline:4px;height:clamp(15px,22cqh,19px)}.pedina>.kw{bottom:19px}}
 @container (max-height:72px){.pedina .velo{display:none!important}.pedina>.ft{padding-inline:3px}.pedina>.kw{display:none}.pila>b{font-size:12px;bottom:2px}}
+
+/* Costellazioni: una pila sopra il mazzo, nella quinta colonna (nella prima per il rivale, che ha il mazzo a sinistra) */
+.fila.davanti{--lato:min(128px,calc((100% - 4*var(--sp))/5));grid-template-columns:var(--lato) minmax(0,120px) minmax(0,150px) minmax(0,120px) var(--lato);padding-inline:9px}
+.davanti>.posto{grid-row:1}.davanti>.posto:nth-child(1){grid-column:2}.davanti>.posto:nth-child(2){grid-column:3}.davanti>.posto:nth-child(3){grid-column:4}.davanti>.lassu{grid-column:5}#davantiLui>.lassu{grid-column:1}
+.lassu .pila{width:min(100cqw,55cqh)}.cieloP{background:#0a1036;box-shadow:0 0 0 1px #9db6f5,1px 2px 0 #dfe9ff,1px 3px 0 #33499f,2px 4px 0 #dfe9ff,0 8px 10px #0008}
+.dorsoC{position:absolute;inset:0;border-radius:6px;background:radial-gradient(circle at 24% 20%,#dfe9ff 0 1px,transparent 1.6px),radial-gradient(circle at 78% 30%,#dfe9ff 0 1px,transparent 1.6px),radial-gradient(circle at 18% 62%,#cfe0ff 0 .8px,transparent 1.4px),radial-gradient(circle at 82% 66%,#cfe0ff 0 .8px,transparent 1.4px),radial-gradient(75% 60% at 50% 42%,#4a68c9,#1a2560 60%,#0a1036);box-shadow:inset 0 0 0 2px #0a1036,inset 0 0 0 3px #9db6f5b3}
+.cieloP .ic{position:absolute;left:50%;top:40%;width:44%;height:auto;aspect-ratio:1;translate:-50% -50%;display:block;fill:#eaf1ff}.cieloP>b{box-shadow:0 0 0 1px #9db6f5;color:#eaf1ff;background:#0a1036e6}
+.cieloP.finita{background:#0a103673;box-shadow:inset 0 0 0 1.5px #9db6f559}.cieloP.finita .ic{fill:none;stroke:#9db6f5;stroke-width:1.4;opacity:.6}
+.cieloP.pronta{box-shadow:0 0 0 3px var(--segno),0 0 18px #8fb0ff;animation:stellaP 1.3s ease-in-out infinite alternate}body.fermo .cieloP{animation:none}

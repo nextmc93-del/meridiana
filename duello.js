@@ -69,7 +69,7 @@ function previsione(a, b) {
 function fascia(i, M) {
   const p = V.p[i], n = i ? rivale.nome : 'Tu', dir = i && scelta?.k === 'unita' && !!mira(M, 'rivale');
   return `<button class="persona ${dir ? 'bers' : ''}" id="p${i}" ${dir ? '' : 'tabindex="-1"'} data-rivale-vita="${i}">${i ? ritratto(rivale) : ''}<span>${dir ? `Attacca: −${forzaDi(V, V.p[0].campo.find(c => c?.u === scelta.u))}` : n}</span><b class="vita">${p.vita}</b><i style="width:${Math.min(100, p.vita / REGOLE.vita * 100)}%"></i></button>
-    ${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : `${p.cielo?.length ? `<button class="mini cielo ${M.some(m => m.a === 'unisci') ? 'pronta' : ''}" id="cielo" aria-label="Firmamento: ${n1(p.cielo.length, 'Costellazione', 'Costellazioni')}">${STELLA}${p.cielo.length}</button>` : ''}`}`;
+    ${i ? `<span class="conti manoLui" role="img" aria-label="Carte in mano: ${p.mano.length}">${ventaglio(p.mano.length)}<b>${p.mano.length}</b></span>` : ''}${i ? `<button class="mini" id="arrendi">${finito ? 'Esci' : 'Menu'}</button>` : ''}`;
 }
 // La Casa più presente nel mazzo dà il colore alla propria metà del tappeto
 function casaPrevalente() {
@@ -82,6 +82,11 @@ function pila(i, tipo) {
   const l = V.p[i][tipo], n = l.length;
   if (tipo === 'mazzo') return `<div class="posto lato"><span class="pila mazzoP ${n > 20 ? 'alta' : n > 8 ? 'media' : ''} ${n ? '' : 'finita'}" id="mazzo${i}" role="img" aria-label="${i ? 'Mazzo del rivale' : 'Il tuo mazzo'}: ${n1(n, 'carta', 'carte')}">${n ? dorso : ''}<b>${n}</b></span></div>`;
   return `<div class="posto lato"><button class="pila cimP ${n ? '' : 'finita'}" ${i ? '' : 'id="cimitero"'} data-cimitero="${i}" aria-label="${i ? 'Cimitero del rivale' : 'Il tuo cimitero'}: ${n1(n, 'carta', 'carte')}">${n ? illustra(l.at(-1).id) : LAPIDE}<b>${n}</b></button></div>`;
+}
+// Sopra il mazzo, verso il centro, stanno le Costellazioni: la pila si accende quando un'unione è possibile
+function pilaCielo(i, M) {
+  const n = V.p[i].cielo?.length || 0, dentro = `${n ? '<span class="dorsoC"></span>' : ''}${STELLA}<b>${n}</b>`;
+  return `<div class="posto lato lassu">${i || !n ? `<span class="pila cieloP ${n ? '' : 'finita'}" ${i ? '' : 'id="cielo"'} role="img" aria-label="${i ? 'Costellazioni del rivale' : 'Le tue Costellazioni'}: ${n}">${dentro}</span>` : `<button class="pila cieloP ${M.some(m => m.a === 'unisci') ? 'pronta' : ''}" id="cielo" aria-label="Firmamento: ${n1(n, 'Costellazione', 'Costellazioni')}">${dentro}</button>`}</div>`;
 }
 const LAPIDE = '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18M12 7v7M9.500 10h5"/></svg>', INCISE = { prima: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l12 12M20 4L8 16M13 19l6-6M11 19l-6-6M17 17l3 3M7 17l-3 3"/></svg>', insidia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500L21 12L12 21.500L3 12ZM12 7.500v5M12 15.800v.4"/></svg>', retrovia: '<svg class="incisa" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.500 3c0 5 9 7 9 9s-9 4-9 9M16.500 3c0 5-9 7-9 9s9 4 9 9"/></svg>' };
 // Il pulsante porta alla prossima fase in cui puoi fare qualcosa; nel tutorial, a quella indicata dal passo
@@ -104,7 +109,7 @@ function consiglio(M) {
   if (scelta?.k === 'arena' && M.some(m => m.a === 'bonus' && m.tg)) return 'Scegli il bersaglio del bonus.';
   if (scelta?.k === 'mano' && M.some(m => m.a === 'strategia' && m.h === scelta.u && m.s === scelta.s && m.tg)) return 'Scegli il bersaglio della strategia.';
   const v = [M.some(m => m.a === 'schiera') && !fronteDesto() && 'schierare una combattente', M.some(m => m.a === 'evoca') && 'evocare', M.some(m => m.a === 'strategia') && 'usare una strategia', M.some(m => m.a === 'prepara') && 'preparare un’insidia', M.some(m => m.a === 'arena') && 'giocare un’arena', M.some(m => m.a === 'bonus') && 'usare l’arena', M.some(m => m.a === 'attacca') && 'attaccare'].filter(Boolean);
-  if (M.some(m => m.a === 'unisci')) return 'Puoi unire le tue creature: apri il Firmamento con la stella.';
+  if (M.some(m => m.a === 'unisci')) return 'Puoi unire le tue creature: tocca le Costellazioni sopra il mazzo.';
   if (v.length > 3) v.length = 3;
   return v.length ? 'Puoi ' + (v.length > 1 ? v.slice(0, -1).join(', ') + ' o ' + v.at(-1) : v[0]) + '.' : 'Passa alla fase successiva.';
 }
@@ -156,7 +161,7 @@ function disegnaTavolo() {
   $('#lui').innerHTML = fascia(1, M); $('#io').innerHTML = fascia(0, M);
   for (const i of [0, 1]) {
     const L = i ? 'Lui' : 'Mio', K = V.p[i].campo;
-    $('#davanti' + L).innerHTML = trappola(i, 0) + casella(K[0], i, 0, M) + trappola(i, 1); $('#dietro' + L).innerHTML = pila(i, i ? 'mazzo' : 'cimitero') + [1, 2, 3].map(k => casella(K[k], i, k, M)).join('') + pila(i, i ? 'cimitero' : 'mazzo');
+    $('#davanti' + L).innerHTML = trappola(i, 0) + casella(K[0], i, 0, M) + trappola(i, 1) + pilaCielo(i, M); $('#dietro' + L).innerHTML = pila(i, i ? 'mazzo' : 'cimitero') + [1, 2, 3].map(k => casella(K[k], i, k, M)).join('') + pila(i, i ? 'cimitero' : 'mazzo');
   }
   $('#tappeto').dataset.turno = V.attivo;
   const A = V.arena, att = M.some(m => m.a === 'bonus');
