@@ -1099,12 +1099,13 @@ const TRAGUARDI = [
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte con una carta'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
-  ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la storia'],
+  ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la prima parte della storia'],
   ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi tutti i 9 rivali a Difficile'],
   ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi tutti i 9 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
   ['ombre', 40, 250, 'Sposta l’ora 40 volte con una carta'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
-  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova tutte le 40 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia']
+  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova tutte le 40 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
+  ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia']
 ];
 // Come si presentano nella scheda: sezioni e famiglie
 const SEZIONI_TRAGUARDI = [
