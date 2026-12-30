@@ -103,3 +103,39 @@ async function apertura(vecchia, x, casa) {
   await muta(x, [{ transform: 'scaleX(0) scaleY(1.1)', filter: 'brightness(3)' }, { transform: 'scale(1.12)', filter: 'brightness(1.4)', offset: .55 }, { transform: 'none', filter: 'none' }], 300);
 }
 function raggi(casa) { return `<svg class="raggi" viewBox="-100 -100 200 200" aria-hidden="true" fill="${TINTE[casa][2]}">${[...Array(14)].map((_, i) => `<path d="M0 0L-9-100H9Z" transform="rotate(${i * 360 / 14})" opacity="${i % 2 ? .5 : .25}"/>`).join('')}</svg>` }
+/* Festa per la vittoria: due cannoni dagli angoli in basso, poi una pioggia leggera. Ha una tela propria, che sta sopra le finestre */
+const COLORI_FESTA = [['#ffd98a', '#b57722'], ['#fff3d0', '#c9a868'], ['#ff7f8f', '#a02a48'], ['#8fe8dc', '#2b8078'], ['#c9a0ff', '#6c3fa8'], ['#ffab5c', '#b3541a']];
+let festa = null;
+function festeggia(piena = true) {
+  contaPremio(); if (ridotto()) return; festa?.fine(); suona('festa');
+  const t = document.createElement('canvas'), c = t.getContext('2d'), d = Math.min(1.5, devicePixelRatio || 1), W = innerWidth, H = innerHeight, P = [], k = Math.min(1.5, Math.max(.8, W / 520));
+  t.id = 'festa'; t.setAttribute('aria-hidden', 'true'); t.width = W * d; t.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+  if (t.showPopover) { t.popover = 'manual'; document.body.append(t); t.showPopover() } else finestra.append(t);
+  const pezzo = o => P.push({ t: 0, col: COLORI_FESTA[Math.random() * 6 | 0], s: caso(.75, 1.35) * k, f: Math.random() < .12 ? 'nastro' : Math.random() < .14 ? 'sole' : Math.random() < .25 ? 'tondo' : 'foglio', r: caso(0, 6.3), vr: caso(-3, 3), g: caso(0, 6.3), vg: caso(5, 13) * (Math.random() < .5 ? 1 : -1), o: caso(0, 6.3), w: caso(1.5, 3.5), ...o });
+  const spara = n => { for (const l of [0, 1]) for (let i = 0; i < n; i++) { const a = caso(.98, 1.46), v = H * 1.62 * caso(.35, 1); pezzo({ x: l ? W + 6 : -6, y: H * .93, vx: Math.cos(a) * v * (l ? -1 : 1) * Math.min(1, W / H * 1.35), vy: -Math.sin(a) * v }) } };
+  const eventi = piena ? [[0, () => spara(62)], [.16, () => spara(34)], [1.1, () => spara(30)], ...[...Array(26)].map((_, i) => [1.3 + i * .07, () => { for (let j = 0; j < 2; j++) pezzo({ x: caso(0, W), y: -16, vx: caso(-20, 20), vy: caso(40, 120) }) }])] : [[0, () => spara(44)]];
+  let prima = performance.now(), passato = 0, quadro = 0;
+  const giro = ora => {
+    const dt = Math.min(.04, Math.max(0, (ora - prima) / 1000)); prima = ora; passato += dt; while (eventi.length && eventi[0][0] <= passato) eventi.shift()[1](); c.clearRect(0, 0, W, H);
+    for (let i = P.length; i--;) {
+      const p = P[i], a = Math.exp(-1.6 * dt); p.t += dt; p.vx *= a; p.vy = p.vy * a + 250 * dt; p.x += (p.vx + Math.sin(p.t * p.w + p.o) * 34) * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.g += p.vg * dt;
+      if (p.y > H + 60 || p.t > 7) { P.splice(i, 1); continue }
+      const q = Math.cos(p.g), s = p.s; c.globalAlpha = p.t > 6 ? 7 - p.t : 1; c.fillStyle = c.strokeStyle = p.col[q > 0 ? 0 : 1]; c.save(); c.translate(p.x, p.y); c.rotate(p.r);
+      if (p.f === 'nastro') { c.lineWidth = 3.4 * s; c.lineCap = 'round'; c.beginPath(); for (let j = 0; j < 13; j++) c.lineTo(Math.sin(j * .85 + p.g * .5) * 5.5 * s, (j - 6) * 3.6 * s); c.stroke() }
+      else {
+        c.scale(Math.abs(q) * .92 + .08, 1); c.beginPath();
+        if (p.f === 'tondo') c.arc(0, 0, 4.6 * s, 0, 7); else if (p.f === 'sole') for (let j = 0; j < 16; j++) { const b = j * Math.PI / 8, z = (j % 2 ? 3.6 : 7.6) * s; c.lineTo(Math.cos(b) * z, Math.sin(b) * z) } else c.rect(-4 * s, -6.5 * s, 8 * s, 13 * s);
+        c.fill(); if (q > .82 && p.f !== 'tondo') { c.globalAlpha *= (q - .82) * 3.4; c.fillStyle = '#fff'; c.fill() } // luccica quando è di piatto
+      }
+      c.restore();
+    }
+    c.globalAlpha = 1; if (P.length || eventi.length) quadro = requestAnimationFrame(giro); else festa?.fine();
+  };
+  festa = { fine() { cancelAnimationFrame(quadro); t.remove(); festa = null } }; quadro = requestAnimationFrame(giro);
+}
+finestra.addEventListener('close', () => festa?.fine());
+// I granelli vinti salgono da zero al totale
+function contaPremio() {
+  const b = $('.guadagnati b', finestra), n = parseInt(b?.textContent.replace('+', '')); if (!n || ridotto()) return; const t0 = performance.now() + 350;
+  const f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 900)); b.textContent = '+' + Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(f) }; f(0);
+}

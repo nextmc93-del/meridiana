@@ -18,6 +18,8 @@ jobs:
           keytool -genkeypair -keystore prova.jks -storepass provaprova -alias p -keyalg RSA -keysize 2048 -validity 30 -dname CN=prova
           firma() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks prova.jks --ks-pass pass:provaprova --out "$1" "$2"; }
           firma prova.apk uscita/Meridiana-senza-firma.apk
+          VERSIONE=1 bash android/costruisci.sh . a.apk && firma app-vecchia.apk a.apk
+          VERSIONE=99 bash android/costruisci.sh . b.apk && firma app-nuova.apk b.apk
           mkdir v && git archive HEAD | tar -x -C v && echo 'body{filter:invert(1)}' >> v/style.css
           python3 -c "import json;p='v/elenco.json';d=json.load(open(p));d['n']=0;d['file']={f:('%012d'%i if f=='style.css' or f.startswith('carte/') else h) for i,(f,h) in enumerate(d['file'].items())};json.dump(d,open(p,'w'))"
           bash android/costruisci.sh v v.apk && firma vecchia.apk v.apk
@@ -33,7 +35,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 420 bash android/prova.sh
+          script: timeout 600 bash android/prova.sh
       - name: Consegna sul ramo apk
         run: |
           cd uscita && git init -q -b apk && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -343,7 +343,7 @@ class Duello {
       if (p.doppia) { delete p.doppia; p.usato.prima = true } else if (p.usato.creatura) p.usato.extra = false; else p.usato.creatura = true;
       let r = c.r, offerta = null;
       if (m.off) { const [, k] = this.dove(m.off), o = p.campo[k]; p.campo[k] = null; p.cimitero.push({ u: o.u, id: o.id }); r = Math.max(0, r - REGOLE.offerta); this.emit('offerta', { i, id: o.id }); offerta = o }
-      const n = unita(h); n.nuova = true; n.sig = r; const k = r || p.campo[0] ? this.postoLibero(i) : 0; p.campo[k] = n; n.vista = !k;
+      const n = unita(h); n.sig = r; const k = r || p.campo[0] ? this.postoLibero(i) : 0; p.campo[k] = n; n.vista = !k;
       if (r) this.emit('evoca', { i, u: n.u, id: h.id }); else this.apri(i, n);
       if (offerta) this.miraggio(offerta, i);
     }

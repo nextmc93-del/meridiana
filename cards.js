@@ -6,7 +6,7 @@ const REGOLE = {
 // Le fasi del turno, nell'ordine. Adunanza e Riposo si svolgono da sole
 const FASI = [
   { nome: 'Adunanza', cosa: 'Le tue creature in viaggio perdono i rintocchi e peschi una carta.' },
-  { nome: 'Schieramento', cosa: 'Evochi e schieri le creature: se la prima linea è vuota, una creatura evocata con viaggio 0 va subito lì. Giochi le arene, ne usi il bonus e usi una strategia.' },
+  { nome: 'Schieramento', cosa: 'Evochi e schieri le creature: se la prima linea è vuota, una creatura evocata con viaggio 0 va subito lì. Può attaccare già in questo turno. Giochi le arene, ne usi il bonus e usi una strategia.' },
   { nome: 'Confronto', cosa: 'Attacchi con la combattente e con le creature risvegliate della retrovia. Se il difensore ha più Vigore della tua Forza, la differenza la subisci tu.' },
   { nome: 'Consiglio', cosa: 'Prepari le insidie. Potrai attivarle dal turno successivo.' },
   { nome: 'Riposo', cosa: 'Il turno passa all’altro giocatore.' }

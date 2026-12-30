@@ -1,14 +1,20 @@
 package com.meridiana.gioco;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInstaller;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.View;
@@ -24,7 +30,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 /** Il gioco a schermo intero: i file stanno nel telefono, la rete serve solo per aggiornamenti e sfide a distanza. */
 public class Gioco extends Activity {
@@ -32,6 +41,7 @@ public class Gioco extends Activity {
   private WebView w;
   private View copertina;
   private Archivio archivio;
+  private static Archivio unico;
   private long inizio;
   private final FrameLayout.LayoutParams margini = new FrameLayout.LayoutParams(-1, -1);
 
@@ -42,7 +52,9 @@ public class Gioco extends Activity {
       p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
       getWindow().setAttributes(p);
     }
-    archivio = new Archivio(this);
+    // Uno solo per tutta l'app: se Android ricrea la schermata, un aggiornamento in corso prosegue
+    if (unico == null) unico = new Archivio(getApplicationContext());
+    archivio = unico;
     archivio.applica();
     base = new FrameLayout(this);
     base.setBackgroundColor(0xff1b0a14);
@@ -56,6 +68,7 @@ public class Gioco extends Activity {
       if (w != null) w.setLayoutParams(margini);
       return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : i.consumeDisplayCutout();
     });
+    if (Build.VERSION.SDK_INT >= 33) registerReceiver(esito, new IntentFilter(ESITO), Context.RECEIVER_NOT_EXPORTED); else registerReceiver(esito, new IntentFilter(ESITO));
     creaVista(getIntent());
     schermoIntero();
   }
@@ -115,6 +128,7 @@ public class Gioco extends Activity {
   private void ricevi(Intent i) {
     Uri u = i == null ? null : i.getData();
     if (u == null || !"meridiana".equals(u.getScheme()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+    if ("aggiorna".equals(u.getHost())) { installa(); return; }
     arrivo = u.toString();
     dillo("meridianaArrivo");
   }
@@ -122,6 +136,49 @@ public class Gioco extends Activity {
   private void cerca(boolean subito) {
     archivio.cerca(subito, () -> runOnUiThread(() -> dillo("meridianaStato")), () -> runOnUiThread(() -> dillo("meridianaNuova")));
   }
+
+  /** Aggiorna l'app stessa: scarica la nuova APK, poi la consegna ad Android, che la installa sopra questa. */
+  private static final String ESITO = "com.meridiana.gioco.ESITO";
+  private boolean aspettaPermesso;
+  private void installa() {
+    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+      aspettaPermesso = true; archivio.statoApp("permesso");
+      fuori(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+      return;
+    }
+    archivio.scaricaApp(() -> new Thread(this::consegna).start());
+  }
+
+  private void consegna() {
+    try {
+      archivio.statoApp("installa");
+      File f = archivio.fileApp();
+      PackageInstaller p = getPackageManager().getPackageInstaller();
+      for (PackageInstaller.SessionInfo i : p.getMySessions()) try { p.abandonSession(i.getSessionId()); } catch (Exception ignora) { }
+      PackageInstaller.SessionParams q = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+      q.setAppPackageName(getPackageName()); q.setSize(f.length());
+      if (Build.VERSION.SDK_INT >= 31) q.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+      int id = p.createSession(q);
+      try (PackageInstaller.Session s = p.openSession(id)) {
+        try (InputStream a = new FileInputStream(f); OutputStream b = s.openWrite("Meridiana.apk", 0, f.length())) {
+          byte[] t = new byte[1 << 17];
+          for (int k; (k = a.read(t)) > 0; ) b.write(t, 0, k);
+          s.fsync(b);
+        }
+        s.commit(PendingIntent.getBroadcast(this, 1, new Intent(ESITO).setPackage(getPackageName()), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
+      }
+    } catch (Exception e) { android.util.Log.w("Meridiana", "Installazione: " + e); archivio.statoApp("errore"); }
+  }
+
+  private final BroadcastReceiver esito = new BroadcastReceiver() {
+    @Override public void onReceive(Context c, Intent i) {
+      int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+      android.util.Log.i("Meridiana", "Installazione: esito " + s + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+      if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) { archivio.statoApp("conferma"); Intent d = i.getParcelableExtra(Intent.EXTRA_INTENT); if (d != null) fuori(d); }
+      else if (s == PackageInstaller.STATUS_FAILURE_ABORTED) archivio.statoApp("");
+      else if (s != PackageInstaller.STATUS_SUCCESS) archivio.statoApp("errore");
+    }
+  };
 
   private void dillo(String f) { w.evaluateJavascript("window." + f + "&&" + f + "()", null); }
 
@@ -138,9 +195,11 @@ public class Gioco extends Activity {
   }
 
   @Override public void onWindowFocusChanged(boolean si) { super.onWindowFocusChanged(si); if (si) schermoIntero(); }
-  @Override protected void onResume() { super.onResume(); w.onResume(); cerca(false); }
+  @Override protected void onResume() { super.onResume(); w.onResume(); cerca(false);
+    if (aspettaPermesso) { aspettaPermesso = false; if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) installa(); else archivio.statoApp(""); }
+  }
   @Override protected void onPause() { w.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { base.removeAllViews(); w.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { unregisterReceiver(esito); base.removeAllViews(); w.destroy(); super.onDestroy(); }
 
   @Override public void onBackPressed() {
     w.evaluateJavascript("!!(window.meridianaIndietro&&meridianaIndietro())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
@@ -170,6 +229,8 @@ public class Gioco extends Activity {
     @JavascriptInterface public String stato() { return archivio.stato(); }
     @JavascriptInterface public void cerca() { Gioco.this.cerca(true); }
     @JavascriptInterface public int apkNuova() { return archivio.apkNuova(); }
+    @JavascriptInterface public void installa() { runOnUiThread(Gioco.this::installa); }
+    @JavascriptInterface public String statoApp() { return archivio.statoApp(); }
     @JavascriptInterface public void applica() { runOnUiThread(() -> { copri(); archivio.applica(); w.clearCache(true); w.reload(); }); }
     @JavascriptInterface public void apri(String u) { if (u.startsWith("https://")) fuori(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
     @JavascriptInterface public void condividi(String t) { fuori(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)); }

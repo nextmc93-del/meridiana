@@ -228,7 +228,7 @@ function concludiAmico(vinto) {
   const chi = vinto ? io : rivale; finito = true; if (L) { L.fine = true; invia(); if (L.stanza) ascolta() } disegnaTavolo(); let g = 0;
   salvaSfida(); if (D.G.turno >= 6) { g = vinto ? 100 : 50; S.soldi += g } S.partite++; if (vinto) S.stat.vittorie++; g += controllaTraguardi().reduce((t, x) => t + x[2], 0); salva(); soldi();
   suona(vinto ? 'vince' : 'perde');
-  apriFinestra(`<div class="esito ${vinto ? 'si' : 'no'}">${ritratto(chi)}<h2>${vinto ? 'Vittoria' : 'Sconfitta'}</h2><p>${vinto ? `Ben fatto! Hai sconfitto ${rivale.nome}` : `${rivale.nome} ha vinto il duello`} al turno ${D.G.turno}.</p>${g ? `<p class="guadagnati"><b>+${g}</b> granelli</p>` : ''}<div class="tasti">${L?.stanza ? '<button class="tasto" data-rivincita>Rivincita</button>' : ''}<a class="tasto vuoto" href="#gioca">Esci</a></div></div>`);
+  apriFinestra(`<div class="esito ${vinto ? 'si' : 'no'}">${ritratto(chi)}<h2>${vinto ? 'Vittoria' : 'Sconfitta'}</h2><p>${vinto ? `Ben fatto! Hai sconfitto ${rivale.nome}` : `${rivale.nome} ha vinto il duello`} al turno ${D.G.turno}.</p>${g ? `<p class="guadagnati"><b>+${g}</b> granelli</p>` : ''}<div class="tasti">${L?.stanza ? '<button class="tasto" data-rivincita>Rivincita</button>' : ''}<a class="tasto vuoto" href="#gioca">Esci</a></div></div>`); if (vinto) festeggia();
 }
 vista.addEventListener('click', e => {
   const b = e.target.closest('[data-amici]'); if (!b) return; suona('carta');

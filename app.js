@@ -36,7 +36,15 @@
       if (impegnato()) aspetta = setTimeout(meridianaNuova, 2000); else if (N.stato) { inFondo = false; segui(); if (!applico) { applico = true; setTimeout(() => N.applica(), 1100) } } else N.applica();
     };
     let detto = false;
-    const nuovaApp = () => { if (detto || N.apkNuova() <= N.versione()) return; if (impegnato()) return void (aspetta = setTimeout(nuovaApp, 2000)); detto = true; apriFinestra('<div class="guida"><h2>Nuova versione dell’app</h2><p>Scaricala e aprila: si installa sopra questa e i progressi restano.</p><div class="tasti"><button class="tasto" id="scaricaApk">Scarica</button><button class="tasto vuoto" data-chiudi>Più tardi</button></div></div>'); document.getElementById('scaricaApk').addEventListener('click', () => N.apri(APK)) };
+    const nuovaApp = () => { if (detto || N.apkNuova() <= N.versione()) return; if (impegnato()) return void (aspetta = setTimeout(nuovaApp, 2000)); detto = true; apriFinestra(`<div class="guida"><h2>Nuova versione dell’app</h2><p>${N.installa ? 'L’app la scarica e la installa da sola' : 'Scaricala e aprila: si installa sopra questa'}. I progressi restano.</p><div class="tasti"><button class="tasto" id="scaricaApk">${N.installa ? 'Aggiorna' : 'Scarica'}</button><button class="tasto vuoto" data-chiudi>Più tardi</button></div></div>`); document.getElementById('scaricaApk').addEventListener('click', () => N.installa ? (N.installa(), seguiApp()) : N.apri(APK)) };
+    // Dalla versione 3 l'app scarica e installa da sola la propria nuova versione
+    function seguiApp() {
+      const s = JSON.parse(N.statoApp()), k = s.totale > 0 ? Math.min(100, Math.floor(s.fatti / s.totale * 100)) : 0, testo = { permesso: 'Consenti a Meridiana di installare app, poi torna qui.', scarica: `Scarico la nuova versione: ${k}%`, installa: 'Installazione in corso. L’app si chiude per aggiornarsi: poi riaprila.', conferma: 'Conferma l’aggiornamento.', errore: 'Aggiornamento non riuscito. Controlla la connessione e riprova.' }[s.s] || 'Aggiornamento annullato.';
+      if (!document.getElementById('appNuova')) apriFinestra('<div class="guida" id="appNuova"><h2>Aggiornamento dell’app</h2><div class="barraA" style="width:100%"><i></i></div><p style="margin-top:12px"></p><div class="tasti"></div></div>');
+      const d = document.getElementById('appNuova'); d.querySelector('i').style.width = (s.s === 'installa' || s.s === 'conferma' ? 100 : k) + '%'; d.querySelector('p').textContent = testo;
+      const fermo = !s.s || s.s === 'errore', t = d.querySelector('.tasti'); if (fermo !== !!t.firstChild) { t.innerHTML = fermo ? '<button class="tasto">Riprova</button><button class="tasto vuoto" data-chiudi>Più tardi</button>' : ''; t.firstChild?.addEventListener('click', () => { N.installa(); setTimeout(seguiApp, 300) }) }
+      setTimeout(() => { if (finestra.open && document.getElementById('appNuova')) seguiApp() }, 300);
+    }
     window.meridianaArrivo = async () => {
       const [, cosa, dati] = N.arrivo().match(/^meridiana:\/\/(sfida|progressi)\/(.+)$/s) || []; if (!cosa) return;
       if (cosa === 'sfida') return invito(dati);

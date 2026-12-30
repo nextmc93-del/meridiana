@@ -2,7 +2,7 @@
 // Nascono da strumenti/sintesi.js con strumenti/genera.js, che stampa anche la tabella SUONI (secondi).
 // I temi del menu e del duello sono brani forniti a parte, preparati con strumenti/brano.py.
 const DURATE = { menu: 116, duello: 116, 'duello-1': 93.75, 'duello-2': 116, 'duello-3': 116 }, MARGINE = .5;
-const SUONI = { carta: [0, 0.1513], slancio: [0.2013, 0.2909], colpo: [0.5422, 1.3101], frantuma: [1.9022, 1.4361], tonfo: [3.3883, 1.3375], apre: [4.7758, 2.1253], leggenda: [6.9511, 2.3138], magia: [9.3149, 1.4263], insidia: [10.7912, 1.4301], dardo: [12.2713, 1.3336], bene: [13.6549, 1.4094], male: [15.1143, 1.2423], scudo: [16.4067, 1.3841], tic: [17.8407, 0.8742], ora: [18.7649, 1.8865], vince: [20.7014, 2.6968], perde: [23.4482, 2.2241] };
+const SUONI = { carta: [0, 0.1109], slancio: [0.1609, 0.7247], colpo: [0.9356, 0.8208], frantuma: [1.8064, 1.1065], tonfo: [2.9629, 0.1691], apre: [3.182, 1.5429], leggenda: [4.7749, 2.5261], magia: [7.3509, 1.5016], insidia: [8.9025, 1.2614], dardo: [10.2139, 0.8903], bene: [11.1542, 1.4716], male: [12.6758, 1.118], scudo: [13.8438, 0.7488], tic: [14.6427, 0.4774], ora: [15.1701, 1.5597], vince: [16.7798, 2.3533], perde: [19.1831, 2.4649], tasto: [21.6979, 0.6295], carica: [22.3775, 1.7913], strappo: [24.2188, 1.2825], ventaglio: [25.5513, 0.3906], festa: [25.9919, 1.2822] };
 // Brani dei duelli: ognuno comincia con quello della Casa del rivale (Alba, Zenit, Vespro, Notte), poi si alternano tutti
 const LOTTE = ['duello', 'duello-1', 'duello-2', 'duello-3'];
 let audio = null, scaletta = 0, temaVoluto = 'menu', teso = false;
@@ -21,7 +21,7 @@ function accendiAudio() { // i browser permettono l'audio solo dopo un tocco
 }
 function regolaVolumi() {
   if (!audio) return; const t = audio.c.currentTime;
-  audio.musica.gain.setTargetAtTime(volume('musica') ** 1.5 * 1.2, t, .05); audio.effetti.gain.setTargetAtTime(volume('effetti') ** 1.5 * 2.6, t, .03); cambiaTema();
+  audio.musica.gain.setTargetAtTime(volume('musica') ** 1.5 * 1.2, t, .05); audio.effetti.gain.setTargetAtTime(volume('effetti') ** 1.5 * 1.9, t, .03); cambiaTema();
 }
 // In memoria restano al massimo due temi: decodificati pesano decine di MB
 function carica(k) {
@@ -47,5 +47,7 @@ function suona(tipo) {
   const s = audio.c.createBufferSource(); s.buffer = audio.suoni; s.connect(audio.effetti); s.start(t, ...SUONI[tipo]);
   if (tipo === 'vince' || tipo === 'perde' || tipo === 'leggenda') { const g = audio.abbassa.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.25, t, .1); g.setTargetAtTime(1, t + (tipo === 'leggenda' ? 1.4 : 2.6), .5) }
 }
+// Ogni pulsante ha un tocco leggero, se la sua azione non fa già un altro suono
+addEventListener('click', e => { if (!e.target.closest?.('button,.tasto,nav a') || e.target.closest('.pedina,.inMano')) return; const t = audio?.c.currentTime; setTimeout(() => { if (audio && !(Math.max(-1, ...Object.values(audio.ultimo)) >= t - .05)) suona('tasto') }, 30) }, true);
 for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, accendiAudio, true);
 document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.c.suspend() : audio.c.resume().catch(() => { }) });

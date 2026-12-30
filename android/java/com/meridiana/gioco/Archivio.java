@@ -52,6 +52,7 @@ class Archivio {
     this.c = c;
     cartella = new File(c.getNoBackupFilesDir(), "gioco");
     cartella.mkdirs();
+    if (!appValida()) fileApp().delete();
     try {
       JSONObject o = new JSONObject(new String(tutto(c.getAssets().open("gioco/elenco.json")), "UTF-8"));
       for (Map.Entry<String, String> e : mappa(o).entrySet()) dentro.put(e.getValue(), e.getKey());
@@ -91,6 +92,46 @@ class Archivio {
 
   boolean pronto() { return nPronto > n; }
   int apkNuova() { return apk; }
+
+  // La nuova versione dell'app: "" niente, permesso, scarica, installa, conferma, errore
+  private volatile String app = "";
+  private volatile long appFatti, appTotale;
+  File fileApp() { return new File(c.getCacheDir(), "Meridiana.apk"); }
+  void statoApp(String s) { app = s; }
+  String statoApp() { return "{\"s\":\"" + app + "\",\"fatti\":" + appFatti + ",\"totale\":" + appTotale + "}"; }
+
+  /** Scarica l'APK del sito e controlla che sia questa app in una versione più nuova; la firma la verifica Android. */
+  synchronized void scaricaApp(Runnable pronta) {
+    if (app.equals("scarica") || app.equals("installa")) return;
+    app = "scarica"; appFatti = 0;
+    new Thread(() -> {
+      for (int prova = 0; ; prova++) {
+        HttpURLConnection h = null;
+        try {
+          if (!appValida()) {
+            h = (HttpURLConnection) new URL(SITO + "Meridiana.apk?v=" + apk).openConnection();
+            h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setUseCaches(false);
+            if (h.getResponseCode() != 200) throw new IOException("" + h.getResponseCode());
+            appTotale = h.getContentLengthLong(); long t = 0;
+            try (InputStream a = h.getInputStream(); FileOutputStream o = new FileOutputStream(fileApp())) {
+              byte[] b = new byte[1 << 17];
+              for (int k; (k = a.read(b)) > 0; ) { o.write(b, 0, k); appFatti = t += k; }
+            }
+            if (!appValida()) throw new IOException("APK non valida o ancora vecchia");
+          }
+          Log.i("Meridiana", "App scaricata: " + fileApp().length() + " byte"); pronta.run(); return;
+        } catch (Exception e) {
+          Log.w("Meridiana", "App non scaricata: " + e);
+          if (prova == 2) { app = "errore"; fileApp().delete(); return; }
+          SystemClock.sleep(4000L << prova);
+        } finally { if (h != null) h.disconnect(); }
+      }
+    }).start();
+  }
+  private boolean appValida() {
+    android.content.pm.PackageInfo i = fileApp().isFile() ? c.getPackageManager().getPackageArchiveInfo(fileApp().getPath(), 0) : null;
+    return i != null && c.getPackageName().equals(i.packageName) && i.versionCode > BuildVersione.NUMERO;
+  }
 
   int numero() { return n; }
 
