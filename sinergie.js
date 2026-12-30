@@ -34,31 +34,60 @@ const COPPIE = {};
 const sinergia = (a, b) => COPPIE[a + ' ' + b] ??= TEMI.reduce((s, _, i) => s + legame(i, a, b), DB[a].casa === DB[b].casa ? .5 : 0);
 const PESI = { rar: 1, forza: 1.6, viaggio: .8, guida: 1.5, mazzo: 1.7 };
 const valore = c => c.rar * PESI.rar + (creatura(c) ? PESI.forza * ((c.f + c.t) / 100 - c.r * PESI.viaggio) + (c.kw ? .4 : 0) : 1.2);
-/* Restituisce un mazzo valido di n carte attorno a guida, usando solo le copie possedute.
+/* Restituisce un mazzo valido di n carte attorno a guida, usando solo le copie possedute. base = carte già scelte, che restano.
    Sceglie una carta alla volta: conta il legame con la guida, quello con le carte già scelte, il valore e l'equilibrio del mazzo */
-function mazzoDa(guida, coll, n = 30) {
+function mazzoDa(guida, coll, n = 30, base = []) {
   const g = DB[guida], m = [], k = {}, perRar = {}, tipo = {}, viaggio = [0, 0, 0, 0];
   const libera = c => (k[c.id] || 0) < Math.min(maxCopie(c.id), coll[c.id] || 0) && (!LIMITI[c.rar] || (perRar[c.rar] || 0) < LIMITI[c.rar]);
   const metti = c => { m.push(c.id); k[c.id] = (k[c.id] || 0) + 1; perRar[c.rar] = (perRar[c.rar] || 0) + 1; tipo[c.tipo] = (tipo[c.tipo] || 0) + 1; if (creatura(c)) viaggio[c.r]++ };
+  for (const id of base) metti(DB[id]);
   while (libera(g) && m.length < n) metti(g);
   if (!m.length) return m;
   const posti = { arena: Math.round(n / 15) + (g.dom || g.tipo === 'arena' ? 1 : 0), insidia: Math.round(n * .13), strategia: Math.round(n * .15) };
   posti.creatura = n - posti.arena - posti.insidia - posti.strategia;
   const curva = [.3, .4, .22, .08].map(q => q * posti.creatura);
-  const mie = CARTE.filter(c => coll[c.id]);
+  const mie = CARTE.filter(c => coll[c.id]), somme = mie.map(c => m.reduce((s, id) => s + sinergia(id, c.id), 0)), conGuida = mie.map(c => valore(c) + PESI.guida * sinergia(guida, c.id) + (c.casa === g.casa ? .8 : 0));
   while (m.length < n) {
     let scelta = null, meglio = -Infinity;
-    for (const c of mie) {
+    for (const [i, c] of mie.entries()) {
       if (!libera(c)) continue;
-      let v = valore(c) + PESI.guida * sinergia(guida, c.id) + (c.casa === g.casa ? .8 : 0) - (k[c.id] || 0) * .25;
-      let s = 0; for (const id of m) s += sinergia(id, c.id); v += PESI.mazzo * s / m.length;
+      let v = conGuida[i] - (k[c.id] || 0) * .25 + PESI.mazzo * somme[i] / m.length;
       if ((tipo[c.tipo] || 0) >= posti[c.tipo]) v -= c.tipo === 'creatura' ? 4 : 9; // il posto in più va prima alle creature
       if (creatura(c)) v -= Math.max(0, viaggio[c.r] + 1 - curva[c.r]) * 1.2;
       if (v > meglio) { meglio = v; scelta = c }
     }
-    if (!scelta) break; metti(scelta);
+    if (!scelta) break; metti(scelta); mie.forEach((c, i) => { somme[i] += sinergia(scelta.id, c.id) });
+  }
+  return conCostellazioni(m, coll, [guida, ...base]);
+}
+// Se il mazzo forma meno di 3 Costellazioni, scambia le creature meno utili con quelle che servono, sempre tra le carte possedute
+function conCostellazioni(m, coll, ferme) {
+  const quanti = l => cieloDi(l).length, fisse = [...ferme];
+  const libera = (l, c) => l.filter(x => x === c.id).length < Math.min(maxCopie(c.id), coll[c.id] || 0) && (!LIMITI[c.rar] || l.filter(x => DB[x].rar === c.rar).length < LIMITI[c.rar]);
+  const affine = c => valore(c) + PESI.guida * sinergia(ferme[0], c.id);
+  for (let giro = 0; giro < FIRMAMENTO && quanti(m) < FIRMAMENTO; giro++) {
+    let meglio = null; const ora = quanti(m);
+    for (const s of COSTELLAZIONI) {
+      let p = [...m], costo = 0, persi = 0; if (!mancanti(s, p).length) continue;
+      while (persi++ < 3) {
+        const x = mancanti(s, p)[0]; if (!x) break;
+        // la carta che manca, al posto della creatura meno utile che non serve già
+        const tolte = [...fisse], via = p.map((id, i) => [id, i]).filter(([id]) => { const k = tolte.indexOf(id); if (k >= 0) { tolte.splice(k, 1); return false } return creatura(DB[id]) && !s.unione.some(u => vaBene(u, id)) }).sort((a, b) => affine(DB[a[0]]) - affine(DB[b[0]]))[0];
+        if (!via) break; const q = p.filter((_, i) => i !== via[1]), c = CARTE.filter(c => coll[c.id] && vaBene(x, c.id) && libera(q, c)).sort((a, b) => affine(b) - affine(a))[0];
+        if (!c) break; costo += Math.max(0, affine(DB[via[0]]) - affine(c)) + .5; p = [...q, c.id];
+      }
+      if (!mancanti(s, p).length && quanti(p) > ora && (!meglio || costo < meglio.costo)) meglio = { p, costo };
+    }
+    if (!meglio) break; m = meglio.p;
   }
   return m;
+}
+// Per la creazione automatica: la carta posseduta attorno a cui viene il mazzo migliore
+function guidaMigliore(coll, base = []) {
+  if (base.length) return [...new Set(base)].sort((a, b) => base.reduce((s, x) => s + sinergia(b, x) - sinergia(a, x), 0) + valore(DB[b]) - valore(DB[a]))[0];
+  const mie = CARTE.filter(c => coll[c.id]), forza = c => valore(c) + mie.map(x => x === c ? 0 : sinergia(c.id, x.id) + valore(x) * .3).sort((a, b) => b - a).slice(0, 25).reduce((a, b) => a + b, 0) / 10;
+  const prove = CASE.flatMap((_, h) => mie.filter(c => c.casa === h && creatura(c)).sort((a, b) => valore(b) - valore(a)).slice(0, 3));
+  return prove.map(c => [c, forza(c)]).sort((a, b) => b[1] - a[1])[0]?.[0].id;
 }
 // I temi che tengono insieme il mazzo, dal più importante: quante carte lo sfruttano e quante lo attivano
 function temiDi(m, guida) {
@@ -68,4 +97,4 @@ function temiDi(m, guida) {
     return { ...t, usano: usano.length, attivano: attivano.length, forza: conGuida };
   }).filter(t => t.forza > 1 && t.usano && t.usano + t.attivano > 2).sort((a, b) => b.forza - a.forza).slice(0, 3);
 }
-if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, temiDi, sinergia, TEMI, PESI });
+if (typeof module !== 'undefined') Object.assign(globalThis, { mazzoDa, guidaMigliore, conCostellazioni, temiDi, sinergia, TEMI, PESI });
