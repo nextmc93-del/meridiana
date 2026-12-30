@@ -169,7 +169,7 @@ function mostraProposta() {
 function salvaProposta(b) {
   const { posto, carte, base } = proposta, gia = base.length && posto === S.scelto ? 0 : S.mazzi[posto].carte.length; // se le carte attuali restano, non serve conferma
   if (gia && !b.dataset.sicuro) { b.dataset.sicuro = 1; b.textContent = `Confermi? Le ${gia} carte attuali verranno tolte da “${nomeMazzo(posto)}”`; return }
-  S.mazzi[posto].carte = [...carte]; S.mazzi[posto].cielo = null; S.scelto = posto; suona('bene'); salva(); finestra.close(); vai('mazzo'); if (document.body.dataset.vista === 'mazzo') VISTE.mazzo(); avvisa(`“${nomeMazzo(posto)}” è pronto: puoi modificarlo come vuoi.`);
+  ricorda(posto); S.mazzi[posto].carte = [...carte]; S.mazzi[posto].cielo = null; S.scelto = posto; suona('bene'); salva(); finestra.close(); vai('mazzo'); if (document.body.dataset.vista === 'mazzo') VISTE.mazzo(); avvisa(`“${nomeMazzo(posto)}” è pronto: puoi modificarlo come vuoi.`);
 }
 finestra.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -196,54 +196,125 @@ finestra.addEventListener('submit', e => {
 });
 /* Firmamento: le Costellazioni che accompagnano un mazzo. Se non si sceglie nulla, le propone il gioco */
 const cieloMazzo = (i = S.scelto) => S.mazzi[i].cielo || cieloDi(S.mazzi[i].carte);
-/* Il mazzo come griglia di 40 posti, più 3 per le Costellazioni. Toccando un posto vuoto si sceglie tra le carte possedute.
+/* Il mazzo come griglia di 40 posti, più 3 per le Costellazioni. Sotto c'è la lista delle carte possedute: si aggiungono e si tolgono con + e − oppure trascinandole.
    Serve anche alle proposte automatiche (ferma: si guarda soltanto; base: le carte che c'erano già) */
 const ORDINE_TIPI = ['creatura', 'strategia', 'insidia', 'arena'];
 const inOrdine = m => [...m].sort((a, b) => { const x = DB[a], y = DB[b]; return ORDINE_TIPI.indexOf(x.tipo) - ORDINE_TIPI.indexOf(y.tipo) || (x.r || 0) - (y.r || 0) || x.casa - y.casa || y.rar - x.rar || x.nome.localeCompare(y.nome, 'it') });
 let postoScelto = null; // [id, numero del posto] della carta toccata
-const infoPosto = (id, ferma, m) => { if (!id) return `<div>${ferma ? 'Tocca una carta per leggerne il nome.' : m.length ? 'Tocca un posto vuoto per aggiungere, una carta per vederla o toglierla.' : 'Tocca un posto vuoto e scegli tra le carte che possiedi.'}</div>`; const c = DB[id];
-  return `<div><b>${breve(c.nome)}</b>${c.stella ? 'Costellazione' : TIPI[c.tipo]}, ${RARITA[c.rar]}${c.tipo === 'creatura' ? `, ${c.f}/${c.t}` : ''}</div>${ferma ? '' : `<button class="mini" data-carta="${id}">Vedi</button><button class="mini" ${c.stella ? `data-via-cielo="${id}"` : `data-meno="${id}"`}>Togli</button>`}` };
+const infoPosto = (id, ferma, m) => { if (!id) return ferma ? '<div>Tocca una carta per leggerne il nome.</div>' : ''; const c = DB[id];
+  return `<div><b>${breve(c.nome)}</b>${c.stella ? 'Costellazione' : TIPI[c.tipo]}, ${RARITA[c.rar]}${c.tipo === 'creatura' ? `, ${c.f}/${c.t}` : ''}</div>${ferma ? '' : `<button class="mini" data-carta="${id}">Vedi</button>${c.stella ? `<button class="mini" data-via-cielo="${id}">Togli</button>` : `<button class="mini" data-meno="${id}">Togli</button><button class="mini" data-metti="${id}" ${entra(m, id) ? '' : 'disabled'} aria-label="Aggiungi un’altra copia">+1</button>`}`}` };
 function tavolaMazzo(m, cielo, { base = null, ferma = false } = {}) {
   const l = inOrdine(m), k = {}, prima = {}; if (base) for (const id of base) prima[id] = (prima[id] || 0) + 1;
   const sel = ferma ? null : postoScelto, posto = (id, i, extra = '') => `<button class="postoM r${DB[id].rar} k${DB[id].casa} ${extra} ${sel && sel[0] === id && sel[1] === i ? 'scelto' : ''}" data-slot="${id}" data-i="${i}" aria-label="${DB[id].nome}">${illustra(id, ferma)}</button>`;
-  return `<div class="tavolaM"><div class="postiM" role="group" aria-label="Carte del mazzo: ${m.length} di ${REGOLE.mazzoMax}">${Array.from({ length: Math.max(REGOLE.mazzoMax, l.length) }, (_, i) => { const id = l[i]; if (id) { k[id] = (k[id] || 0) + 1; return posto(id, i, base && k[id] > (prima[id] || 0) ? 'nuovo' : '') } return ferma ? '<span class="postoM libero"></span>' : `<button class="postoM libero ${i === l.length ? 'primo' : ''}" data-libero aria-label="Posto vuoto: scegli una carta">+</button>` }).join('')}</div>
-    <div class="cieloM"><p><b>Costellazioni</b> ${cielo.length} di ${FIRMAMENTO}${ferma || S.mazzi[S.scelto].cielo ? '' : ', automatiche'}</p>${Array.from({ length: FIRMAMENTO }, (_, i) => cielo[i] ? posto(cielo[i], 'c' + i, 'stellaM ' + (mancanti(DB[cielo[i]], m).length ? 'senza' : '')) : ferma ? '<span class="postoM libero"></span>' : '<button class="postoM libero" data-cielo aria-label="Posto vuoto: scegli una Costellazione">+</button>').join('')}</div>
-    <div class="infoM" aria-live="polite">${infoPosto(sel?.[0], ferma, m)}</div></div>`;
+  const barra = `<div class="barraG"><b>${m.length}</b><span>di ${REGOLE.mazzoMax}${m.length < REGOLE.mazzoMin ? `, minimo ${REGOLE.mazzoMin}` : ''}</span><i>${[4, 5, 6].map(q => `<span title="${RARITA[q]}" class="${quante(m, q) >= LIMITI[q] ? 'max' : ''}">${gemma(q)}${quante(m, q)}/${LIMITI[q]}</span>`).join('')}</i>${ferma ? '' : `<button class="mini" data-annulla ${passati[S.scelto]?.length ? '' : 'disabled'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6v-4h5a4 4 0 0 1 0 8h-3v2h3a6 6 0 0 0 0-12H9z"/></svg>Annulla</button>`}</div>`;
+  const griglia = barra + `<div class="postiM" role="group" aria-label="Carte del mazzo: ${m.length} di ${REGOLE.mazzoMax}">${Array.from({ length: Math.max(REGOLE.mazzoMax, l.length) }, (_, i) => { const id = l[i]; if (id) { k[id] = (k[id] || 0) + 1; return posto(id, i, base && k[id] > (prima[id] || 0) ? 'nuovo' : '') } return ferma ? '<span class="postoM libero"></span>' : `<button class="postoM libero ${i === l.length ? 'primo' : ''}" data-libero aria-label="Posto vuoto: vai alle tue carte">+</button>` }).join('')}</div>`, info = `<div class="infoM" aria-live="polite">${infoPosto(sel?.[0], ferma, m)}</div>`;
+  const stelle = `<div class="cieloM"><p><b>Costellazioni</b> ${cielo.length} di ${FIRMAMENTO}${ferma || S.mazzi[S.scelto].cielo ? '' : ', automatiche'}</p>${Array.from({ length: FIRMAMENTO }, (_, i) => cielo[i] ? posto(cielo[i], 'c' + i, 'stellaM ' + (mancanti(DB[cielo[i]], m).length ? 'senza' : '')) : ferma ? '<span class="postoM libero"></span>' : '<button class="postoM libero" data-cielo aria-label="Posto vuoto: scegli una Costellazione">+</button>').join('')}</div>`;
+  // nella schermata del mazzo la griglia resta in vista mentre si scorre la lista, le Costellazioni no
+  return ferma ? `<div class="tavolaM">${griglia}${stelle}${info}</div>` : { griglia: griglia + info, stelle };
 }
 function toccaPosto(b, ferma) { // illumina la carta e mostra che cos'è, senza ridisegnare la griglia
-  const t = b.closest('.tavolaM'), gia = b.classList.contains('scelto'); t.querySelector('.scelto')?.classList.remove('scelto'); const i = b.dataset.i, id = gia ? null : b.dataset.slot;
+  const t = b.closest('.tavolaM,.officina'), gia = b.classList.contains('scelto'); t.querySelector('.scelto')?.classList.remove('scelto'); const i = b.dataset.i, id = gia ? null : b.dataset.slot;
   if (!ferma) postoScelto = id ? [id, isNaN(i) ? i : +i] : null; if (id) b.classList.add('scelto'); suona('carta');
   t.querySelector('.infoM').innerHTML = infoPosto(id, ferma, S.mazzi[S.scelto].carte);
 }
 finestra.addEventListener('click', e => { const b = e.target.closest('.proposta [data-slot]'); if (b) toccaPosto(b, true) });
-// La scelta delle carte: solo quelle possedute, ogni tocco ne aggiunge una copia
-const cercaP = { tipo: '', casa: -1, rar: 0, nome: '' };
-const motivoP = (m, id) => { const c = DB[id], n = m.filter(x => x === id).length; return m.length >= REGOLE.mazzoMax ? `Il mazzo ha già ${REGOLE.mazzoMax} carte.` : n >= maxCopie(id) ? `Copie massime di ${breve(c.nome)}: ${maxCopie(id)}.` : n >= (S.coll[id] || 0) ? `Hai già usato tutte le tue copie di ${breve(c.nome)}.` : `Limite raggiunto: ${LIMITI[c.rar]} ${c.rar === 4 ? 'epiche' : c.rar === 5 ? 'leggendarie' : 'mitica'} per mazzo.` };
-const voceP = (m, c) => { const n = m.filter(x => x === c.id).length, puo = entra(m, c.id); return `<button data-metti="${c.id}" aria-label="Aggiungi ${c.nome}">${cartina(c.id, true)}</button><div class="numP">${n ? `<button data-leva="${c.id}" aria-label="Togli ${c.nome}">−</button>` : ''}<span>${n} di ${Math.min(S.coll[c.id], maxCopie(c.id))}</span></div>` };
-const classiP = (m, id) => `vaP ${m.includes(id) ? 'dentro' : ''} ${entra(m, id) ? '' : 'colma'}`;
-const contoP = m => `<b>${m.length}</b> di ${REGOLE.mazzoMax} posti occupati`;
-const passaP = c => (!cercaP.tipo || c.tipo === cercaP.tipo) && (cercaP.casa < 0 || c.casa === cercaP.casa) && (!cercaP.rar || c.rar === cercaP.rar) && senzaAccenti(c.nome).includes(cercaP.nome);
-function scegliCarte() {
-  const m = S.mazzi[S.scelto].carte, mie = CARTE.filter(c => S.coll[c.id]).sort((a, b) => entra(m, b.id) - entra(m, a.id) || b.rar - a.rar || a.casa - b.casa || ORDINE_TIPI.indexOf(a.tipo) - ORDINE_TIPI.indexOf(b.tipo)); cercaP.nome = '';
-  apriFinestra(`<div class="guida sceltaP"><header><h2>Le tue carte</h2><p class="quantoP" aria-live="polite">${contoP(m)}</p><div class="chipP" role="group" aria-label="Tipo">${[['', 'Tutte'], ['creatura', 'Creature'], ['strategia', 'Strategie'], ['insidia', 'Insidie'], ['arena', 'Arene']].map(([t, n]) => `<button data-tipo-p="${t}" aria-pressed="${t === cercaP.tipo}">${n}</button>`).join('')}</div>
-    <div class="altriP"><input type="search" id="p-nome" placeholder="Nome" aria-label="Cerca per nome" autocomplete="off"><select id="p-casa" aria-label="Casa"><option value="-1">Ogni Casa</option>${CASE.map((c, i) => `<option value="${i}" ${cercaP.casa === i ? 'selected' : ''}>${c.nome}</option>`).join('')}</select><select id="p-rar" aria-label="Rarità"><option value="0">Ogni rarità</option>${RARITA.slice(1).map((v, i) => `<option value="${i + 1}" ${cercaP.rar === i + 1 ? 'selected' : ''}>${v}</option>`).join('')}</select></div></header>
-    <p class="nessuna" hidden>Nessuna carta trovata.</p><div class="griglia">${mie.map(c => `<div class="${classiP(m, c.id)}" data-p="${c.id}">${voceP(m, c)}</div>`).join('')}</div></div>`);
-  filtraP();
+// Annulla: le ultime versioni di ogni mazzo, finché il gioco resta aperto
+const passati = {};
+const ricorda = (i = S.scelto) => { const l = passati[i] ??= [], x = S.mazzi[i]; l.push({ carte: [...x.carte], cielo: x.cielo && [...x.cielo] }); if (l.length > 60) l.shift() };
+function annullaMazzo() { const x = passati[S.scelto]?.pop(); if (!x) return; Object.assign(S.mazzi[S.scelto], x); postoScelto = null; suona('carta'); salva(); aggiornaMazzo() }
+// Copia il mazzo in un altro posto
+function duplicaMazzo() {
+  apriFinestra(`<div class="guida mazzoI"><h2>Duplica il mazzo</h2><p>Dove vuoi copiare “${nomeMazzo()}”?</p><div class="scelteM"><div>${S.mazzi.map((x, i) => i === S.scelto ? '' : `<button data-copia-in="${i}">${nomeMazzo(i)}<small>${x.carte.length ? n1(x.carte.length, 'carta', 'carte') : 'vuoto'}</small></button>`).join('')}</div></div></div>`);
 }
-function filtraP() { let n = 0; for (const x of $$('.sceltaP [data-p]')) n += !(x.hidden = !passaP(DB[x.dataset.p])); $('.sceltaP .nessuna').hidden = n > 0 }
-finestra.addEventListener('input', e => { if (!/^p-/.test(e.target.id)) return; cercaP.nome = senzaAccenti($('#p-nome').value.trim()); cercaP.casa = +$('#p-casa').value; cercaP.rar = +$('#p-rar').value; filtraP() });
 finestra.addEventListener('click', e => {
-  const b = e.target.closest('.sceltaP button'); if (!b) return; const d = b.dataset, m = S.mazzi[S.scelto].carte, id = d.metti || d.leva;
-  if ('tipoP' in d) { cercaP.tipo = d.tipoP; for (const x of $$('.chipP button')) x.setAttribute('aria-pressed', x === b); return filtraP() }
-  if (!id) return;
-  if (d.metti && !entra(m, id)) { $('.quantoP').textContent = motivoP(m, id); return }
-  const prima = m.length, limiti = r => LIMITI[r] && quante(m, r) >= LIMITI[r], l0 = limiti(DB[id].rar);
-  if (d.metti) m.push(id); else m.splice(m.indexOf(id), 1); suona('carta'); salva(); postoScelto = null;
-  $('.quantoP').innerHTML = contoP(m); const x = b.closest('[data-p]'), num = x.querySelector('.numP'); num.outerHTML = voceP(m, DB[id]).split('</button>').slice(1).join('</button>');
-  // le altre carte cambiano aspetto solo quando si raggiunge o si lascia un limite
-  if (l0 !== limiti(DB[id].rar) || (prima >= REGOLE.mazzoMax) !== (m.length >= REGOLE.mazzoMax)) for (const y of $$('.sceltaP [data-p]')) y.className = classiP(m, y.dataset.p); else x.className = classiP(m, id);
-  ridisegna();
+  const b = e.target.closest('[data-copia-in]'); if (!b) return; const i = +b.dataset.copiaIn, x = S.mazzi[S.scelto], y = S.mazzi[i], nome = nomeMazzo();
+  if (y.carte.length && !b.dataset.sicuro) { b.dataset.sicuro = 1; b.innerHTML = `Sostituisci?<small>${n1(y.carte.length, 'carta', 'carte')}</small>`; return }
+  ricorda(i); y.carte = [...x.carte]; y.cielo = x.cielo && [...x.cielo]; if (!y.nome) y.nome = pulisciNome(nome + ' 2'); S.scelto = i; postoScelto = null; suona('bene'); salva(); finestra.close(); VISTE.mazzo(); avvisa(`Stai modificando la copia: “${nomeMazzo()}”.`);
 });
+// Suggerimenti sul mazzo, solo quando servono
+function consigliMazzo(m) {
+  const cr = m.filter(id => DB[id].tipo === 'creatura'), svelte = cr.filter(id => DB[id].r < 2).length, c = []; if (m.length < 10) return c;
+  if (cr.length < m.length * .5) c.push('Poche creature: circa due terzi del mazzo sono una buona base.');
+  if (cr.length && svelte < cr.length * .45) c.push('Poche creature con viaggio 0 o 1: rischi di restare senza difese nei primi turni.');
+  if (!m.some(id => DB[id].tipo === 'arena')) c.push('Nessuna arena: una o due rafforzano le tue creature.');
+  if (!m.some(id => DB[id].tipo === 'insidia')) c.push('Nessuna insidia: servono a fermare gli attacchi del rivale.');
+  if (!cr.some(id => DB[id].kw === 'guardia')) c.push('Nessuna creatura con Guardia: le Elusive passeranno sempre.');
+  if (cieloMazzo().length < FIRMAMENTO) c.push('C’è ancora posto per una Costellazione.');
+  return c;
+}
+// La lista delle carte possedute, sotto la griglia
+const cercaP = { tipo: '', casa: -1, rar: 0, el: '', arc: '', nome: '', solo: '', ordine: 'tipo' };
+const media = (m, id) => valore(DB[id]) + (m.length ? 4 * m.reduce((s, x) => s + sinergia(x, id), 0) / m.length : 0);
+const ORDINI = { tipo: ['Per tipo', () => 0], adatte: ['Più adatte', (a, b) => b.p - a.p], rar: ['Per rarità', (a, b) => b.c.rar - a.c.rar], forza: ['Per Forza', (a, b) => (b.c.f || 0) - (a.c.f || 0)], vigore: ['Per Vigore', (a, b) => (b.c.t || 0) - (a.c.t || 0)], viaggio: ['Per viaggio', (a, b) => (a.c.r ?? 9) - (b.c.r ?? 9)], nome: ['Per nome', (a, b) => a.c.nome.localeCompare(b.c.nome, 'it')] };
+const inOrdineP = (l, m) => { const v = l.map(c => ({ c, p: cercaP.ordine === 'adatte' ? media(m, c.id) : 0 })); return v.sort(ORDINI[cercaP.ordine][1]).map(x => x.c) };
+const motivoP = (m, id) => { const c = DB[id], n = m.filter(x => x === id).length; return m.length >= REGOLE.mazzoMax ? `Il mazzo ha già ${REGOLE.mazzoMax} carte.` : n >= maxCopie(id) ? `Copie massime di ${breve(c.nome)}: ${maxCopie(id)}.` : n >= (S.coll[id] || 0) ? `Hai già usato tutte le tue copie di ${breve(c.nome)}.` : `Limite raggiunto: ${LIMITI[c.rar]} ${c.rar === 4 ? 'epiche' : c.rar === 5 ? 'leggendarie' : 'mitica'} per mazzo.` };
+const contaP = (m, id) => { const n = m.filter(x => x === id).length; return `<button data-leva="${id}" ${n ? '' : 'disabled'} aria-label="Togli ${DB[id].nome}">−</button><span>${n} di ${Math.min(S.coll[id], maxCopie(id))}</span><button data-metti="${id}" class="${entra(m, id) ? '' : 'no'}" aria-label="Aggiungi ${DB[id].nome}">+</button>` };
+const classiP = (m, id) => `vaP ${m.includes(id) ? 'dentro' : ''} ${entra(m, id) ? '' : 'colma'}`;
+const passaP = c => (!cercaP.tipo || c.tipo === cercaP.tipo) && (cercaP.casa < 0 || c.casa === cercaP.casa) && (!cercaP.rar || c.rar === cercaP.rar) && (!cercaP.el || c.el === cercaP.el) && (!cercaP.arc || c.arc === cercaP.arc) && (!cercaP.solo || (cercaP.solo === 'dentro' ? S.mazzi[S.scelto].carte.includes(c.id) : entra(S.mazzi[S.scelto].carte, c.id))) && senzaAccenti(c.nome).includes(cercaP.nome);
+function listaMie(m) {
+  const mie = inOrdineP(CARTE.filter(c => S.coll[c.id]).sort((a, b) => ORDINE_TIPI.indexOf(a.tipo) - ORDINE_TIPI.indexOf(b.tipo) || a.casa - b.casa || b.rar - a.rar || (a.r || 0) - (b.r || 0)), m), sc = (id, tutte, voci, v) => `<select id="${id}" aria-label="${tutte}"><option value="">${tutte}</option>${voci.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  return `<div class="mieP" id="mieP"><header><h2>Le tue carte</h2><p>Premi + e −, oppure tieni premuta una carta e trascinala nel mazzo. Per toglierla, trascinala fuori.</p><div class="chipP" role="group" aria-label="Tipo">${[['', 'Tutte'], ['creatura', 'Creature'], ['strategia', 'Strategie'], ['insidia', 'Insidie'], ['arena', 'Arene']].map(([t, n]) => `<button data-tipo-p="${t}" aria-pressed="${t === cercaP.tipo}">${n}</button>`).join('')}</div>
+    <div class="altriP"><input type="search" id="p-nome" placeholder="Nome" aria-label="Cerca per nome" autocomplete="off" value="${cercaP.nome}"><select id="p-casa" aria-label="Casa"><option value="-1">Ogni Casa</option>${CASE.map((c, i) => `<option value="${i}" ${cercaP.casa === i ? 'selected' : ''}>${c.nome}</option>`).join('')}</select><select id="p-rar" aria-label="Rarità"><option value="0">Ogni rarità</option>${RARITA.slice(1).map((v, i) => `<option value="${i + 1}" ${cercaP.rar === i + 1 ? 'selected' : ''}>${v}</option>`).join('')}</select>${sc('p-el', 'Elemento', Object.entries(ELEMENTI).map(([k, v]) => [k, v.nome]), cercaP.el)}${sc('p-arc', 'Archetipo', Object.entries(ARCHETIPI).map(([k, v]) => [k, v.nome]).sort((a, b) => a[1].localeCompare(b[1], 'it')), cercaP.arc)}<select id="p-ordine" aria-label="Ordine">${Object.entries(ORDINI).map(([k, v]) => `<option value="${k}" ${cercaP.ordine === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="soloP"><button data-solo="aggiungibili" aria-pressed="${cercaP.solo === 'aggiungibili'}">Aggiungibili</button><button data-solo="dentro" aria-pressed="${cercaP.solo === 'dentro'}">Nel mazzo</button><span class="trovateP" aria-live="polite"></span><button data-azzera hidden>Azzera filtri</button></div></header>
+    <p class="nessuna" hidden>Nessuna carta trovata.</p><div class="griglia">${mie.map(c => `<div class="${classiP(m, c.id)}" data-p="${c.id}"><button data-carta="${c.id}" aria-label="Vedi ${c.nome}">${cartina(c.id, true)}</button><div class="numP">${contaP(m, c.id)}</div></div>`).join('')}</div></div>`;
+}
+function filtraP() { let n = 0; for (const x of $$('.mieP [data-p]')) n += !(x.hidden = !passaP(DB[x.dataset.p])); $('.mieP .nessuna').hidden = n > 0; $('.trovateP').textContent = n1(n, 'carta', 'carte'); $('[data-azzera]').hidden = !(cercaP.tipo || cercaP.casa >= 0 || cercaP.rar || cercaP.el || cercaP.arc || cercaP.nome || cercaP.solo) }
+vista.addEventListener('input', e => { if (!/^p-/.test(e.target.id)) return; cercaP.nome = senzaAccenti($('#p-nome').value.trim()); cercaP.casa = +$('#p-casa').value; cercaP.rar = +$('#p-rar').value; cercaP.el = $('#p-el').value; cercaP.arc = $('#p-arc').value;
+  if (e.target.id === 'p-ordine') { cercaP.ordine = e.target.value; $('#mieP').outerHTML = listaMie(S.mazzi[S.scelto].carte); $('#p-ordine').focus({ preventScroll: true }) } filtraP() });
+// Aggiunge o toglie una copia aggiornando solo ciò che cambia: la pagina non si sposta
+function cambiaMazzo(id, su) {
+  const m = S.mazzi[S.scelto].carte; if (su && !entra(m, id)) { avvisa(motivoP(m, id)); return false } if (!su && !m.includes(id)) return false;
+  ricorda(); if (su) m.push(id); else m.splice(m.indexOf(id), 1); if (!(su && postoScelto?.[0] === id)) postoScelto = null; suona('carta'); salva(); aggiornaMazzo(); if (su) { const x = $$(`.postiM [data-slot="${id}"]`).at(-1); x?.classList.add('arriva') } return true;
+}
+function togliCielo(id) { ricorda(); S.mazzi[S.scelto].cielo = cieloMazzo().filter(x => x !== id); postoScelto = null; suona('carta'); salva(); aggiornaMazzo() }
+function aggiornaMazzo() {
+  const m = S.mazzi[S.scelto].carte, p = partiMazzo(m); if (!$('#mieP')) return VISTE.mazzo();
+  for (const k in p) $('#m-' + k).innerHTML = p[k]; $('[data-svuota]').disabled = $('[data-duplica]').disabled = !m.length; const nc = consigliMazzo(m).length; $('.riassuntoM summary i').textContent = nc ? n1(nc, 'consiglio', 'consigli') : '';
+  if (cercaP.solo) filtraP(); // i filtri Nel mazzo e Aggiungibili seguono le modifiche
+ 
+  for (const x of $$('.mieP [data-p]')) { const id = x.dataset.p, h = contaP(m, id), cl = classiP(m, id); if (x.className !== cl) x.className = cl; if (x.dataset.h !== h) { x.lastElementChild.innerHTML = h; x.dataset.h = h } }
+}
+function partiMazzo(m) {
+  const attese = [0, 1, 2, 3].map(r => m.filter(id => DB[id].tipo === 'creatura' && DB[id].r === r).length), mx = Math.max(1, ...attese), n = {}; for (const id of m) if (DB[id].arc) n[DB[id].arc] = (n[DB[id].arc] || 0) + 1;
+  const arc = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]), t = tavolaMazzo(m, cieloMazzo());
+  return { ...t,
+    schede: S.mazzi.map((x, i) => `<button data-mazzo="${i}" aria-pressed="${i === S.scelto}"><span>${nomeMazzo(i)}</span><small>${x.carte.length ? n1(x.carte.length, 'carta', 'carte') : 'vuoto'}</small></button>`).join(''),
+    stat: `${consigliMazzo(m).length ? `<ul class="consigliM">${consigliMazzo(m).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<ul class="tipiM" aria-label="Composizione del mazzo">${[['creatura', 'Creatura', 'Creature'], ['strategia', 'Strategia', 'Strategie'], ['insidia', 'Insidia', 'Insidie'], ['arena', 'Arena', 'Arene']].map(([t, u, p]) => { const k = m.filter(id => DB[id].tipo === t).length; return `<li><b>${k}</b>${k === 1 ? u : p}</li>` }).join('')}</ul>
+      <div class="curva" aria-label="Creature per rintocchi di viaggio">${attese.map((n, r) => `<span><i style="height:${n / mx * 34}px"></i>${n}<small>viaggio ${r}</small></span>`).join('')}</div>
+      ${arc.length ? `<p class="arcM">Archetipi: ${arc.map(([a, k]) => `<b>${ARCHETIPI[a].nome} ${k}</b>`).join(' ')}</p>` : ''}` };
+}
+/* Trascinare: dalla lista al mazzo per aggiungere, dal mazzo a fuori per togliere. Con il dito si tiene premuto un istante, così lo scorrimento resta libero */
+let presaM = null, ingoiaM = 0;
+const sopraM = e => { const t = $('#m-griglia').getBoundingClientRect(); return e.x > t.left - 8 && e.x < t.right + 8 && e.y > t.top - 8 && e.y < t.bottom + 8 };
+const spostaM = z => { z.g.style.transform = `translate(${z.x - 44}px,${z.y - 92}px) rotate(${z.dalMazzo ? -4 : 4}deg)`; const su = sopraM(z); $('#m-griglia').classList.toggle('sopra', !z.dalMazzo && su); z.g.classList.toggle('via', z.dalMazzo && !su) };
+function sollevaM() {
+  const z = presaM; clearTimeout(z.timer); const m = S.mazzi[S.scelto].carte;
+  if (!z.dalMazzo && !entra(m, z.id)) { presaM = null; ingoiaM = Date.now() + 400; return avvisa(motivoP(m, z.id)) }
+  z.g = document.createElement('div'); z.g.className = 'volante'; z.g.innerHTML = cartina(z.id) + '<b>Togli</b>'; document.body.append(z.g); document.body.classList.add('trascinaM', z.dalMazzo ? 'togliM' : 'mettiM'); z.b.classList.add('presaM');
+  navigator.vibrate?.(12); suona('carta'); spostaM(z); z.giro = requestAnimationFrame(scorriM);
+}
+// Vicino al bordo la pagina scorre, ma solo se la griglia non è in vista
+function scorriM() { const z = presaM; if (!z?.g) return; const t = $('#m-griglia').getBoundingClientRect(), h = $('#testa').offsetHeight; if (z.y < h + 60 && t.top < h - 4) scrollBy(0, -9); else if (z.y > innerHeight - 50 && t.bottom > innerHeight) scrollBy(0, 9); z.giro = requestAnimationFrame(scorriM) }
+function lasciaM(e, annulla) {
+  const z = presaM; if (!z || e.pointerId !== z.p) return; clearTimeout(z.timer); presaM = null; if (!z.g) return;
+  cancelAnimationFrame(z.giro); z.g.remove(); z.b.classList.remove('presaM'); document.body.classList.remove('trascinaM', 'togliM', 'mettiM'); $('#m-griglia')?.classList.remove('sopra'); ingoiaM = Date.now() + 120;
+  if (annulla || !$('#m-griglia')) return; const su = sopraM(z);
+  if (!z.dalMazzo && su) cambiaMazzo(z.id, true); else if (z.dalMazzo && !su) DB[z.id].stella ? togliCielo(z.id) : cambiaMazzo(z.id, false);
+}
+vista.addEventListener('pointerdown', e => {
+  if (e.button || presaM || !$('#mieP')) return; const b = e.target.closest('.officina [data-slot],.mieP [data-carta]'); if (!b) return;
+  presaM = { b, id: b.dataset.slot || b.dataset.carta, dalMazzo: !!b.dataset.slot, p: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' };
+  if (!presaM.mouse) presaM.timer = setTimeout(sollevaM, 190);
+});
+addEventListener('pointermove', e => {
+  const z = presaM; if (!z || e.pointerId !== z.p) return; z.x = e.clientX; z.y = e.clientY;
+  if (z.g) return spostaM(z); if (Math.hypot(z.x - z.x0, z.y - z.y0) < 8) return;
+  if (z.mouse) sollevaM(); else { clearTimeout(z.timer); presaM = null } // il dito si è mosso subito: sta scorrendo la pagina
+});
+addEventListener('pointerup', e => lasciaM(e)); addEventListener('pointercancel', e => lasciaM(e, true));
+vista.addEventListener('touchmove', e => { if (presaM?.g && e.cancelable) e.preventDefault() }, { passive: false });
+for (const t of ['contextmenu', 'dragstart']) vista.addEventListener(t, e => { if (e.target.closest('.tavolaM,.mieP')) e.preventDefault() });
+document.addEventListener('click', e => { if (Date.now() < ingoiaM) { e.stopPropagation(); e.preventDefault() } ingoiaM = 0 }, true);
 const ridisegna = () => { if (document.body.dataset.vista !== 'mazzo') return; const y = scrollY; VISTE.mazzo(); scrollTo(0, y) };
 const voceCielo = (c, m) => { const no = m ? mancanti(c, m) : []; return no.length ? `Nel mazzo manca ${no.map(nomeUnione).join(' e ')}.` : '' };
 function scegliCielo() {
@@ -252,7 +323,7 @@ function scegliCielo() {
   finestra.scrollTop = y;
 }
 finestra.addEventListener('click', e => {
-  const b = e.target.closest('[data-cielo-id],[data-cielo-auto]'); if (!b || b.disabled) return; const m = S.mazzi[S.scelto], id = b.dataset.cieloId;
+  const b = e.target.closest('[data-cielo-id],[data-cielo-auto]'); if (!b || b.disabled) return; const m = S.mazzi[S.scelto], id = b.dataset.cieloId; ricorda();
   if (id) { const c = [...cieloMazzo()]; m.cielo = c.includes(id) ? c.filter(x => x !== id) : [...c, id] } else m.cielo = null;
   suona('carta'); salva(); scegliCielo(); const y = scrollY; VISTE.mazzo(); scrollTo(0, y);
 });
@@ -286,19 +357,16 @@ const VISTE = {
   },
   mazzo() {
     if (!S) return vai('gioca');
-    const m = S.mazzi[S.scelto].carte, conta = id => m.filter(x => x === id).length, cielo = cieloMazzo();
-    if (postoScelto && !m.includes(postoScelto[0]) && !cielo.includes(postoScelto[0])) postoScelto = null;
+    const m = S.mazzi[S.scelto].carte, conta = id => m.filter(x => x === id).length;
+    if (postoScelto && !m.includes(postoScelto[0]) && !cieloMazzo().includes(postoScelto[0])) postoScelto = null;
     const testa = `<div class="barraMazzo"><div class="linguette schedeM" role="group" aria-label="Sezione"><button data-scheda="mazzo" aria-pressed="${schedaM === 'mazzo'}">I miei mazzi</button><button data-scheda="collezione" aria-pressed="${schedaM !== 'mazzo'}">Collezione</button></div>`;
     if (schedaM === 'mazzo') {
-      const attese = [0, 1, 2, 3].map(r => m.filter(id => DB[id].tipo === 'creatura' && DB[id].r === r).length), mx = Math.max(1, ...attese), n = {}; for (const id of m) if (DB[id].arc) n[DB[id].arc] = (n[DB[id].arc] || 0) + 1;
-      const arc = Object.entries(n).filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]);
-      vista.innerHTML = `<section class="officina">${testa}<div class="linguette" role="group" aria-label="Mazzi">${S.mazzi.map((x, i) => `<button data-mazzo="${i}" aria-pressed="${i === S.scelto}"><span>${nomeMazzo(i)}</span><small>${x.carte.length ? n1(x.carte.length, 'carta', 'carte') : 'vuoto'}</small></button>`).join('')}</div><div class="titoloM"><h1>${nomeMazzo()}</h1><button class="mini" data-rinomina><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.600V20h3.400L18.300 9.100l-3.400-3.400zM16.200 4.400l3.400 3.400 1.200-1.200a1.500 1.500 0 0 0 0-2.100l-1.300-1.300a1.500 1.500 0 0 0-2.100 0z"/></svg>Rinomina</button></div>
-      <p class="conto ${pronto(m) ? 'pieno' : ''}"><b>${m.length}</b> di ${REGOLE.mazzoMax} carte${m.length < REGOLE.mazzoMin ? `, ne servono almeno ${REGOLE.mazzoMin}` : ''}<small>${gemma(4)} ${quante(m, 4)} di ${LIMITI[4]} epiche ${gemma(5)} ${quante(m, 5)} di ${LIMITI[5]} leggendarie ${gemma(6)} ${quante(m, 6)} di ${LIMITI[6]} mitica</small></p></div>
-      ${tavolaMazzo(m, cielo)}
-      <div class="azioni sotto"><button class="tasto" data-completa>Creazione automatica</button><button class="tasto vuoto" data-automatico>Crea da una carta</button><button class="tasto rischio" data-svuota ${m.length ? '' : 'disabled'}>Svuota</button></div>
-      <div class="riassuntoM"><ul class="tipiM" aria-label="Composizione del mazzo">${[['creatura', 'Creatura', 'Creature'], ['strategia', 'Strategia', 'Strategie'], ['insidia', 'Insidia', 'Insidie'], ['arena', 'Arena', 'Arene']].map(([t, u, p]) => { const k = m.filter(id => DB[id].tipo === t).length; return `<li><b>${k}</b>${k === 1 ? u : p}</li>` }).join('')}</ul>
-      <div class="curva" aria-label="Creature per rintocchi di viaggio">${attese.map((n, r) => `<span><i style="height:${n / mx * 34}px"></i>${n}<small>viaggio ${r}</small></span>`).join('')}</div>
-      ${arc.length ? `<p class="arcM">Archetipi: ${arc.map(([a, k]) => `<b>${ARCHETIPI[a].nome} ${k}</b>`).join(' ')}</p>` : ''}</div></section>`; return;
+      const p = partiMazzo(m);
+      vista.innerHTML = `<section class="officina">${testa}<div class="linguette" id="m-schede" role="group" aria-label="Mazzi">${p.schede}</div><div class="titoloM"><h1>${nomeMazzo()}</h1><button class="mini" data-rinomina><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.600V20h3.400L18.300 9.100l-3.400-3.400zM16.200 4.400l3.400 3.400 1.200-1.200a1.500 1.500 0 0 0 0-2.100l-1.300-1.300a1.500 1.500 0 0 0-2.100 0z"/></svg>Rinomina</button><button class="mini" data-duplica ${m.length ? '' : 'disabled'}>Duplica</button></div>
+      <div class="azioni tre"><button class="tasto" data-completa>Automatica</button><button class="tasto vuoto" data-automatico>Da una carta</button><button class="tasto rischio" data-svuota ${m.length ? '' : 'disabled'}>Svuota</button></div>
+      <details class="riassuntoM" ${statAperte ? 'open' : ''}><summary>Composizione del mazzo <i>${consigliMazzo(m).length ? n1(consigliMazzo(m).length, 'consiglio', 'consigli') : ''}</i></summary><div id="m-stat">${p.stat}</div></details></div>
+      <div class="banchetto"><div class="colM"><div class="tavolaM" id="m-griglia">${p.griglia}</div><div id="m-stelle">${p.stelle}</div></div>${listaMie(m)}</div></section>`;
+      $('.officina').style.setProperty('--testa', $('#testa').offsetHeight + 'px'); $('.riassuntoM').addEventListener('toggle', e => { statAperte = e.target.open }); filtraP(); return;
     }
     const lista = CARTE.filter(c => (filtro.casa < 0 || c.casa === filtro.casa) && (!filtro.tipo || c.tipo === filtro.tipo) && (!filtro.el || c.el === filtro.el) && (!filtro.mie || S.coll[c.id]) && (!filtro.ecc || eccesso(c.id)) && (!filtro.arc || c.arc === filtro.arc) && (!filtro.rar || c.rar === filtro.rar) && (!filtro.serie || (c.serie || 1) === filtro.serie)).sort((a, b) => !S.coll[a.id] - !S.coll[b.id]);
     const tot = CARTE.filter(c => S.coll[c.id]).length;
@@ -390,7 +458,7 @@ function misuraFluido(tra, prove) {
   setTimeout(() => { if (document.body.dataset.vista !== 'gioca' || document.hidden || scrollY > 200) { fluido = null; return } let n = 0; const t = performance.now(), f = ora => { n++; if (ora - t < 1200) requestAnimationFrame(f); else if (n < 34 && !document.hidden) { if (prove > 1) return misuraFluido(4000, prove - 1); fluido = false; document.body.classList.add('leggero') } }; requestAnimationFrame(f) }, tra);
 }
 const lontano = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('lontano', !e.isIntersecting)));
-let schedaM = 'mazzo'; // la schermata Mazzo ha due sezioni: i mazzi e la collezione
+let statAperte = false, schedaM = 'mazzo'; // la schermata Mazzo ha due sezioni: i mazzi e la collezione
 const filtro = { casa: -1, tipo: '', el: '', mie: true, ecc: false, rar: 0, serie: 0, arc: '' };
 const quante = (m, r) => m.filter(id => DB[id].rar === r).length;
 // Si può aggiungere? copie possedute, 40 carte, limiti di epiche, leggendarie e mitiche
@@ -559,12 +627,19 @@ vista.addEventListener('click', e => {
   else if ('chiudiB' in d) chiudiBustine();
   else if ('automatico' in d) scegliGuida();
   else if ('rinomina' in d) rinominaMazzo();
+  else if ('duplica' in d) duplicaMazzo();
+  else if ('annulla' in d) annullaMazzo();
+  else if (d.solo) { cercaP.solo = cercaP.solo === d.solo ? '' : d.solo; for (const x of $$('[data-solo]')) x.setAttribute('aria-pressed', x.dataset.solo === cercaP.solo); filtraP() }
+  else if ('azzera' in d) { Object.assign(cercaP, { tipo: '', casa: -1, rar: 0, el: '', arc: '', nome: '', solo: '' }); $('#mieP').outerHTML = listaMie(m); filtraP() }
   else if ('cielo' in d) scegliCielo();
   else if (d.scheda) { schedaM = d.scheda; suona('carta'); VISTE.mazzo() }
   else if (d.slot) toccaPosto(b);
-  else if ('libero' in d) scegliCarte();
+  else if ('libero' in d) { const t = $('#mieP').getBoundingClientRect().top - $('#m-griglia').offsetHeight - $('#testa').offsetHeight - 12; if (innerWidth < 900) scrollBy({ top: t, behavior: ridotto() ? 'auto' : 'smooth' }) }
+  else if (d.metti || d.leva) cambiaMazzo(d.metti || d.leva, !!d.metti);
+  else if ('tipoP' in d) { cercaP.tipo = d.tipoP; for (const x of $$('.chipP button')) x.setAttribute('aria-pressed', x === b); filtraP() }
+  else if (d.meno && schedaM === 'mazzo') cambiaMazzo(d.meno, false);
   else if ('completa' in d) proponiAutomatico();
-  else if (d.viaCielo) { S.mazzi[S.scelto].cielo = cieloMazzo().filter(x => x !== d.viaCielo); postoScelto = null; suona('carta'); salva(); ridisegna() }
+  else if (d.viaCielo) togliCielo(d.viaCielo);
   else if (d.arcaico) { Object.assign(filtro, { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: d.arcaico }); schedaM = 'collezione'; vai('mazzo') }
   else if (d.elenco) { elencoDi = +d.elenco; vai('elenco') }
   else if (d.riscuoti) { const n = riscuoti(+d.riscuoti), y = scrollY; if (n) { suona('leggenda'); VISTE.elenco(); scrollTo(0, y); avvisa(`Hai ricevuto ${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[d.riscuoti - 1].nome}.`) } }
@@ -574,9 +649,10 @@ vista.addEventListener('click', e => {
     const y = scrollY, chiave = Object.entries(d)[0];
     if (d.mazzo) S.scelto = +d.mazzo;
     if (!d.piu) postoScelto = null;
+    if (!d.mazzo) ricorda();
     if (d.piu && entra(m, d.piu)) m.push(d.piu);
     if (d.meno) m.splice(m.indexOf(d.meno), 1);
-    if ('svuota' in d) { m.length = 0; S.mazzi[S.scelto].cielo = null }
+    if ('svuota' in d) { m.length = 0; S.mazzi[S.scelto].cielo = null; avvisa('Mazzo svuotato. Se cambi idea, premi Annulla.') }
     suona('carta'); salva(); VISTE.mazzo(); scrollTo(0, y);
     $(`[data-${chiave[0]}="${chiave[1]}"]`)?.focus({ preventScroll: true });
   }
