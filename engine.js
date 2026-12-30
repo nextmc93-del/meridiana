@@ -384,13 +384,13 @@ class Duello {
     if (m.a === 'attacca') return this.attacca(m.u, m.tg);
     if (m.a === 'schiera') { p.usato.schiera = true; const k = p.campo.findIndex(c => c?.u === m.u);[p.campo[0], p.campo[k]] = [p.campo[k], p.campo[0]]; const c = p.campo[0], celata = !c.vista; c.vista = true; this.emit('schiera', { i, u: m.u, id: c.id }); if (celata) this.maschera(c, i); return }
     if (m.a === 'sabbia') {
-      p.sabbia -= CLESSIDRA[m.s].costo; p.usato[m.s] = true; this.emit('sabbia', { i, s: m.s, tg: m.tg });
+      p.sabbia -= CLESSIDRA[m.s].costo; p.usato[m.s] = true; this.emit('sabbia', { i, potere: m.s, tg: m.tg });
       if (m.s === 'affretta') return this.fx([['tick', 'T', 1]], i, { tg: m.tg });
       if (m.s === 'lancetta') return this.cambiaOra((G.ora + 1) % 4, { i, spinta: true });
       if (m.s === 'raddoppia') { p.usato.extra = true; return }
       const [o] = p.cimitero.splice(this.ultimaCaduta(i), 1); p.mano.push(o); this.emit('ritorna', { i, id: o.id }); return this.miraggio(o, i);
     }
-    if (m.a === 'meridiana') { p.quadrante = [0, 0, 0, 0]; this.emit('meridiana', { i, s: m.s }); return this.fx(MERIDIANA[m.s].fx, i, {}) }
+    if (m.a === 'meridiana') { p.quadrante = [0, 0, 0, 0]; this.emit('meridiana', { i, potere: m.s }); return this.fx(MERIDIANA[m.s].fx, i, {}) }
     if (m.a === 'bonus') { p.usato.bonus = true; this.emit('bonus', { i, id: G.arena.id, tg: m.tg }); return this.fx(DB[G.arena.id].fx, i, { tg: m.tg }) }
     if (m.a === 'unisci') {
       const [h] = p.cielo.splice(p.cielo.findIndex(c => c.u === m.c), 1), mat = m.mat.split(',').map(Number); p.usato.unione = true; const prima = this.attivi(i, 'unione');

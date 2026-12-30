@@ -355,7 +355,7 @@ function concludiModo(vinto) {
     tasti = `${vinto ? poi < 0 ? '' : `<button class="tasto" data-m="enigma" data-v="${poi}">Prossimo enigma</button>` : `<button class="tasto" data-m="enigma" data-v="${m.k}">Riprova</button><button class="tasto vuoto" data-m="aiuto" data-v="${m.k}">Aiuto</button>`}<a class="tasto vuoto" href="#enigmi">Tutti gli enigmi</a>`;
   }
   S.soldi += g; const tr = controllaTraguardi(); salva(); salvaDuello(); soldi(); suona(vinto ? 'vince' : 'perde'); const tot = g + tr.reduce((a, x) => a + x[2], 0);
-  apriFinestra(`<div class="esito ${vinto ? 'si' : 'no'}">${ritratto(rivale)}<h2>${vinto ? 'Vittoria' : 'Sconfitta'}</h2><p>${testo}</p>${tot ? `<p class="guadagnati"><b>+${tot}</b> granelli</p>` : ''}${sotto}${voci.length || tr.length ? `<ul class="voci">${voci.map(x => `<li>${x}</li>`).join('')}${tr.map(x => `<li>${x[3]}<b>+${x[2]}</b></li>`).join('')}</ul>` : ''}<div class="tasti">${tasti}</div></div>`); if (vinto) festeggia();
+  apriFinestra(`<div class="esito ${vinto ? 'si' : 'no'}">${ritratto(rivale)}<h2>${vinto ? 'Vittoria' : m.t === 'enigma' ? 'Non ancora' : 'Sconfitta'}</h2><p>${testo}</p>${tot ? `<p class="guadagnati"><b>+${tot}</b> granelli</p>` : ''}${sotto}${voci.length || tr.length ? `<ul class="voci">${voci.map(x => `<li>${x}</li>`).join('')}${tr.map(x => `<li>${x[3]}<b>+${x[2]}</b></li>`).join('')}</ul>` : ''}<div class="tasti">${tasti}</div></div>`); if (vinto) festeggia();
 }
 
 /* ---- Schermate ---- */
