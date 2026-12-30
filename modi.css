@@ -1,0 +1,122 @@
+/* Schermate delle modalità speciali: Spedizione, boss, draft, sfide della settimana, enigmi */
+.modi h2{margin:30px 0 14px}
+.speciali .modo{min-height:clamp(104px,15dvh,140px)}
+.modoV{max-width:760px;margin:0 auto}
+.modoV h1 small{display:block;font:700 15px/1.3 var(--tit);color:var(--segno)}
+.modoV h2{margin:22px 0 6px;color:#ffe7b3}
+.modoV h3{margin:18px 0 6px;color:#ffe7b3}
+.modoV>.tasti,.schedaX .tasti,.incontroX .tasti{justify-content:center;margin:18px 0}
+.modoV>.tasto.grosso{display:flex;margin:14px 4px}
+.modoV button:disabled{cursor:default}
+.viandanti{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 4px}
+.viandanti button{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;min-height:190px;padding:10px;border-radius:12px;overflow:hidden;color:var(--carta);text-align:left;box-shadow:var(--filetto)}
+.viandanti .art{position:absolute;inset:0;height:100%;z-index:-1}
+.viandanti .art::after{content:"";position:absolute;inset:0;background:linear-gradient(#1b0a1400 35%,#1b0a14e6 82%)}
+.viandanti b{font:700 16px/1.15 var(--tit);color:#ffe7b3}
+.viandanti small{font-size:14px;line-height:1.2}
+.viandanti [aria-pressed=true]{box-shadow:0 0 0 2px #1b0a14,0 0 0 5px var(--segno),0 0 24px #ffd98a90}
+.schedaX,.offertaX,.offertaP,.rigaM,.bossX,.fasiB>li{background:linear-gradient(#3a1230,#220b1c);box-shadow:var(--filetto);border-radius:10px}
+.schedaX{padding:4px 18px 16px;margin:18px 4px}
+.poteriL,.offerteX,.fasiB,.mappaX{list-style:none;margin:10px 0;padding:0}
+.poteriL li{display:flex;gap:10px;align-items:center;margin:9px 0;text-align:left}
+.poteriL img,.offertaP>img{flex:none;width:36px;height:36px}
+.poteriL b,.offertaP b{display:block;color:#ffe7b3}
+.poteriL span{line-height:1.3}
+.gradiX{display:flex;flex-wrap:wrap;gap:12px;margin:10px 4px}
+.gradiX button{width:46px;height:46px;border-radius:50%;background:var(--fumo);box-shadow:0 0 0 1.5px #c9943c;color:#ffe7b3;font:700 18px/1 var(--tit)}
+.gradiX [aria-pressed=true]{background:var(--oro);color:#33101f}
+.gradiX :disabled{opacity:.35}
+.spedX{position:relative}
+.fondaleX{position:fixed;inset:0;z-index:-1;opacity:.3;pointer-events:none}
+.fondaleX .art{height:100%}
+.fondaleX::after{content:"";position:absolute;inset:0;background:linear-gradient(#1b0a1466,#1b0a14)}
+.testaX{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 14px;padding:10px 12px;border-radius:10px;background:#1b0a14ee;box-shadow:0 0 0 1.5px #c9943c}
+.vitaX{position:relative;flex:1 1 100%;height:26px;border-radius:13px;overflow:hidden;background:#0008;box-shadow:0 0 0 1.5px #c9943c}
+.vitaX i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ff8f7a,#b5293c)}
+.vitaX b{position:relative;display:block;text-align:center;font:700 15px/26px var(--tit);color:#fff;text-shadow:0 1px 3px #000}
+.moneteX b{color:var(--segno);font-size:18px}
+.testaX .mini{min-height:40px;white-space:nowrap}
+.moneteX{flex:1}
+.offerteX{display:grid;gap:14px}
+.offertaX{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:12px;margin:0 4px}
+.offertaX>button{padding:0;width:112px}
+.offertaX>div{display:flex;flex-direction:column;align-items:start;gap:4px;min-width:0}
+.offertaX b{font:700 17px/1.2 var(--tit);color:#ffe7b3}
+.offertaX small{color:#e8c9a8;font-size:14px}
+.offertaX p{margin:2px 0 6px;line-height:1.32}
+.offertaX em{font-style:normal;font-size:14px;color:#cfe0ff}
+.offertaX .tasto{margin-top:auto}
+.offertaX.rar4{box-shadow:var(--filetto),0 0 18px #c86bff80}
+.offertaX.rar5,.offertaX.rar6{box-shadow:var(--filetto),0 0 20px #ffb21e90}
+.offertaP{display:flex;align-items:center;gap:12px;padding:12px;margin:0 4px}
+.offertaP>div{flex:1;min-width:0}
+.offertaP p{margin:3px 0 0;line-height:1.3}
+.offertaP b small{margin-left:8px;padding:1px 8px;border-radius:9px;background:var(--segno);color:#33101f;font:800 12px/1.5 inherit}
+.offertaP .tasto,.offertaX .tasto{width:auto;white-space:nowrap}
+.listaR{display:grid;gap:13px;margin:16px 4px}
+.rigaM{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:9px 14px;color:var(--carta);text-align:left}
+.rigaM>span:not(.art){flex:1;min-width:0}
+.rigaM>.art{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #c9943c}
+.rigaM>img{flex:none;width:40px;height:40px;object-fit:contain}
+.rigaM b{display:block;color:#ffe7b3}
+.rigaM small{display:block;font-size:14.5px;line-height:1.25}
+.rigaM em{flex:none;font-style:normal;color:#ff9f8a;font-weight:700}
+.rigaM:disabled{opacity:.5}
+.mappaX li{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:0 4px 30px}
+.mappaX li+li::before{content:"";position:absolute;left:50%;top:-26px;height:22px;border-left:3px dotted #c9943c}
+.mappaX .passatoX{opacity:.35}
+.mappaX .quiX .rigaM{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 4px var(--segno),0 0 20px #ffd98a70}
+.mappaX .quiX .rigaM:disabled{opacity:1}
+.mappaX .arduo{background:linear-gradient(#5a1d1d,#2c0b12)}
+.mappaX .boss{min-height:84px;background:linear-gradient(#4a1a5a,#1b0a24)}
+.mappaX .boss>.art{width:68px;height:68px}
+.incontroX{text-align:center;margin-top:12px}
+.incontroX>.art{display:block;height:min(300px,36vh);border-radius:12px;overflow:hidden;box-shadow:var(--filetto)}
+.incontroX .rigaM{justify-content:center;text-align:center}
+.abbandona .tasto{min-height:44px;font-size:14.5px;opacity:.85}
+.listaB{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin:18px 4px}
+.bossX{display:flex;gap:14px;align-items:stretch;padding:0;overflow:hidden;color:var(--carta);text-align:left;min-height:138px}
+.bossX>.art{flex:none;width:112px;height:auto}
+.bossX>span:not(.art){flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:12px 12px 12px 0}
+.bossX b{font:700 17px/1.2 var(--tit);color:#ffe7b3}
+.bossX q,.bossX i{font-style:normal;line-height:1.28}
+.bossX q{font-style:italic}
+.bossX small{color:#e8c9a8;font-size:14px}
+.bossX.vinta{opacity:.72}
+.bossX:disabled{opacity:.5}
+.schedaB>.art{display:block;height:180px;border-radius:10px;overflow:hidden}
+.guida .fasiB{padding:0}
+.fasiB>li{margin:12px 3px;padding:8px 14px}
+.fasiB h3{margin:4px 0;color:#ffe7b3}
+.fasiB h3 small{display:block;font:400 14px/1.3 Alegreya,Georgia,serif;color:#e8c9a8}
+.fasiB .quiX{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 4px var(--segno)}
+.fasiB .passatoX{opacity:.5}
+.premiX{margin:14px auto;border-collapse:collapse;min-width:min(330px,100%)}
+.premiX td,.premiX th{padding:7px 16px;text-align:center;border-bottom:1px solid #c9943c55}
+.premiX th{color:#ffe7b3}
+.premiX .mio{background:#ffd98a26}
+.esitiX{display:flex;gap:10px;align-items:center;justify-content:center;margin:16px 0}
+.esitiX i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 2px #c9943c}
+.esitiX .si{background:var(--oro)}
+.esitiX .no{background:#b5293c}
+.esitiX span{width:18px}
+.mazzoX button{position:relative;padding:0}
+.quanteX{position:absolute;right:-4px;top:-6px;z-index:3;min-width:28px;padding:3px 5px;border-radius:14px;background:var(--oro);color:#33101f;font:800 14px/1.4 inherit;font-style:normal;text-align:center}
+.unaX{width:150px;margin:12px auto}
+.raccontoX{text-align:center}
+.raccontoX .tasti{justify-content:center}
+/* Sul tavolo */
+.poteriB{flex:none;color:var(--segno)!important}
+.persona .tacca{position:absolute;bottom:0;width:3px;height:100%;margin-left:-1px;background:#ffe7b3;box-shadow:0 0 4px #000;z-index:2}
+.faseB{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(420px,88%);margin:auto;text-align:center}
+.faseB .art{width:170px;height:170px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #d9a548,0 0 50px #ff6a2b}
+.faseB b{font:700 30px/1.1 var(--tit);color:#ffe7b3;text-shadow:0 2px 10px #000}
+.faseB p{margin:0;padding:8px 14px;border-radius:10px;background:#1b0a14e0;color:var(--carta)}
+@media (max-width:620px){.viandanti{grid-template-columns:repeat(2,minmax(0,1fr))}.viandanti button{min-height:150px}.offertaX{grid-template-columns:96px 1fr;gap:12px;padding:10px}.offertaX>button{width:96px}.offertaP{flex-wrap:wrap}.offertaP .tasto{margin-left:auto}.bossX>.art{width:96px}}
+.enigmiX{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px;margin:18px 4px}
+.enigmiX button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:10px;background:linear-gradient(#3a1230,#220b1c);box-shadow:var(--filetto);color:var(--carta)}
+.enigmiX img{width:30px;height:30px}
+.enigmiX b{font:700 24px/1 var(--tit);color:#ffe7b3}
+.enigmiX .risolto{background:linear-gradient(#7a5a1c,#3a2408)}
+.enigmiX .prossimoX{box-shadow:0 0 0 1.5px #1b0a14,0 0 0 4px var(--segno),0 0 18px #ffd98a80}
+@media (max-width:390px){.poteriB~.manoLui .ventaglioR{display:none}}
