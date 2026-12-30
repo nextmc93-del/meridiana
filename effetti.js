@@ -85,20 +85,22 @@ async function assalto(a, b, casa, { ferma = false, forza = 100, diretto = false
 }
 // Un globo di luce viaggia da un punto all'altro
 function dardo(da, a, col, ms = 380) {
-  if (ridotto() || !da || !a) return Promise.resolve(); const d = ritmo(ms), t0 = performance.now(), cx = (da.x + a.x) / 2 + (da.y - a.y) * .3, cy = (da.y + a.y) / 2 + (a.x - da.x) * .3; suona('dardo');
+  if (ridotto() || !da || !a) return Promise.resolve(); const d = ritmo(ms), t0 = performance.now(), cx = (da.x + a.x) / 2 + (da.y - a.y) * .3, cy = (da.y + a.y) / 2 + (a.x - da.x) * .3; setTimeout(() => suona('dardo'), ritmo(170)); // il suono si chiude quando il globo arriva
+ 
   return new Promise(ok => { const passo = t => { const k = Math.max(0, Math.min(1, (t - t0) / d)), e = k * k, x = (1 - e) ** 2 * da.x + 2 * (1 - e) * e * cx + e * e * a.x, y = (1 - e) ** 2 * da.y + 2 * (1 - e) * e * cy + e * e * a.y; particella({ x, y, v: .12, s: 13, c: '#fff' }); scoppio(x, y, col, { n: 4, vel: 70, g: 0, vita: .45, s: 7 }); k < 1 ? requestAnimationFrame(passo) : ok() }; requestAnimationFrame(passo) });
 }
 // Una carta vola da un riquadro al suo posto e ci cade sopra
 async function atterra(x, da, casa, piatto) {
   if (!x || !da || ridotto()) return; const r = posto(x), g = copia(x, r); x.style.visibility = 'hidden';
+  if (!piatto) setTimeout(() => suona('evoca'), ritmo(230));
   const k = da.w / r.w; await muta(g, [{ transform: `translate(${da.x - r.x}px,${da.y - r.y}px) scale(${k})` }, { transform: `translate(${(da.x - r.x) * .25}px,${(da.y - r.y) * .25 - 34}px) scale(1.25) rotate(-5deg)`, offset: .62 }, { transform: 'none' }], piatto ? 280 : 430, { easing: 'ease-in' });
-  g.remove(); x.style.visibility = ''; suona('gioca'); if (piatto) return;
+  g.remove(); x.style.visibility = ''; if (piatto) return suona('gioca');
   scoppio(r.x, r.y + r.h * .45, ['#fdeee0', ...TINTE[casa]], { n: 18, vel: 200, g: 60, vita: .5, s: 5, largo: r.w * .35 });
 }
 // Il sigillo si spezza e la carta si gira
 async function apertura(vecchia, x, casa) {
   if (!x || ridotto()) return; const r = posto(x); x.style.visibility = 'hidden';
-  if (vecchia) { const g = copia(vecchia, r); await muta(g, [0, -1.5, 2, -2.5, 3, 0].map((a, i) => ({ transform: `rotate(${a}deg) scale(${1 + i * .02})`, filter: `brightness(${1 + i * .22})` })), 300); suona('apre'); await muta(g, [{ transform: 'scaleX(1.1)', filter: 'brightness(2)' }, { transform: 'scaleX(0)', filter: 'brightness(3)' }], 110, { easing: 'ease-in' }); g.remove() } else suona('apre');
+  if (vecchia) { const g = copia(vecchia, r); await muta(g, [0, -1.5, 2, -2.5, 3, 0].map((a, i) => ({ transform: `rotate(${a}deg) scale(${1 + i * .02})`, filter: `brightness(${1 + i * .22})` })), 300); suona('risveglio'); await muta(g, [{ transform: 'scaleX(1.1)', filter: 'brightness(2)' }, { transform: 'scaleX(0)', filter: 'brightness(3)' }], 110, { easing: 'ease-in' }); g.remove() } else suona('risveglio');
   x.style.visibility = ''; anello(r.x, r.y, '#fff3c9', r.w * 1.2, .6); anello(r.x, r.y, TINTE[casa][1], r.w * .8, .45);
   scoppio(r.x, r.y, ['#ffd98a', ...TINTE[casa]], { n: 26, vel: 300, f: 't', s: 5, g: 240 }); scoppio(r.x, r.y, ['#fff3c9'], { n: 14, vel: 360, f: 's', g: 0, vita: .5 });
   await muta(x, [{ transform: 'scaleX(0) scaleY(1.1)', filter: 'brightness(3)' }, { transform: 'scale(1.12)', filter: 'brightness(1.4)', offset: .55 }, { transform: 'none', filter: 'none' }], 300);
@@ -137,6 +139,7 @@ function festeggia(piena = true) {
 finestra.addEventListener('close', () => festa?.fine());
 // I granelli vinti salgono da zero al totale
 function contaPremio() {
+  if ($('.guadagnati', finestra)) setTimeout(() => suona('granelli'), 1100);
   const b = $('.guadagnati b', finestra), n = parseInt(b?.textContent.replace('+', '')); if (!n || ridotto()) return; const t0 = performance.now() + 350;
   const f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 900)); b.textContent = '+' + Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(f) }; f(0);
 }

@@ -109,7 +109,7 @@ function aggiornaConverti(d = 0) {
 }
 finestra.addEventListener('click', e => {
   const q = e.target.closest('[data-quante]'); if (q) return aggiornaConverti(+q.dataset.quante);
-  const v = e.target.closest('[data-converti]'); if (v) { const x = v.closest('.converti'), g = converti(x.dataset.id, +x.dataset.n), y = scrollY; finestra.close(); suona('bene'); soldi(); VISTE[document.body.dataset.vista](); scrollTo(0, y); avvisa(`Hai ricevuto ${g} granelli.`); return }
+  const v = e.target.closest('[data-converti]'); if (v) { const x = v.closest('.converti'), g = converti(x.dataset.id, +x.dataset.n), y = scrollY; finestra.close(); suona('granelli'); soldi(); VISTE[document.body.dataset.vista](); scrollTo(0, y); avvisa(`Hai ricevuto ${g} granelli.`); return }
   const mz = e.target.closest('[data-prendi]'); if (mz) return prendiMazzo(+mz.dataset.prendi);
   const pv = e.target.closest('[data-prova]'); if (pv) { finestra.close(); provaMazzo(+pv.dataset.prova, ricomincia); return iniziaLezione(0) }
   if (e.target.closest('[data-ricomincia]')) { finestra.close(); ricomincia = true; return vai('gioca') }
@@ -120,7 +120,7 @@ finestra.addEventListener('click', e => {
 });
 let timerAvviso;
 function avvisa(t) { if ($('#duello') && !finestra.open) return avvisaTavolo(t); const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
-function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.length > 2 ? `${n.length} traguardi raggiunti: +${n.reduce((a, t) => a + t[2], 0)} granelli` : n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('bene') } return n }
+function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.length > 2 ? `${n.length} traguardi raggiunti: +${n.reduce((a, t) => a + t[2], 0)} granelli` : n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('granelli') } return n }
 
 function soldi() { $('#soldi').innerHTML = S ? `<b>${S.soldi}</b> granelli` : '' }
 
@@ -660,13 +660,13 @@ async function avantiBustina() {
     if (!valida()) return; if (!k) suona('tonfo');
     await strappa(busta, !!k); if (!valida()) return; aprendo = true; $('.sotto', a).innerHTML = ''; busta.classList.add('strappata');
     // La luce sale dall'apertura e cresce con la carta migliore della bustina
-    const q = posto(busta), forte = alta > 3, lento = k ? .45 : 1, orlo = q.t + q.h * .12; suona(k ? 'strappo' : 'carica');
+    const q = posto(busta), forte = alta > 3, lento = k ? .45 : 1, orlo = q.t + q.h * .12; suona(k ? 'strappo' : 'carica'); if (!k) setTimeout(() => { if (valida()) suona('strappo') }, ritmo(forte ? 900 : 640) - 280); // lo strappo culmina quando la bustina si apre
     muta($('.lembo', busta), [{ opacity: 1 }, { opacity: 0, transform: `translate(${q.w * .5}px,${-q.h * .4}px) rotate(48deg)` }], 480, { fill: 'forwards', easing: 'cubic-bezier(.2,.7,.4,1)' });
     muta($('.fascioB', busta), [{ opacity: 0, transform: 'scaleY(.1)' }, { opacity: 1, transform: 'none' }], 620 * lento, { fill: 'forwards' });
     const scintille = setInterval(() => scoppio(q.x + caso(-q.w * .4, q.w * .4), orlo, ['#fff', a.style.getPropertyValue('--alone')], { n: 3, vel: 120, su: 190, g: 60, vita: .8, s: 3 }), 45);
     await muta(busta, [0, 1, -1.4, 1.8, -2.4, 3, -3.4, 3.6].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .012})`, filter: `brightness(${1 + i * .02})` })), (forte ? 900 : 640) * lento); clearInterval(scintille);
     if (!valida()) { aprendo = false; return }
-    if (!k) suona('strappo'); lampo(forte ? a.style.getPropertyValue('--alone') : '#ffe9b0', forte ? .75 : .45); anello(q.x, orlo, '#fff', q.w * 1.5, .6); if (forte) anello(q.x, orlo, a.style.getPropertyValue('--alone'), q.w * 2.4, .9);
+    lampo(forte ? a.style.getPropertyValue('--alone') : '#ffe9b0', forte ? .75 : .45); anello(q.x, orlo, '#fff', q.w * 1.5, .6); if (forte) anello(q.x, orlo, a.style.getPropertyValue('--alone'), q.w * 2.4, .9);
     scoppio(q.x, orlo, ['#ffd98a', '#fff', ...TINTE.flat()], { n: forte ? 90 : 55, vel: 560, su: 160, f: 't', s: 6 }); scoppio(q.x, orlo, ['#fff', '#ffe9b0'], { n: 26, vel: 640, f: 's', g: 0, vita: .5 });
     // Il corpo della bustina scende e le carte ne escono
     const vuota = copia(busta, q); muta(vuota, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(26%) scale(.96)', opacity: 1, offset: .45 }, { transform: 'translateY(120%) scale(.85) rotate(4deg)', opacity: 0 }], k ? 420 : 640, { fill: 'forwards', easing: 'ease-in' }).then(() => vuota.remove()); da = q;
@@ -694,7 +694,7 @@ function riepilogo() {
 function gira(b) {
   if (!b.dataset.gira) return; const id = b.dataset.gira; delete b.dataset.gira;
   const f = () => { const nuova = b.parentNode.classList.contains('inedita'); b.innerHTML = cartina(id) + (nuova ? NUOVA : ''); b.dataset.carta = id; b.setAttribute('aria-label', DB[id].nome + (nuova ? ', nuova' : '')); b.parentNode.classList.add('scoperta', 'r' + DB[id].rar); if (!$('#apertura [data-gira]')) comandiBustina() };
-  const r = DB[id].rar, h = DB[id].casa, x = b.parentNode, a = $('#apertura'); if (ridotto()) { suona(r > 4 ? 'leggenda' : r > 2 ? 'rara' : r > 1 ? 'bene' : 'carta'); return f() }
+  const r = DB[id].rar, h = DB[id].casa, x = b.parentNode, a = $('#apertura'); if (ridotto()) { suona(r > 5 ? 'mitica' : r > 4 ? 'leggenda' : r > 2 ? 'rara' : r > 1 ? 'bene' : 'carta'); return f() }
   return gira3(b, x, a, r, h, f);
 }
 // La carta si gira in rilievo. Dalle epiche in su la scena si scurisce e la carta trema; leggendarie e mitiche vengono al centro
@@ -705,7 +705,7 @@ async function gira3(b, x, a, r, h, f) {
     suona('carica'); if (centro) muta(x, [{ transform: 'none' }, { transform: meta }], 420, { fill: 'forwards', easing: 'cubic-bezier(.3,.8,.3,1)' });
     await muta(b, [0, 1, -1.5, 2, -2.5, 3, -3.5, 4, 0].map((g, i) => ({ transform: `rotate(${g}deg) scale(${1 + i * .008})`, filter: `brightness(${1 + i * .13})` })), centro ? 900 : 560);
   }
-  suona(r > 4 ? 'leggenda' : r > 2 ? 'rara' : 'carta');
+  suona(r > 5 ? 'mitica' : r > 4 ? 'leggenda' : r > 2 ? 'rara' : 'carta');
   await muta(b, [giro(0, 1), giro(90, 1.08, 1.5)], 130, { easing: 'ease-in' }); f();
   const p = posto(x); if (r > 2) { const l = document.createElement('i'); l.className = 'raggiC'; x.prepend(l); muta(l, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: .9, transform: 'scale(1.05) rotate(20deg)', offset: .7 }, { opacity: 0, transform: 'scale(1.1) rotate(34deg)' }], r > 4 ? 2300 : r > 3 ? 1500 : 800, { easing: 'linear' }).then(() => l.remove()) }
   scoppio(p.x, p.y, TINTE[h], { n: [0, 0, 10, 26, 48, 70, 100][r], vel: [0, 0, 200, 300, 420, 540, 660][r], f: 't', s: 5 }); if (r > 2) anello(p.x, p.y, '#ffd98a', p.w * [1, 1.2, 1.2, 1.2][r - 3], .6);
@@ -758,7 +758,7 @@ vista.addEventListener('click', e => {
   else if (d.viaCielo) togliCielo(d.viaCielo);
   else if (d.arcaico) { Object.assign(filtro, { casa: -1, tipo: '', el: '', mie: false, ecc: false, rar: 0, serie: 0, arc: d.arcaico }); schedaM = 'collezione'; vai('mazzo') }
   else if (d.elenco) { elencoDi = +d.elenco; vai('elenco') }
-  else if (d.riscuoti) { const n = riscuoti(+d.riscuoti), y = scrollY; if (n) { suona('leggenda'); VISTE.elenco(); scrollTo(0, y); avvisa(`Hai ricevuto ${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[d.riscuoti - 1].nome}.`) } }
+  else if (d.riscuoti) { const n = riscuoti(+d.riscuoti), y = scrollY; if (n) { suona('granelli'); VISTE.elenco(); scrollTo(0, y); avvisa(`Hai ricevuto ${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[d.riscuoti - 1].nome}.`) } }
   else if (d.gira) gira(b);
   else if ('tutte' in d) rivelaTutte();
   else if (d.mazzo || d.piu || d.meno || 'svuota' in d) {
