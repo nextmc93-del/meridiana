@@ -17,6 +17,9 @@ const MISSIONI = {
   difficile: { segno: 'difficile', s: 3, t: n => `Vinci ${n} duelli a Difficile o Estremo`, se: () => S.stat.vittorie >= 15 },
   unioni: { segno: 'stelle', s: 3, t: n => `Unisci ${n} Costellazioni`, se: () => COSTELLAZIONI.filter(c => S.coll[c.id]).length >= 2 },
   ore: { segno: 'ombre', g: 4, s: 20, t: n => `Accendi ${n} ore del quadrante` },
+  disgeli: { segno: 'disgeli', g: 3, s: 15, t: n => `Attiva ${n} effetti Disgelo`, se: () => possedute(c => c.des) >= 4 },
+  sogni: { segno: 'sogni', g: 3, s: 15, t: n => `Attiva ${n} effetti Sogno`, se: () => possedute(c => c.sog) >= 4 },
+  boss: { segno: 'boss', s: 2, t: n => `Sconfiggi ${n} boss`, se: () => S.stat.vittorie >= 15 },
   colpo: { segno: 'strappo', s: 1, t: () => 'Infliggi 200 danni in un colpo' }
 };
 const testoMissione = m => MISSIONI[m.t].t(m.n, m.x);
@@ -74,6 +77,8 @@ function missioneEvento(e, prima) {
   if (e.t === 'apre') segna('risvegli');
   if (e.t === 'strategia') segna('strategie');
   if (e.t === 'insidia') segna('insidie');
+  if (e.t === 'richiamo' && e.nome === 'Disgelo') segna('disgeli');
+  if (e.t === 'richiamo' && e.nome === 'Sogno') segna('sogni');
   if (e.t === 'prova') segna('ore');
   if (e.t === 'unione') segna('unioni');
   if (['evoca', 'strategia', 'insidia', 'arena'].includes(e.t) && !e.presa && DB[e.id]) segna('casa', 1, DB[e.id].casa);
@@ -84,7 +89,7 @@ function missioniDuello(vinto) {
   if (!S || prova) return; const lungo = D.G.turno >= 6;
   if (!rivale.senzaMissioni) {
     if (vinto || lungo) segna('gioca');
-    if (vinto && (lungo || !rivale.amico)) { segna('vinci'); if (!rivale.amico) segna('rivali', 1, rivale.id); if (livello > 1 && !rivale.amico && !(rivale.tappa >= 0) && !rivale.modo) segna('difficile') }
+    if (vinto && (lungo || !rivale.amico)) { segna('vinci'); if (rivale.modo?.t === 'boss') segna('boss'); if (!rivale.amico) segna('rivali', 1, rivale.id); if (livello > 1 && !rivale.amico && !(rivale.tappa >= 0) && !rivale.modo) segna('difficile') }
   }
   const toccate = [...avanzate], pagate = aggiornaMissioni(); avanzate = new Set(); if (!toccate.length) return;
   // Il riepilogo entra nella finestra dell'esito, qualunque modalità l'abbia aperta

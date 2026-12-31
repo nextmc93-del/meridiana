@@ -33,7 +33,7 @@ function normalizza(o) {
   const gradi = {}; for (const x of RIVALI) gradi[x.id] = o.gradi ? LIVELLI.map((_, l) => n(o.gradi[x.id]?.[l])) : [0, vinte[x.id], 0, 0];
   const esito = { v: 6, gradi, diff: o.diff === undefined ? 1 : Math.min(3, n(o.diff)), finestra: !!o.finestra, rev: n(o.rev), coll, mazzi, scelto: Math.min(mazzi.length - 1, n(o.scelto)), base: o.base === undefined ? 1 : Math.min(3, n(o.base)), soldi: n(o.soldi), vinte, partite: n(o.partite), anim: Math.min(2, n(o.anim)), musica: Math.min(100, o.musica === undefined ? 60 : n(o.musica)), effetti: Math.min(100, o.effetti === undefined ? o.muto ? 0 : 80 : n(o.effetti)), rapido: !!o.rapido, paga: 1, passi: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => o.paga ? Math.min(20, n(o.passi?.[i])) : 0), // senza "paga" i passi con una mossa non erano stati pagati: le lezioni si possono rifare
     lezioni: o.v >= 4 ? Math.min(511, n(o.lezioni)) : 0, storia: { passo: Math.min(TAPPE_STORIA.length, n(o.storia?.passo)), viste: Math.min(n(o.storia?.passo), n(o.storia?.viste)), perse: n(o.storia?.perse), alleato: ALLEATI[o.storia?.alleato] ? o.storia.alleato : '', compagno: COMPAGNI[o.storia?.compagno] ? o.storia.compagno : '', finale: ['notte', 'tutti'].includes(o.storia?.finale) ? o.storia.finale : '', strada: ['aperta', 'chiusa'].includes(o.storia?.strada) ? o.storia.strada : '' },
-    stat: Object.fromEntries(['tutorial', 'vittorie', 'aperte', 'insidie', 'ombre', 'strappo', 'richiami'].map(k => [k, n(o.stat?.[k])])), presi: (Array.isArray(o.presi) ? o.presi : []).map(n).filter(i => TRAGUARDI[i]),
+    stat: Object.fromEntries(['tutorial', 'vittorie', 'aperte', 'insidie', 'ombre', 'strappo', 'richiami', 'disgeli', 'sogni'].map(k => [k, n(o.stat?.[k])])), presi: [], doti: Object.fromEntries(RIVALI.filter(r => busteRivale(r, 0)).map(r => [r.id, LIVELLI.map((_, l) => !!o.doti?.[r.id]?.[l])])),
     modi: normModi(o.modi),
     // Per espansione: bustine aperte dall'ultima mitica, bustine gratuite da aprire, premi dell'elenco già riscossi
     digiuno: ESPANSIONI.map((_, i) => n(o.digiuno?.[i])), omaggi: ESPANSIONI.map((_, i) => n(o.omaggi?.[i])), tappe: ESPANSIONI.map((_, i) => Math.min(TAPPE.length, n(o.tappe?.[i]))) };
@@ -41,6 +41,9 @@ function normalizza(o) {
   if (!(o.v >= 4)) esito.stat.strappo = Math.floor(esito.stat.strappo / 10);
   // Chi ha salvato con la prima versione tiene le vittorie già fatte
   if (!o.stat) esito.stat.vittorie = Object.values(vinte).reduce((a, b) => a + b, 0);
+  // Prima i traguardi si ricordavano per posizione, e l'elenco è cambiato: valgono come pagati quelli già raggiunti fra i vecchi, gli altri si ricontrollano
+  const presi = Array.isArray(o.presi) ? o.presi : [];
+  esito.presi = TRAGUARDI.filter(t => presi.some(x => typeof x === 'number') ? !TRAGUARDI_NUOVI.has(chiaveT(t)) && valoreStat(t[0], esito) >= t[1] : presi.includes(chiaveT(t))).map(chiaveT);
   return esito;
 }
 function salva() {
@@ -62,11 +65,17 @@ async function collegaRemoto() { // restituisce true se ha trovato progressi pi�
   if (S && !prova && (!r || S.rev > r.rev)) salva();
   return false;
 }
-const valoreStat = k => k === 'storia' ? S.storia.passo : k === 'rivali' ? RIVALI.filter(r => S.vinte[r.id]).length : k === 'difficile' || k === 'estremo' ? RIVALI.filter(r => S.gradi[r.id][k === 'estremo' ? 3 : 2]).length : k === 'stelle' ? COSTELLAZIONI.filter(c => S.coll[c.id]).length : k === 'leggende' || k === 'mitiche' ? RACCOLTA.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && S.coll[c.id]).length : k === 'carte' ? RACCOLTA.filter(c => S.coll[c.id]).length : S.stat[k];
+const chiaveT = t => t[0] + '-' + t[1], TRAGUARDI_NUOVI = new Set('rivali-13 difficile-13 estremo-13 stelle-48 carte-600 carte-800 leggende-40 mitiche-15 boss-1 boss-4 boss-8 disgeli-10 disgeli-60 sogni-10 sogni-60'.split(' '));
+const valoreStat = (k, s = S) => k === 'boss' ? Object.values(s.modi.boss).filter(Boolean).length : k === 'storia' ? s.storia.passo : k === 'rivali' ? RIVALI.filter(r => s.vinte[r.id]).length : k === 'difficile' || k === 'estremo' ? RIVALI.filter(r => s.gradi[r.id][k === 'estremo' ? 3 : 2]).length : k === 'stelle' ? COSTELLAZIONI.filter(c => s.coll[c.id]).length : k === 'leggende' || k === 'mitiche' ? RACCOLTA.filter(c => c.rar === (k === 'mitiche' ? 6 : 5) && s.coll[c.id]).length : k === 'carte' ? RACCOLTA.filter(c => s.coll[c.id]).length : s.stat[k];
 function controllaTraguardi() { // assegna i premi raggiunti e restituisce quelli nuovi
-  const nuovi = TRAGUARDI.map((t, i) => i).filter(i => !S.presi.includes(i) && valoreStat(TRAGUARDI[i][0]) >= TRAGUARDI[i][1]);
-  for (const i of nuovi) { S.presi.push(i); S.soldi += TRAGUARDI[i][2] }
-  return nuovi.map(i => TRAGUARDI[i]);
+  const nuovi = TRAGUARDI.filter(t => !S.presi.includes(chiaveT(t)) && valoreStat(t[0]) >= t[1]);
+  for (const t of nuovi) { S.presi.push(chiaveT(t)); S.soldi += t[2] }
+  return nuovi;
+}
+// Bustine dei rivali più recenti: una volta per difficoltà, anche per le vittorie ottenute prima che ci fosse il premio
+function controllaDoti() {
+  const l = []; for (const r of RIVALI) if (S.doti[r.id]) S.gradi[r.id].forEach((v, g) => { if (v && !S.doti[r.id][g]) { S.doti[r.id][g] = true; const n = busteRivale(r, g); S.omaggi[r.serie - 1] += n; l.push([r, n]) } });
+  return Object.values(l.reduce((o, [r, n]) => { (o[r.serie] ||= [r.serie, 0])[1] += n; return o }, {})).map(([s, n]) => `${n1(n, 'bustina gratuita', 'bustine gratuite')} di ${ESPANSIONI[s - 1].nome}`);
 }
 // Il numero di revisione prosegue, così la nuova partita vale anche sugli altri dispositivi
 function provaMazzo(h, ric) {

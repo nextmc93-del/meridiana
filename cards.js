@@ -1276,7 +1276,7 @@ const RIVALI = [
   { id: 'halla', nome: 'Halla Brinaviva', titolo: 'Cartografa dei Ghiacci', casa: 0, serie: 10, liv: 6.5, errore: 0, frase: 'Ho disegnato la strada. Tu ci stai scivolando sopra.', mazzo: 'solveig renna3 tricheco3 ermellina3 stregabufera2 cuccioloneve3 germoglio2 sorgentecalda slittaia rifugio2 egida2 murodighiaccio2 onda2 semina vessillo alleanza' },
   { id: 'torgrim', nome: 'Torgrim Tresaghe', titolo: 'Signore dei Drakkar', casa: 1, serie: 10, liv: 8.5, errore: 0, frase: 'Nella prima saga vinco. Nella seconda pure.', mazzo: 'jarlrosso razziatorenord3 scaldo3 fabbrorune3 mammutferro3 berserker2 lemming3 campionessa2 fiordo caldera arrembaggio2 cornoguerra3 mammut controfiamma polvere' },
   { id: 'bambinaia', nome: 'La Bambinaia', titolo: 'Voce dal Buio', casa: 3, serie: 11, liv: 9, errore: 0, frase: 'Chiudi gli occhi. Al resto penso io.', mazzo: 'pavoria spettroarmadio3 uomonero3 gufooscuro3 cavallonero2 dentista3 fondale2 falenaincubo ombraletto2 casaincubi2 appello2 proibito2 incuborisveglio2 vendetta patto' },
-  { id: 'ninnolo', nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' }
+  { id: 'ninnolo', fuoco: 24, nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' }
 ];
 const dellaCasa = (h, rar, serie = 1) => CARTE.filter(c => c.casa === h && c.rar === rar && (c.serie || 1) === serie).map(c => c.id);
 const ESPANSIONI = [
@@ -1323,7 +1323,7 @@ const TERMINI = [
   [/(ottiene|ottengono|perde|perdono) [+\d]+ (Forza|Vigore)(?! fino)/, 'Durata', 'La modifica resta finché la creatura è in campo, salvo “fino alla fine del turno”.'],
   [/rintocc|in viaggio/, 'Viaggio', 'Una creatura in viaggio non agisce. Perde 1 rintocco all’inizio di ogni turno del suo giocatore, 2 se è l’ora della sua Casa: a zero si risveglia.']
 ];
-// Traguardi: chiave in S.stat, soglia, premio in granelli
+// Traguardi: chiave in S.stat, soglia, premio in granelli, testo. I salvataggi li ricordano come «chiave-soglia», quindi l'ordine è libero
 const TRAGUARDI = [
   ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi tutti i 13 rivali'],
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
@@ -1335,12 +1335,15 @@ const TRAGUARDI = [
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
   ['ombre', 40, 250, 'Sposta l’ora 40 volte'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
   ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova tutte le 48 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
-  ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia']
+  ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia'],
+  ['carte', 600, 1000, 'Colleziona 600 carte diverse'], ['carte', 800, 1500, 'Colleziona 800 carte diverse'], ['leggende', 40, 1200, 'Ottieni 40 carte leggendarie'], ['mitiche', 15, 2000, 'Trova 15 carte mitiche'],
+  ['boss', 1, 300, 'Sconfiggi un boss'], ['boss', 4, 800, 'Sconfiggi 4 boss'], ['boss', 8, 2000, 'Sconfiggi tutti gli 8 boss'],
+  ['disgeli', 10, 120, 'Attiva 10 effetti Disgelo'], ['disgeli', 60, 400, 'Attiva 60 effetti Disgelo'], ['sogni', 10, 120, 'Attiva 10 effetti Sogno'], ['sogni', 60, 400, 'Attiva 60 effetti Sogno']
 ];
 // Come si presentano nella scheda: sezioni e famiglie
 const SEZIONI_TRAGUARDI = [
-  ['Duelli', { vittorie: 'Vittorie', rivali: 'Rivali sconfitti', difficile: 'Sfide difficili', estremo: 'Sfide estreme', strappo: 'Colpo più forte' }],
-  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami' }],
+  ['Duelli', { vittorie: 'Vittorie', rivali: 'Rivali sconfitti', difficile: 'Sfide difficili', estremo: 'Sfide estreme', boss: 'Boss sconfitti', strappo: 'Colpo più forte' }],
+  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami', disgeli: 'Disgelo', sogni: 'Sogno' }],
   ['Collezione', { carte: 'Carte diverse', leggende: 'Leggendarie', mitiche: 'Mitiche', stelle: 'Costellazioni' }],
   ['Percorso', { tutorial: 'Tutorial', storia: 'Storia' }]
 ];
@@ -1418,6 +1421,8 @@ const LIVELLI = [
   { nome: 'Estremo', errore: -9, premio: 3, prima: 500, cosa: 'I mazzi migliori, pieni di carte epiche e leggendarie. Serve una grande collezione.' }
 ];
 const erroreRivale = (r, liv) => Math.max(0, r.errore + LIVELLI[liv].errore);
+// I rivali delle due espansioni più recenti danno anche bustine della loro serie, alla prima vittoria di ogni difficoltà
+const BUSTE_RIVALE = [1, 1, 2, 3], busteRivale = (r, l) => r.serie > 9 ? BUSTE_RIVALE[l] : 0;
 const MAZZI_RIVALI = {};
 const mazzoRivale = (r, liv = 1) => liv && MAZZI_LIVELLO[r.id]?.[liv - 1] ? leggi(MAZZI_LIVELLO[r.id][liv - 1]) : mazzoStoria(r, liv);
 // Il mazzo abituale, oppure la sua versione Facile: stesse carte, ma le più rare lasciano il posto a comuni e non comuni della stessa Casa
@@ -1433,4 +1438,4 @@ function mazzoStoria(r, liv = 1) {
   }
   MAZZI_RIVALI[r.id] = m; return [...m];
 }
-if (typeof module !== 'undefined') { Object.assign(globalThis, { CLESSIDRA, LEGGI, PROVE, MERIDIANA, descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
+if (typeof module !== 'undefined') { Object.assign(globalThis, { busteRivale, CLESSIDRA, LEGGI, PROVE, MERIDIANA, descrivi, ELEMENTI, ESPANSIONI, MECCANICHE, LIMITI, MITICA, TAPPE, RIMBORSO, COSTO_CREA, leggi, dellaCasa, TRAGUARDI, SEZIONI_TRAGUARDI, REGOLE, FASI, CASE, PAROLE, CARTE, DB, RARITA, RIVALI, maxCopie, INIZIALI, mazzoIniziale, mazzoRivale, mazzoStoria, LIVELLI, erroreRivale }); require('./archetipi.js') }
