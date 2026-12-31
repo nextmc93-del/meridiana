@@ -73,9 +73,9 @@ const BOSS = {
     fasi: [{ nome: 'Gli ingranaggi', poteri: ['bRuggine'] }, { nome: 'La notte ferma', soglia: .66, poteri: ['bRuggine', 'bCalcolo'], fissa: 3 }, { nome: 'L’ultimo rintocco', soglia: .33, poteri: ['bFine', 'bCalcolo'], campo: ['orazero'], fissa: 3 }] },
   vuoto: { nome: 'Nyxar, il Cielo Vuoto', volto: 'vuoto', casa: 3, atto: 2, vita: 780, arena: 'cimiterostelle', frase: 'Ho spento stelle più antiche del tuo nome.', mazzo: 'vuoto saturnia fantasmaastro2 topoluna3 iguanacosmica2 cannibalelune2 lupamannara2 lince2 lupo2 civetta2 cavaliere2 razza2 necrovar cenere2 richiamocaccia2 sepolturaviva abisso2 vendetta fossa',
     fasi: [{ nome: 'Eclissi', poteri: ['bVuoto'] }, { nome: 'Le stelle cadono', soglia: .66, poteri: ['bVuoto', 'bOssa'], fx: [['dmg', 80]] }, { nome: 'Il vuoto', soglia: .33, poteri: ['bVuoto', 'bCrollo'], fx: [['reseal', 'eAll', 1]] }] },
-  ymirak: { nome: 'Imrak, l’Inverno Prima del Mondo', volto: 'ymirak', casa: 3, atto: 1, vita: 600, arena: 'cimiteronavi', frase: 'Ho dormito mille inverni. Sei tu che fai rumore?', mazzo: 'ymirak nevara reginacristalli2 stregabufera3 conteghiaccio3 sciamanaluna3 draugr3 fondale2 abisso2 invernoeterno ultimorespiro3 squaloghiaccio pirabarca2 ghigliottina relitto',
+  ymirak: { nome: 'Imrak, l’Inverno Prima del Mondo', volto: 'ymirak', serie: 10, casa: 3, atto: 1, vita: 600, arena: 'cimiteronavi', frase: 'Ho dormito mille inverni. Sei tu che fai rumore?', mazzo: 'ymirak nevara reginacristalli2 stregabufera3 conteghiaccio3 sciamanaluna3 draugr3 fondale2 abisso2 invernoeterno ultimorespiro3 squaloghiaccio pirabarca2 ghigliottina relitto',
     fasi: [{ nome: 'La montagna si muove', poteri: ['bGelo'] }, { nome: 'Glaciazione', soglia: .5, poteri: ['bGelo', 'bGhiaccio'], fx: [['reseal', 'eStrong', 2]] }] },
-  insomnia: { nome: 'Insomnia, l’Occhio Aperto', volto: 'insomnia', casa: 3, atto: 2, vita: 780, arena: 'casaincubi', frase: 'Chiudi pure gli occhi. Io ti guardo lo stesso.', mazzo: 'insomnia pavoria mostroarmadio2 segugioinsonne3 bambolarotta2 gufooscuro3 dentista3 uomonero2 gufo paralisi falenaincubo2 abisso2 cavallonero2 contareombre ombraletto2 spettroarmadio',
+  insomnia: { nome: 'Insomnia, l’Occhio Aperto', volto: 'insomnia', serie: 11, casa: 3, atto: 2, vita: 780, arena: 'casaincubi', frase: 'Chiudi pure gli occhi. Io ti guardo lo stesso.', mazzo: 'insomnia pavoria mostroarmadio2 segugioinsonne3 bambolarotta2 gufooscuro3 dentista3 uomonero2 gufo paralisi falenaincubo2 abisso2 cavallonero2 contareombre ombraletto2 spettroarmadio',
     fasi: [{ nome: 'Luci spente', poteri: ['bVeglia'] }, { nome: 'Le tre di notte', soglia: .66, poteri: ['bIncubo'], fissa: 3 }, { nome: 'L’occhio si apre', soglia: .33, poteri: ['bVeglia', 'bIncubo'], campo: ['uomonero'] }] }
 };
 // Bonus dei poteri, sommato in bonus() del motore. Vale per entrambi i lati, ciascuno con i propri
@@ -318,7 +318,7 @@ function avviaModo(m, cfg, titolo) {
 }
 const sospesoModo = t => { const s = leggiLocale('meridiana-duello'); return s?.m?.t === t && rivaleModo(s.m) ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : '' };
 const buttaSospeso = t => { if (leggiLocale('meridiana-duello')?.m?.t === t) { scriviLocale('meridiana-duello', null); D = null } };
-function dona(n) { const l = {}; for (let k = 0; k < n; k++) { const s = Math.random() * ESPANSIONI.length | 0; S.omaggi[s]++; l[s] = (l[s] || 0) + 1 } return Object.entries(l).map(([s, k]) => `${n1(k, 'bustina', 'bustine')} ${ESPANSIONI[s].nome}`).join(', ') }
+function dona(n, serie) { const l = {}; for (let k = 0; k < n; k++) { const s = serie ? serie - 1 : Math.random() * ESPANSIONI.length | 0; S.omaggi[s]++; l[s] = (l[s] || 0) + 1 } return Object.entries(l).map(([s, k]) => `${n1(k, 'bustina', 'bustine')} ${ESPANSIONI[s].nome}`).join(', ') }
 
 /* Sul tavolo: poteri in vigore, tacche delle fasi sulla Vita, annuncio di una nuova fase */
 const segnoPoteri = i => V.p[i].poteri?.length ? `<button class="mini poteriB" data-poteri="${i}" aria-label="${i ? 'Poteri del rivale' : 'I tuoi poteri'}: ${V.p[i].poteri.length}">✦${V.p[i].poteri.length}</button>` : '';
@@ -347,7 +347,7 @@ function concludiModo(vinto) {
   }
   if (m.t === 'boss') {
     const prima = vinto && !M.boss[m.id]; if (vinto) M.boss[m.id]++; g = vinto ? prima ? PREMI_BOSS[BOSS[m.id].atto] : 90 + BOSS[m.id].atto * 40 : 30; testo = vinto ? `${rivale.nome} è caduto al turno ${D.G.turno}.` : `${rivale.nome} resta in piedi, fase ${D.G.p[1].fase + 1} di ${BOSS[m.id].fasi.length}.`;
-    if (prima) voci.push(`Prima vittoria: ${dona(BOSS[m.id].atto + 1)}`); tasti = `<button class="tasto" data-m="boss" data-v="${m.id}">${vinto ? 'Sfidalo ancora' : 'Riprova'}</button><a class="tasto vuoto" href="#boss">Altri boss</a>${vinto ? '' : '<a class="tasto vuoto" href="#mazzo">Mazzo</a>'}`;
+    if (prima) voci.push(`Prima vittoria: ${dona(BOSS[m.id].atto + 1, BOSS[m.id].serie)}`); tasti = `<button class="tasto" data-m="boss" data-v="${m.id}">${vinto ? 'Sfidalo ancora' : 'Riprova'}</button><a class="tasto vuoto" href="#boss">Altri boss</a>${vinto ? '' : '<a class="tasto vuoto" href="#mazzo">Mazzo</a>'}`;
   }
   if (m.t === 'draft') {
     const X = M.draft; vinto ? X.vinte++ : X.perse++; X.rivale = null; testo = `Draft: ${n1(X.vinte, 'vittoria', 'vittorie')}, ${n1(X.perse, 'sconfitta', 'sconfitte')}.`;
@@ -403,7 +403,7 @@ if (typeof VISTE !== 'undefined') VISTE.spedizione = () => {
 };
 if (typeof VISTE !== 'undefined') VISTE.boss = () => {
   if (!S) return vai('gioca'); const m = S.mazzi[S.scelto].carte, ok = pronto(m);
-  vista.innerHTML = `<section class="modoV"><h1>Boss</h1><p>Hanno più Vita, poteri propri e fasi che cambiano il duello. Si affrontano con il mazzo scelto: <a href="#mazzo">${nomeMazzo()}</a>${ok ? '' : `, che ha ${m.length} carte e ne richiede da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax}`}.</p>${sospesoModo('boss')}<div class="listaB">${ORDINE_BOSS.map(id => { const b = BOSS[id], v = S.modi.boss[id]; return `<button class="bossX k${b.casa}" data-m="schedaBoss" data-v="${id}">${ritratto(b)}<span><b>${b.nome}</b><q>${b.frase}</q><small>${b.fasi.length} fasi. ${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: ${PREMI_BOSS[b.atto]} granelli e ${n1(b.atto + 1, 'bustina', 'bustine')}`}</small></span></button>` }).join('')}</div></section>`;
+  vista.innerHTML = `<section class="modoV"><h1>Boss</h1><p>Hanno più Vita, poteri propri e fasi che cambiano il duello. Si affrontano con il mazzo scelto: <a href="#mazzo">${nomeMazzo()}</a>${ok ? '' : `, che ha ${m.length} carte e ne richiede da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax}`}.</p>${sospesoModo('boss')}<div class="listaB">${ORDINE_BOSS.map(id => { const b = BOSS[id], v = S.modi.boss[id]; return `<button class="bossX k${b.casa}" data-m="schedaBoss" data-v="${id}">${ritratto(b)}<span><b>${b.nome}</b><q>${b.frase}</q><small>${b.fasi.length} fasi. ${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: ${PREMI_BOSS[b.atto]} granelli e ${n1(b.atto + 1, 'bustina', 'bustine')}${b.serie ? ` di ${ESPANSIONI[b.serie - 1].nome}` : ''}`}</small></span></button>` }).join('')}</div></section>`;
 };
 if (typeof VISTE !== 'undefined') VISTE.settimana = () => {
   if (!S) return vai('gioca'); const W = settimanaOra(), m = S.mazzi[S.scelto].carte, ok = pronto(m), g = (8 - (new Date().getDay() || 7)) || 7;

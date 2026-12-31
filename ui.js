@@ -127,7 +127,7 @@ finestra.addEventListener('click', e => {
 });
 let timerAvviso;
 function avvisa(t) { if ($('#duello') && !finestra.open) return avvisaTavolo(t); const a = $('#avviso'); a.textContent = t; a.classList.add('su'); clearTimeout(timerAvviso); timerAvviso = setTimeout(() => a.classList.remove('su'), 4200) }
-function premia() { const n = controllaTraguardi(); if (n.length) { avvisa(n.length > 2 ? `${n.length} traguardi raggiunti: +${n.reduce((a, t) => a + t[2], 0)} granelli` : n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('granelli') } return n }
+function premia() { const d = controllaDoti(), n = controllaTraguardi(); if (d.length) { avvisa(`Premi dei nuovi rivali: ${d.join(' e ')}`); suona('granelli'); salva() } if (n.length) { avvisa(n.length > 2 ? `${n.length} traguardi raggiunti: +${n.reduce((a, t) => a + t[2], 0)} granelli` : n.map(t => `${t[3]}: +${t[2]} granelli`).join('. ')); suona('granelli') } return n }
 
 function soldi() { $('#soldi').innerHTML = S ? `<b>${S.soldi}</b> granelli` : '' }
 
@@ -427,11 +427,12 @@ const SEGNI_T = {
   estremo: 'M13 1c1 4 6 6.500 6 13a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500C8.300 9.500 9 11 10.500 11 12 8 10.500 4.500 13 1z', strappo: 'M14 1L4 14h6l-2 9L20 9h-7z', aperte: 'M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM11 1h2v4h-2zm0 18h2v4h-2zM1 11h4v2H1zm18 0h4v2h-4zM3.500 5L5 3.500 7.800 6.300 6.300 7.800zM16.200 17.700l1.500-1.500L20.500 19 19 20.500zM3.500 19l2.800-2.800 1.500 1.500L5 20.500zM16.200 6.300L19 3.500 20.500 5l-2.800 2.800z',
   insidie: 'M1 13C4 5 20 5 23 13l-3-1-2 4-3-4-3 4-3-4-3 4-2-4zM3 17c4 5 14 5 18 0l-2.500.8L16 16l-4 3-4-3-2.500 1.800z', ombre: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zM11 7h2v4.500l3.200 2-1 1.700L11 12.600z', richiami: 'M12 2a2 2 0 0 1 2 2c3 1 4.500 3.500 4.500 7v4l2 3h-17l2-3v-4c0-3.500 1.500-6 4.500-7a2 2 0 0 1 2-2zM9.500 19.500h5a2.500 2.500 0 0 1-5 0z',
   carte: 'M4 4l9-2 3.500 15-9 2zM15 4h5v17h-9l7-1.700z', leggende: 'M2 19L1 6l6 4 5-8 5 8 6-4-1 13zM2 20.500h20V23H2z', mitiche: 'M7 3h10l5 6-10 13L2 9zm.8 2.500L5.500 8.500h3.200zm8.400 0l-.9 3h3.200zM9 10.500l3 8 3-8z', stelle: 'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',
+  boss: 'M2 4l5 4 5-6 5 6 5-4-2 11H4zM4 17h16v4H4zM8 10.500a1.500 1.500 0 1 0 .1 0zM16 10.500a1.500 1.500 0 1 0 .1 0z', disgeli: 'M12 1C8 7 5 10.500 5 15a7 7 0 0 0 14 0c0-4.500-3-8-7-14zM8 14.500h2a2.500 2.500 0 0 0 2.500 3v2A4.700 4.700 0 0 1 8 14.500z', sogni: 'M14 2a10 10 0 1 0 8 13A8.500 8.500 0 0 1 14 2zM18 3l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1z',
   tutorial: 'M2 4c4-1 7-.5 9 1.500V21c-2-2-5-2.500-9-1.500zM22 4c-4-1-7-.5-9 1.500V21c2-2 5-2.500 9-1.500z', storia: 'M6 2h13v15h2v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2zm2 4v2h8V6zm0 4v2h8v-2zm0 4v2h5v-2z'
 };
 // Ogni famiglia mostra il gradino successivo; le tacche dicono quanti ne sono stati raggiunti
 function famigliaT(k, nome) {
-  const l = TRAGUARDI.map((t, i) => [...t, i]).filter(t => t[0] === k).sort((a, b) => a[1] - b[1]), presi = l.filter(t => S.presi.includes(t[4])).length, p = l.find(t => !S.presi.includes(t[4])), t = p || l.at(-1), v = Math.min(t[1], valoreStat(k));
+  const l = TRAGUARDI.map(t => [...t, chiaveT(t)]).filter(t => t[0] === k).sort((a, b) => a[1] - b[1]), presi = l.filter(t => S.presi.includes(t[4])).length, p = l.find(t => !S.presi.includes(t[4])), t = p || l.at(-1), v = Math.min(t[1], valoreStat(k));
   return `<li class="${p ? '' : 'fatto'}"><span class="medaglia m${Math.round(presi / l.length * 3)}" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${SEGNI_T[k]}"/></svg></span><div><h3>${nome}</h3><p>${t[3]}</p>${p ? `<div class="corsaT"><i><u style="width:${v / t[1] * 100}%"></u></i><small>${v} di ${t[1]}</small></div>` : ''}</div><div class="premioT">${p ? `<b>+${t[2]}</b><small>granelli</small>` : '<b>Completato</b>'}${l.length > 1 ? `<span class="tacche" role="img" aria-label="${presi} obiettivi raggiunti su ${l.length}">${l.map((_, n) => `<u class="${n < presi ? 'si' : ''}"></u>`).join('')}</span>` : ''}</div></li>`;
 }
 const VISTE = {
@@ -453,21 +454,21 @@ const VISTE = {
     vista.innerHTML = `<section class="modi"><h1>Gioca</h1>${sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ''}${amico ? `<button class="tasto grosso" data-amici="riprendi">Riprendi la sfida con ${amico}</button>` : ''}
       <div class="listaModi">${[
         modo('href="#storia"', illustra(cap.sfondo), 'Storia', p >= tot ? 'Due parti, dieci capitoli' : cap.nome, p >= tot ? 'Completata' : `${p} duelli vinti su ${tot}`),
-        modo('href="#avversari"', illustra('helion'), 'Avversari', 'Tredici rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
+        modo('href="#avversari"', illustra('helion'), 'Avversari', `${RIVALI.length} rivali, quattro difficoltà`, `${vinti} sconfitti su ${RIVALI.length}`),
         modo('data-amici="lontano"', illustra('gemelli' in DB ? 'gemelli' : 'vesperia'), 'Multigiocatore', 'Sfida altre persone a distanza', 'Entra nella lobby'),
         modo('href="#scambio"', illustra('mercante'), 'Scambio', 'Scambia le carte con altre persone', S.sospesi.length ? n1(S.sospesi.length, 'scambio in sospeso', 'scambi in sospeso') : scambioVivo() ? 'Scambio in corso' : 'Con un codice'),
         modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in nove lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div>${sezioneModi(modo)}</section>`;
   },
   avversari() {
     if (!S) return vai('gioca');
-    const m = S.mazzi[S.scelto].carte, ok = pronto(m), prossimo = RIVALI.find(r => !S.gradi[r.id].some(Boolean)) || RIVALI.find(r => !S.gradi[r.id][S.diff]);
+    const m = S.mazzi[S.scelto].carte, ok = pronto(m), fila = [...RIVALI].sort((a, b) => a.liv - b.liv), prossimo = fila.find(r => !S.gradi[r.id].some(Boolean)) || fila.find(r => !S.gradi[r.id][S.diff]);
     vista.innerHTML = `<section class="rivali"><h1>Avversari</h1>${ok ? '' : `<p>Il mazzo <a href="#mazzo">${nomeMazzo()}</a> contiene ${m.length} carte. Ne servono da ${REGOLE.mazzoMin} a ${REGOLE.mazzoMax} per duellare.</p>`}
       <p class="cosaLivello">Tocca un avversario e scegli tra quattro difficoltà: più è alta, più il suo mazzo è forte e più granelli vinci.</p>
-      <div class="lista">${RIVALI.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${gradiVinti(r)}Da ${premio(r, 0)} a ${premio(r, 3)} granelli</small></button>`).join('')}</div></section>`;
+      <div class="lista">${fila.map(r => `<button class="rivale k${r.casa} ${r === prossimo ? 'prossimo' : ''}" data-rivale="${r.id}" ${ok ? '' : 'disabled'}>${ritratto(r)}<b>${r.nome}${stemma(r.casa)}</b><span>${r.titolo}</span><q>${r.frase}</q><small>${gradiVinti(r)}Da ${premio(r, 0)} a ${premio(r, 3)} granelli${busteRivale(r, 0) ? ' e bustine' : ''}</small></button>`).join('')}</div></section>`;
   },
   traguardi() {
     if (!S) return vai('gioca');
-    const presi = S.presi.length, tot = TRAGUARDI.length, vinti = S.presi.reduce((a, i) => a + TRAGUARDI[i][2], 0);
+    const presi = S.presi.length, tot = TRAGUARDI.length, vinti = TRAGUARDI.reduce((a, t) => a + (S.presi.includes(chiaveT(t)) ? t[2] : 0), 0);
     vista.innerHTML = `<section class="traguardi">${schedeObiettivi('traguardi')}<h1>Traguardi</h1><p>I granelli si ricevono da soli appena raggiungi un obiettivo.</p><div class="sommaT"><div class="cerchioT" style="--p:${presi / tot * 100}%"><b>${Math.floor(presi / tot * 100)}%</b></div><dl><div><dt>Raggiunti</dt><dd>${presi} di ${tot}</dd></div><div><dt>Granelli ottenuti</dt><dd>${vinti}</dd></div></dl></div>
       ${SEZIONI_TRAGUARDI.map(([nome, f]) => `<h2>${nome}</h2><ul>${Object.entries(f).map(([k, n]) => famigliaT(k, n)).join('')}</ul>`).join('')}</section>`;
   },
@@ -558,7 +559,7 @@ const gradiVinti = r => `<i class="gradi" role="img" aria-label="Difficoltà sup
 // La scelta della difficoltà, prima di ogni duello: rarità del mazzo e premio
 function scegliLivello(id) {
   const r = RIVALI.find(r => r.id === id);
-  apriFinestra(`<div class="guida sceltaL k${r.casa}"><header>${ritratto(r)}<div><h2>${r.nome}</h2><p>${r.titolo}</p></div></header><div class="gradiL">${LIVELLI.map((x, l) => { const m = mazzoRivale(r, l), v = S.gradi[id][l]; return `<button class="l${l} ${l === S.diff ? 'ultimo' : ''}" data-grado="${l}" data-contro="${id}"><span class="tacche" aria-hidden="true">${'<u></u>'.repeat(l + 1)}</span><b>${x.nome}</b><strong>+${premio(r, l)}</strong><span class="mazzoL"><span class="sr">Mazzo: </span>${[1, 2, 3, 4, 5, 6].map(q => [q, quante(m, q)]).filter(q => q[1]).slice(-4).map(([q, n]) => `<span>${gemma(q)}${n}</span>`).join('')}</span><small class="prima">${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: +${x.prima}`}</small></button>` }).join('')}</div><p class="nota">I simboli mostrano le carte più rare del suo mazzo. I premi sono in granelli.</p></div>`);
+  apriFinestra(`<div class="guida sceltaL k${r.casa}"><header>${ritratto(r)}<div><h2>${r.nome}</h2><p>${r.titolo}</p></div></header><div class="gradiL">${LIVELLI.map((x, l) => { const m = mazzoRivale(r, l), v = S.gradi[id][l]; return `<button class="l${l} ${l === S.diff ? 'ultimo' : ''}" data-grado="${l}" data-contro="${id}"><span class="tacche" aria-hidden="true">${'<u></u>'.repeat(l + 1)}</span><b>${x.nome}</b><strong>+${premio(r, l)}</strong><span class="mazzoL"><span class="sr">Mazzo: </span>${[1, 2, 3, 4, 5, 6].map(q => [q, quante(m, q)]).filter(q => q[1]).slice(-4).map(([q, n]) => `<span>${gemma(q)}${n}</span>`).join('')}</span><small class="prima">${v ? n1(v, 'vittoria', 'vittorie') : `Prima vittoria: +${x.prima}${busteRivale(r, l) ? ` e ${n1(busteRivale(r, l), 'bustina', 'bustine')}` : ''}`}</small></button>` }).join('')}</div><p class="nota">I simboli mostrano le carte più rare del suo mazzo. I premi sono in granelli.${busteRivale(r, 0) ? ` Le bustine sono di ${ESPANSIONI[r.serie - 1].nome}.` : ''}</p></div>`);
 }
 finestra.addEventListener('click', e => { const b = e.target.closest('[data-grado]'); if (!b) return; S.diff = +b.dataset.grado; salva(); finestra.close(); iniziaDuello(b.dataset.contro) });
 const premio = (r, l = S.diff) => Math.round((60 + 20 * r.liv) * LIVELLI[l].premio / 5) * 5;
