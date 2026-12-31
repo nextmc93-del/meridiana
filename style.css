@@ -488,7 +488,7 @@ nav a[aria-current],.linguette [aria-pressed=true],.scelteM [aria-pressed=true],
 
 /* Bustine: acquisto, apertura a tutto schermo e riepilogo */
 .acquisti{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:290px}.acquisti .tasto,.espansione .acquisti .tasto{width:100%;max-width:none;padding:7px 6px;line-height:1.1;white-space:nowrap}.acquisti .tasto{display:flex;flex-direction:column;align-items:center;justify-content:center}.acquisti .tasto small{display:block;font-size:13.3px;font-weight:700;opacity:.8}.acquisti .dono{background:linear-gradient(#d9f3b0,#7fae52);color:#1d3310}
-#apertura{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 42%,#7a2450,#3a1030 60%,#1d0a18);text-align:center;--h:calc(100dvh - 190px)}
+#apertura{text-align:center;position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 42%,#7a2450,#3a1030 60%,#1d0a18);text-align:center;--h:calc(100dvh - 190px)}
 body.apre{overflow:hidden}#apertura .quale{margin:0;font:700 20.9px/1.2 var(--tit);color:var(--segno)}
 #apertura .sotto{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:48px}#apertura .sotto .acquisti{width:min(420px,100%);max-width:none}
 .carteB{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:10px 10px}

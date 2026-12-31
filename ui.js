@@ -510,7 +510,7 @@ const VISTE = {
     vista.innerHTML = `<section class="elenco"><h1>Elenco delle carte</h1><div class="linguette" role="group" aria-label="Espansioni">${linguetteE(s)}</div>
       <div class="premi"><p class="quanto"><b>${n}</b> di ${carte.length} carte<small>${prossima ? `Con altre ${prossima[0] - n} ottieni ${n1(prossima[1], 'bustina gratuita', 'bustine gratuite')}` : n < carte.length ? 'Premi tutti raggiunti' : 'Espansione completa'}</small></p>
       <ol>${TAPPE.map(([k, b], i) => `<li class="${i < presi ? 'preso' : n >= k ? 'pronto' : ''}"><b>${k}</b><i><u style="width:${Math.max(0, Math.min(1, (n - (TAPPE[i - 1]?.[0] || 0)) / (k - (TAPPE[i - 1]?.[0] || 0)))) * 100}%"></u></i><span>${i < presi ? 'Riscosso' : n1(b, 'bustina', 'bustine')}</span></li>`).join('')}</ol>
-      <div class="tasti"><button class="tasto" data-riscuoti="${s}" ${premi ? '' : 'disabled'}>${premi ? `Riscuoti ${n1(premi, 'bustina', 'bustine')}` : 'Nessun premio da riscuotere'}</button><a class="tasto vuoto" href="#bustine">${S.omaggi[s - 1] ? `Apri le gratuite: ${S.omaggi[s - 1]}` : 'Vai alle bustine'}</a></div></div>
+      <div class="tasti"><button class="tasto" data-riscuoti="${s}" ${premi ? '' : 'disabled'}>${premi ? `Riscuoti ${n1(premi, 'bustina', 'bustine')}` : 'Nessun premio da riscuotere'}</button>${S.omaggi[s - 1] ? `<button class="tasto vuoto" data-bustina="${s}" data-n="10" data-gratis>Apri le gratuite: ${S.omaggi[s - 1]}</button>` : '<a class="tasto vuoto" href="#bustine">Vai alle bustine</a>'}</div></div>
       ${[carte.filter(c => !c.stella), carte.filter(c => c.stella)].map((gruppo, g) => `${g ? '<h2>Costellazioni</h2>' : ''}<div class="griglia">${gruppo.map(c => { const h = S.coll[c.id] || 0; return `<div class="voce ${h ? '' : 'manca'}"><button data-carta="${c.id}" aria-label="${c.numero}, ${c.nome}${h ? '' : ', non ottenuta'}">${cartina(c.id, true)}</button><small>${c.numero}/${carte.length}${h ? ` · ${n1(h, 'copia', 'copie')}` : ''}</small></div>` }).join('')}</div>`).join('')}</section>`;
   },
   storia() { vistaStoria() },
@@ -632,7 +632,7 @@ async function apriBustine(serie, n = 1, gratis = false) {
     return { id, nuova: !h, nota: !h ? '' : h < maxCopie(id) ? `Copia ${h + 1} di ${maxCopie(id)}` : `In eccesso: ${h + 1 - maxCopie(id)}` };
   })) };
   premia(); segna('bustine', n); passaMissioni(); salva(); soldi(); document.body.classList.add('apre');
-  let a = $('#apertura'); if (!a) { a = document.createElement('div'); a.id = 'apertura'; a.setAttribute('role', 'region'); a.setAttribute('aria-label', 'Apertura delle bustine'); $('.bustine').append(a) }
+  let a = $('#apertura'); if (!a) { a = document.createElement('div'); a.id = 'apertura'; a.setAttribute('role', 'region'); a.setAttribute('aria-label', 'Apertura delle bustine'); vista.append(a) }
   a.className = `s${serie}`; await avantiBustina();
 }
 async function copiaProgressi() {
@@ -644,7 +644,9 @@ finestra.addEventListener('click', async e => {
   if (!e.target.closest('[data-usa]')) return; const n = await leggiProgressi($('#testo-p').value); if (!n) return avvisa('Il testo non è valido: copialo di nuovo per intero.');
   n.rev = Math.max(n.rev, S?.rev || 0); if (prova) esciProva(); S = n; scriviLocale('meridiana-duello', null); D = null; giro++; ricomincia = false; salva(); finestra.close(); if (location.hash === '#gioca') mostra(); else vai('gioca'); avvisa('Progressi trasferiti.');
 });
-function chiudiBustine() { sacco = null; document.body.classList.remove('apre'); VISTE.bustine() }
+// Si torna alla pagina da cui si è partiti: il negozio o l'elenco di un'espansione
+const daElenco = () => document.body.dataset.vista === 'elenco', tornaB = () => `<button class="tasto vuoto" data-chiudi-b>${daElenco() ? 'Torna all’elenco' : 'Torna alle bustine'}</button>`;
+function chiudiBustine() { const y = scrollY; sacco = null; document.body.classList.remove('apre'); VISTE[daElenco() ? 'elenco' : 'bustine'](); scrollTo(0, y) }
 // Colore della luce secondo la rarità migliore: anticipa epiche, leggendarie e mitiche
 const ALONI = ['', '#ffe0a0', '#ffe0a0', '#ffe0a0', '#d79aff', '#ffb545', '#8ff5ff'];
 // La striscia in alto si strappa seguendo il dito; con un tocco, o dalla seconda bustina, si strappa da sola
@@ -699,13 +701,13 @@ async function avantiBustina() {
 function comandiBustina() {
   const s = $('#apertura .sotto'), z = sacco; if (!s || !z) return; const coperte = $$('#apertura [data-gira]').length, tot = z.buste.length, ultima = z.k === tot - 1;
   s.innerHTML = tot > 1 ? `${coperte ? '<button class="tasto" data-tutte>Rivela tutte</button>' : `<button class="tasto" data-avanti-b>${ultima ? 'Riepilogo' : 'Prossima bustina'}</button>`}${ultima ? '' : '<button class="tasto vuoto" data-riepilogo>Salta al riepilogo</button>'}`
-    : coperte ? '<button class="tasto" data-tutte>Rivela tutte</button>' : `${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}<button class="tasto vuoto" data-chiudi-b>Torna alle bustine</button>`;
+    : coperte ? '<button class="tasto" data-tutte>Rivela tutte</button>' : `${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}${tornaB()}`;
 }
 function riepilogo() {
   const a = $('#apertura'), z = sacco; if (!a || !z || aprendo) return; z.k = z.buste.length;
   const tutte = z.buste.flat(), nuove = tutte.filter(c => c.nuova).length, viste = {}; for (const c of tutte) { const v = viste[c.id] ||= { id: c.id, n: 0 }; v.n++; v.nuova ||= c.nuova }
   const l = Object.values(viste).sort((x, y) => DB[y.id].rar - DB[x.id].rar || !!y.nuova - !!x.nuova || DB[x.id].numero - DB[y.id].numero);
-  a.innerHTML = `<p class="quale">${n1(tutte.length, 'carta', 'carte')}, ${n1(nuove, 'nuova', 'nuove')}</p><div class="riepilogo">${l.map(c => `<div class="pescata scoperta r${DB[c.id].rar} ${c.nuova ? 'inedita' : ''}"><button data-carta="${c.id}" aria-label="${DB[c.id].nome}${c.nuova ? ', nuova' : ''}">${cartina(c.id)}${c.nuova ? NUOVA : ''}</button><small>${c.n > 1 ? `${c.n} copie` : ''}</small></div>`).join('')}</div><div class="sotto">${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}<button class="tasto vuoto" data-chiudi-b>Torna alle bustine</button></div>`;
+  a.innerHTML = `<p class="quale">${n1(tutte.length, 'carta', 'carte')}, ${n1(nuove, 'nuova', 'nuove')}</p><div class="riepilogo">${l.map(c => `<div class="pescata scoperta r${DB[c.id].rar} ${c.nuova ? 'inedita' : ''}"><button data-carta="${c.id}" aria-label="${DB[c.id].nome}${c.nuova ? ', nuova' : ''}">${cartina(c.id)}${c.nuova ? NUOVA : ''}</button><small>${c.n > 1 ? `${c.n} copie` : ''}</small></div>`).join('')}</div><div class="sotto">${acquisti(z.serie, 'altre ').replaceAll('altre 1<', 'un’altra<')}${tornaB()}</div>`;
 }
 function gira(b) {
   if (!b.dataset.gira) return; const id = b.dataset.gira; delete b.dataset.gira;
