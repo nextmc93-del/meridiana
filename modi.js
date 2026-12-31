@@ -235,7 +235,7 @@ function enigma(E) {
 const ENIGMI = [
   { ora: 2, sabbia: 2, quadrante: [1, 0, 0, 0], vita: 560, io: ['minotauro'], lui: ['illusionistad', 'cagnolino'], mano: ['alleanza', 'vedova', 'carroaurora'], mossa: { a: 'evoca', h: 5 } },
   { ora: 2, sabbia: 0, quadrante: [0, 0, 0, 1], vita: 830, io: ['', 'coccodrillo'], lui: ['ragnobosco', 'troll'], mano: ['alghe', 'sekhmira', 'colosseo'], mossa: { a: 'evoca', h: 5, off: 1 } },
-  { ora: 0, sabbia: 0, quadrante: [1, 0, 0, 1], vita: 550, io: ['centaura', 'tassoardente', 'djinnfuoco'], lui: ['regolo', 'coriandola'], mano: ['primapioggia', 'centurioneastro'], mossa: { a: 'strategia', h: 6 } },
+  { ora: 0, sabbia: 0, quadrante: [1, 0, 0, 1], vita: 520, io: ['centaura', 'tassoardente', 'djinnfuoco'], lui: ['regolo', 'coriandola'], mano: ['primapioggia', 'centurioneastro'], mossa: { a: 'evoca', h: 7, off: 2 } },
   { ora: 0, sabbia: 1, quadrante: [0, 1, 0, 0], vita: 350, io: ['', 'razza:1', 'gazzabosco', 'salamandrabosco:1'], lui: ['lupo', 'leone'], mano: ['marcia', 'fenicealba'], mossa: { a: 'strategia', h: 6, s: 1, tg: 1 } },
   { ora: 2, sabbia: 3, quadrante: [0, 0, 1, 1], vita: 420, io: ['nerezza', 'aurelia:2'], lui: ['mangiafiamme', 'cignostella'], mano: ['colpo', 'salamandrina'], mossa: { a: 'strategia', h: 5 } },
   { ora: 0, sabbia: 1, quadrante: [1, 0, 0, 0], vita: 440, io: ['ammiraglio', 'rospo'], lui: ['torretta'], mano: ['maremoto', 'farfalla'], mossa: { a: 'strategia', h: 4 } },

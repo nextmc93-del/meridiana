@@ -721,7 +721,7 @@ const CARTE = [
   C('cacciatrice', 1, 1, 'fuoco', 'Cacciatrice di Frodo', 1, 140, 110, { arc: 'legione', rad: [['dmg', 20]], art: ['robed', 'sun'], storia: 'Paziente come un ragno, precisa come il sole a picco.' }),
   C('tassoardente', 1, 2, 'fuoco', 'Tasso dei Carboni', 1, 140, 140, { arc: 'braci', rad: [['buff', 'self', 20, 10]], art: ['boar'], storia: 'Scava finché non trova qualcosa di caldo.' }),
   C('pianticarnivora', 1, 2, 'terra', 'Pianta Carnivora', 2, 210, 210, { arc: 'silvani', rad: [['hit', 'eWeak', 100]], art: ['thorns'], storia: 'Vegetariana solo per definizione.' }),
-  C('centaura', 1, 2, 'fuoco', 'Centaura del Solleone', 2, 240, 180, { arc: 'legione', rad: [['temp', 'aAll', 30], ['dmg', 20]], art: ['horse'], storia: 'Nessuno l’ha mai vista riposare. Eppure è quando è ferma che fa più paura.' }),
+  C('centaura', 1, 2, 'fuoco', 'Centaura del Solleone', 2, 240, 180, { arc: 'legione', rad: [['buff', 'aAll', 10, 0], ['dmg', 20]], art: ['horse'], storia: 'Nessuno l’ha mai vista riposare. Eppure è quando è ferma che fa più paura.' }),
   C('salamandrabosco', 1, 3, 'fuoco', 'Salamandra del Sottobosco', 1, 170, 150, { arc: 'braci', rad: [['dmg', 40]], art: ['gecko'], storia: 'Dove dorme, l’inverno successivo non nevica.' }),
   C('orsofuoco', 1, 3, 'fuoco', 'Orso degli Incendi', 2, 250, 200, { arc: 'braci', rad: [['buff', 'self', 30, 10]], art: ['boar'], storia: 'Dopo di lui il bosco ricresce più forte. Se ricresce.' }),
   C('generalecervo', 1, 4, 'terra', 'Cervo Volante Corazzato', 2, 290, 230, { arc: 'legione', kw: 'furia', rad: [['buff', 'self', 20, 20]], art: ['beetle'], storia: 'La sua corazza ha le incisioni di quaranta battaglie, tutte vinte di corna.' }),
@@ -1035,6 +1035,14 @@ const CLAUSOLE = {
   hour: h => `la meridiana si sposta su ${CASE[h].nome}`, push: n => `la meridiana avanza di ${n1(n, 'ora', 'ore')}`, stop: () => 'annulli l’attacco', selfhand: () => 'questa creatura torna nella tua mano',
   revive: r => `la tua creatura più forte nel cimitero, con viaggio ${r} o inferiore, torna in campo risvegliata`
 };
+// Quando scatta ogni effetto di una creatura, nell'ordine in cui compare sulla carta. "quando" sta tra parentesi accanto al nome dell'effetto
+const ARRIVA = ['l’Alba', 'lo Zenit', 'il Vespro', 'la Notte'];
+const SCATTI = {
+  open: ['Risveglio', () => 'appena si risveglia'], hora: ['Richiamo', c => `quando arriva ${ARRIVA[c.casa]}`], ombra: ['Marea', () => 'a ogni cambio d’ora'],
+  start: ['Carica', () => 'all’inizio del tuo turno'], dom: ['Dominio', () => 'all’inizio del tuo turno, se l’arena è tua'], masc: ['Maschera', () => 'quando era coperta e viene scoperta'],
+  cong: ['Congiunzione', () => 'quando formi una Costellazione'], rad: ['Radici', () => 'alla fine del tuo turno, se non ha attaccato'], mir: ['Miraggio', () => 'quando torna in mano o viene offerta'],
+  atk: ['Quando attacca', () => 'prima dello scontro'], death: ['Quando viene distrutta']
+};
 function descrivi(c) {
   let serve = c.need;
   const chi = (t, scelta) => t === 'ctx' ? [c.when === 'attack' ? 'l’attaccante' : 'quella creatura'] : t === 'T' ? [scelta ? { ally: 'una tua creatura risvegliata', enemy: 'una creatura nemica risvegliata', sigillata: 'una tua creatura in viaggio', nemsig: 'una creatura nemica in viaggio' }[serve] : ''] : CHI[t];
@@ -1068,8 +1076,9 @@ function descrivi(c) {
     return vantaggio + (c.no ? ` Rinuncia: in questo turno non puoi ${c.no.map(k => vieta[k]).join(' né ')}.` : '');
   }
   if (c.tipo === 'insidia') return { attack: 'Quando una tua creatura viene attaccata: ', direct: 'Quando subisci un attacco diretto: ', open: 'Quando una creatura nemica si risveglia: ', death: 'Quando una tua creatura risvegliata viene distrutta: ' }[c.when] + frasi(c.fx);
-  if (c.open && c.ombra && JSON.stringify(c.open) === JSON.stringify(c.ombra)) return 'Risveglio e Marea: ' + frasi(c.open);
-  return [['open', 'Risveglio: '], ['hora', 'Richiamo: '], ['ombra', 'Marea: '], ['start', 'Carica: '], ['dom', 'Dominio: '], ['masc', 'Maschera: '], ['cong', 'Congiunzione: '], ['rad', 'Radici: '], ['mir', 'Miraggio: '], ['atk', 'Quando attacca: '], ['death', 'Quando viene distrutta: ']].filter(([k]) => c[k]).map(([k, t]) => t + frasi(c[k])).join(' ');
+  const doppio = c.open && c.ombra && JSON.stringify(c.open) === JSON.stringify(c.ombra);
+  c.effetti = Object.entries(SCATTI).filter(([k]) => c[k] && !(doppio && k === 'ombra')).map(([k, [nome, quando]]) => doppio && k === 'open' ? { k, nome: 'Risveglio e Marea', quando: 'appena si risveglia e a ogni cambio d’ora', testo: frasi(c[k]) } : { k, nome, quando: quando?.(c) || '', testo: frasi(c[k]) });
+  return c.effetti.map(e => `${e.nome}${e.quando ? ` (${e.quando})` : ''}: ${e.testo}`).join(' ');
 }
 for (const c of CARTE) { c.testo = descrivi(c); c.storia ??= STORIE[c.id] }
 // Numero di collezione: per Casa, poi tipo, poi rarità
@@ -1108,14 +1117,30 @@ const MITICA = { sorte: .25, garanzia: 200 };
 // Premi dell'elenco: carte diverse ottenute in un'espansione, bustine gratuite di quell'espansione
 const TAPPE = [[10, 1], [20, 1], [30, 2], [40, 2], [50, 3], [60, 3], [70, 4], [80, 10]];
 const MECCANICHE = {
-  Risveglio: 'L’effetto si attiva quando la creatura si risveglia.', Richiamo: 'L’effetto si attiva quando la meridiana raggiunge l’ora della sua Casa.',
-  Marea: 'L’effetto si attiva ogni volta che l’ora cambia, se la creatura è risvegliata.', Carica: 'L’effetto si attiva all’inizio di ogni tuo turno, se la creatura è risvegliata.',
-  Dominio: 'L’effetto si attiva all’inizio di ogni tuo turno, se possiedi l’arena attiva.',
-  Maschera: 'L’effetto si attiva quando la creatura è coperta e viene scoperta: perché attacca, viene attaccata o passa in prima linea.',
-  Congiunzione: 'L’effetto si attiva quando formi una Costellazione, se la creatura è risvegliata sul tuo campo o è una di quelle unite.',
-  Radici: 'L’effetto si attiva alla fine di ogni tuo turno, se la creatura è risvegliata e in quel turno non ha attaccato.',
-  Miraggio: 'L’effetto si attiva quando la creatura torna dal campo o dal cimitero nella tua mano, oppure quando la offri per evocarne un’altra.'
+  Risveglio: 'Si attiva una volta sola, appena la creatura si risveglia: subito se entra con viaggio 0, altrimenti quando perde l’ultimo rintocco. Vale anche se torna in campo dal cimitero.',
+  Richiamo: 'Si attiva quando la meridiana passa all’ora della sua Casa, nel turno di chiunque. Se la creatura si risveglia a ora già iniziata, aspetta il giro successivo.',
+  Marea: 'Si attiva ogni volta che l’ora cambia, nel turno di chiunque: da sola ogni due turni, oppure con una carta o la clessidra.',
+  Carica: 'Si attiva all’inizio di ogni tuo turno, dopo la pesca, anche se la creatura si è appena risvegliata.',
+  Dominio: 'Si attiva all’inizio di ogni tuo turno, dopo la pesca, solo se l’arena attiva è tua.',
+  Maschera: 'Si attiva quando la creatura è coperta nella retrovia e viene scoperta: perché attacca, viene attaccata o passa in prima linea. Se è già scoperta non si attiva.',
+  Congiunzione: 'Si attiva quando formi una Costellazione, se la creatura è risvegliata sul tuo campo o è una di quelle unite.',
+  Radici: 'Si attiva alla fine di ogni tuo turno, in prima linea o nella retrovia, se in quel turno la creatura non ha attaccato. Vale anche nel turno in cui entra già risvegliata.',
+  Miraggio: 'Si attiva quando la creatura torna nella tua mano, dal campo o dal cimitero, oppure quando la offri per evocarne un’altra.',
+  'Quando attacca': 'Si attiva appena dichiari l’attacco: prima delle insidie e del confronto tra Forza e Vigore.',
+  'Quando viene distrutta': 'Si attiva solo se la creatura è risvegliata. Offrirla o unirla in una Costellazione non conta come distruzione.'
 };
+// Quando si usano le carte che non sono creature, e i termini che ricorrono nei testi: compaiono sotto la carta che li contiene
+const USO = {
+  strategia: ['Quando si usa', 'Nel tuo Schieramento, una per turno (due durante il Vespro). L’effetto è immediato.'],
+  insidia: ['Quando si usa', 'La prepari nel tuo Consiglio. Dal turno successivo, quando si verifica la condizione indicata, il gioco ti chiede se attivarla. Vale in ogni turno, anche nel tuo, e si usa una volta sola.'],
+  arena: ['Quando si usa', 'La giochi nel tuo Schieramento. Il bonus arena è sempre attivo per entrambi. Il bonus possessore si usa una volta per turno, nel tuo Schieramento, toccando l’arena.']
+};
+const TERMINI = [
+  [/più forte/, 'Più forte', 'Quella con la somma di Forza e Vigore più alta. In campo contano solo le creature risvegliate.'],
+  [/uno scudo/, 'Scudo', 'Annulla la prossima distruzione della creatura, poi svanisce.'],
+  [/(ottiene|ottengono|perde|perdono) [+\d]+ (Forza|Vigore)(?! fino)/, 'Durata', 'La modifica resta finché la creatura è in campo, salvo “fino alla fine del turno”.'],
+  [/rintocc|in viaggio/, 'Viaggio', 'Una creatura in viaggio non agisce. Perde 1 rintocco all’inizio di ogni turno del suo giocatore, 2 se è l’ora della sua Casa: a zero si risveglia.']
+];
 // Traguardi: chiave in S.stat, soglia, premio in granelli
 const TRAGUARDI = [
   ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi tutti i 9 rivali'],
