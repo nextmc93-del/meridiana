@@ -73,6 +73,7 @@ class Duello {
     if (G.turno === 2) p.doppia = true; else delete p.doppia; // chi gioca secondo evoca due creature al primo turno, la seconda con viaggio 0 o 1
     for (const c of p.campo) if (c) { c.stanca = c.nuova = c.colpito = c.ancora = false }
     this.emit('turno', { i });
+    this.sogni(i);
     this.rintocca(i, this.sigillate(i), c => (DB[c.id].casa === G.ora ? 2 : 1) + (G.arena && DB[G.arena.id].tutti.rintocco || 0));
     this.pesca(i, 1);
     if (this.mia(i)) this.attiva(i, 'dom', 'Dominio');
@@ -189,6 +190,12 @@ class Duello {
   miraggio(o, i) { if (DB[o.id].mir && this.G.vince === null) { this.emit('richiamo', { u: o.u, i, id: o.id, nome: 'Miraggio' }); this.fx(DB[o.id].mir, i, { self: { u: o.u, id: o.id } }) } }
   // Radici: alla fine del turno, per le creature risvegliate che non hanno attaccato
   radici(i, tutte) { for (const c of this.aperte(i)) if (DB[c.id].rad && (tutte || !c.colpito) && this.dove(c.u) && this.G.vince === null) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Radici' }); this.fx(DB[c.id].rad, i, { self: c }) } }
+  // Sogno: agisce mentre la creatura è ancora in viaggio, e la scopre
+  sogni(i) { for (const c of this.sigillate(i)) { if (this.G.vince !== null) return; if (this.sogna(c) && this.dove(c.u) && c.sig) { this.vedi(c); c.vista = true; this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Sogno' }); this.fx(DB[c.id].sog, i, { self: c }) } } }
+  sogna(c) { return !!DB[c.id].sog }
+  // Disgelo: il primo potere della clessidra usato nel turno, dopo il suo effetto
+  disgelo(i) { this.attiva(i, 'des', 'Disgelo') }
+  potereUsato(i) { const p = this.G.p[i]; if (p.usato.disgelo || this.G.vince !== null) return; p.usato.disgelo = true; this.disgelo(i); this.legami(i, 'potere') }
   // Congiunzione: vale per le creature unite e per quelle già risvegliate in campo, non per la Costellazione appena formata
   congiunzione(i, usate, nuova) {
     for (const c of [...usate, ...this.aperte(i).filter(c => c.u !== nuova)]) if (DB[c.id].cong && this.G.vince === null && (usate.includes(c) || this.dove(c.u))) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Congiunzione' }); this.fx(DB[c.id].cong, i, { self: c }) }
@@ -241,6 +248,8 @@ class Duello {
       else if (op === 'svela') { for (const s of this.aperte(i)) if (this.dove(s.u)) this.scopri(s, i) }
       else if (op === 'copri') { for (const s of a === 'self' ? this.bersagli('self', i, x) : this.aperte(i)) if (this.dove(s.u)[1] && s.vista) { s.vista = false; this.emit('copre', { u: s.u, i }) } }
       else if (op === 'radici') this.radici(i, true);
+      else if (op === 'disgelo') this.disgelo(i);
+      else if (op === 'sogni') this.sogni(i);
       else if (op === 'extra') G.p[i].usato.extra = true;
       else if (op === 'dmg') this.danno(1 - i, a);
       else if (op === 'self') this.danno(i, a);
@@ -387,10 +396,11 @@ class Duello {
     if (m.a === 'schiera') { p.usato.schiera = true; const k = p.campo.findIndex(c => c?.u === m.u);[p.campo[0], p.campo[k]] = [p.campo[k], p.campo[0]]; const c = p.campo[0], celata = !c.vista; c.vista = true; this.emit('schiera', { i, u: m.u, id: c.id }); if (celata) this.maschera(c, i); return }
     if (m.a === 'sabbia') {
       p.sabbia -= CLESSIDRA[m.s].costo; p.usato[m.s] = true; this.emit('sabbia', { i, potere: m.s, tg: m.tg });
-      if (m.s === 'affretta') return this.fx([['tick', 'T', 1]], i, { tg: m.tg });
-      if (m.s === 'lancetta') return this.cambiaOra((G.ora + 1) % 4, { i, spinta: true });
-      if (m.s === 'raddoppia') { p.usato.extra = true; return }
-      const [o] = p.cimitero.splice(this.ultimaCaduta(i), 1); p.mano.push(o); this.emit('ritorna', { i, id: o.id }); return this.miraggio(o, i);
+      if (m.s === 'affretta') this.fx([['tick', 'T', 1]], i, { tg: m.tg });
+      else if (m.s === 'lancetta') this.cambiaOra((G.ora + 1) % 4, { i, spinta: true });
+      else if (m.s === 'raddoppia') p.usato.extra = true;
+      else { const [o] = p.cimitero.splice(this.ultimaCaduta(i), 1); p.mano.push(o); this.emit('ritorna', { i, id: o.id }); this.miraggio(o, i) }
+      return this.potereUsato(i);
     }
     if (m.a === 'meridiana') { p.quadrante = [0, 0, 0, 0]; this.emit('meridiana', { i, potere: m.s }); return this.fx(MERIDIANA[m.s].fx, i, {}) }
     if (m.a === 'bonus') { p.usato.bonus = true; this.emit('bonus', { i, id: G.arena.id, tg: m.tg }); return this.fx(DB[G.arena.id].fx, i, { tg: m.tg }) }
@@ -441,9 +451,9 @@ const vigoreDi = (G, c) => Math.max(10, DB[c.id].t + c.bt + bonus(G, c, 't'));
 
 // Una creatura coperta agli occhi dell'avversario: valori medi, nessun effetto
 DB.ignota = { id: 'ignota', nome: 'Creatura coperta', tipo: 'creatura', casa: -1, rar: 1, r: 1, f: 120, t: 120 };
-// Segnaposto per le carte dell'altro giocatore nei duelli a distanza: del tutto ignota, insidia, Costellazione, oppure creatura con viaggio e Casa
-const parziale = id => { const c = DB[id]; return id[0] === '?' ? id : c.stella ? '?s' : c.tipo === 'creatura' ? `?${c.r}.${c.casa}` : c.tipo === 'insidia' ? '?i' : id };
-for (const [id, x] of [['?', {}], ['?s', { stella: true }], ['?i', { tipo: 'insidia', fx: [] }], ...[...Array(28)].map((_, n) => [`?${n >> 2}.${n % 4}`, { tipo: 'creatura', r: n >> 2, casa: n % 4 }])]) DB[id] = { ...DB.ignota, tipo: 'ignota', ...x, id, nome: 'Carta coperta' };
+// Segnaposto per le carte dell'altro giocatore nei duelli a distanza: del tutto ignota, insidia, Costellazione, oppure creatura con viaggio e Casa; la s in fondo segnala un Sogno, che la scoprirà
+const parziale = id => { const c = DB[id]; return id[0] === '?' ? id : c.stella ? '?s' : c.tipo === 'creatura' ? `?${c.r}.${c.casa}${c.sog ? 's' : ''}` : c.tipo === 'insidia' ? '?i' : id };
+for (const [id, x] of [['?', {}], ['?s', { stella: true }], ['?i', { tipo: 'insidia', fx: [] }], ...[...Array(28)].map((_, n) => [`?${n >> 2}.${n % 4}`, { tipo: 'creatura', r: n >> 2, casa: n % 4 }]), ...[...Array(28)].map((_, n) => [`?${n >> 2}.${n % 4}s`, { tipo: 'creatura', r: n >> 2, casa: n % 4, sog: [] }])]) DB[id] = { ...DB.ignota, tipo: 'ignota', ...x, id, nome: 'Carta coperta' };
 const coperta = (G, i, k) => { const c = G.p[i].campo[k]; return !!c && k > 0 && !c.vista };
 // Avversario: prova ogni mossa su una copia e tiene la migliore. Non guarda le tue insidie né le tue creature coperte.
 function valuta(d, i) {
@@ -452,7 +462,7 @@ function valuta(d, i) {
     const p = G.p[k]; let v = p.vita / 10 + p.mano.length * 6 + p.insidie.length * 8 + (G.arena?.i === k ? 7 : 0) + (p.sabbia || 0) * 2.5 + Math.min(REGOLE.oreMeridiana, oreAccese(G, k)) * 5;
     p.campo.forEach((c, n) => {
       if (!c) return;
-      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom ? 5 : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
+      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom || b.des ? 5 : 0) + (b.sog && c.sig ? 4 + 4 * c.sig : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
       v += c.sig ? base * (1 - .11 * c.sig) : base + (n ? 0 : c.stanca || c.nuova ? 3 : 3 + c.tf / 20) + (c.ancora ? 10 : 0);
     });
     return v;

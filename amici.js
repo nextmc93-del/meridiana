@@ -156,7 +156,7 @@ function calcolaOrdine() {
   L.rapida = ordine[A ? 0 : 1].findIndex(k => rapida(L.carte[k][0]));
 }
 const rapida = id => DB[id].tipo === 'creatura' && DB[id].r <= 1;
-const metaOk = id => typeof id === 'string' && /^\?(i|s|[0-6]\.[0-3])$/.test(id);
+const metaOk = id => typeof id === 'string' && /^\?(i|s|[0-6]\.[0-3]s?)$/.test(id);
 function riceviCarte(m) { // carte svelate dall'altro: [numero, u, id, codice]. Senza codice sono solo tipo, viaggio e Casa
   if (!Array.isArray(m.sv)) return; L.ricevute ||= 0; const primaN = L.ricevute;
   for (const x of m.sv) {

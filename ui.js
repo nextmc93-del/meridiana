@@ -68,7 +68,9 @@ const FIGURE_CIELO = {
   maschere: ['10,30 50,18 90,30 82,62 50,84 18,62 34,42 66,42', '0-1-2-3-4-5-0 6-1-7'], saltimbanchi: ['50,8 36,34 64,34 20,62 50,62 80,62 8,90 92,90', '0-1-3-6 0-2-5-7 1-2 3-4-5 1-4-2'],
   astrali: ['12,34 24,60 50,70 76,60 88,34 50,40 50,10', '0-1-2-3-4 2-5-6 1-5-3'], meteore: ['88,8 62,34 44,40 20,64 26,88 52,80 60,56 72,66', '0-1-2-3-4-5-6-1 6-7-0'],
   silvani: ['50,92 50,58 26,40 74,40 12,18 40,10 60,10 88,18', '0-1 1-2-4 2-5 1-3-7 3-6'], fatati: ['50,50 18,18 82,18 8,52 92,52 28,82 72,82 50,92', '0-1-3-0-2-4-0 3-5-0-6-4 0-7'],
-  miraggi: ['6,70 28,40 46,58 66,26 94,70 50,88 78,10', '0-1-2-3-4-5-0 3-6'], dinastia: ['50,8 30,40 70,40 10,76 50,76 90,76 50,94', '0-1-3-4-5-2-0 1-2 0-4-6']
+  miraggi: ['6,70 28,40 46,58 66,26 94,70 50,88 78,10', '0-1-2-3-4-5-0 3-6'], dinastia: ['50,8 30,40 70,40 10,76 50,76 90,76 50,94', '0-1-3-4-5-2-0 1-2 0-4-6'],
+  glaciali: ['50,6 50,94 12,28 88,72 88,28 12,72 50,50 36,14 64,86', '0-6-1 2-6-3 4-6-5 7-0 8-1'], norreni: ['6,56 26,78 74,78 94,56 50,78 50,12 82,44 18,44', '0-1-4-2-3 4-5-6-7-5'],
+  sognatori: ['62,8 36,18 22,46 34,76 62,90 46,66 44,36 84,30 90,58', '0-1-2-3-4-5-6-0 7-8'], incubi: ['6,50 28,24 50,16 72,24 94,50 72,76 50,84 28,76 50,38 50,62', '0-1-2-3-4-5-6-7-0 2-8-9-6']
 };
 const figuraCielo = arc => { const p = FIGURE_CIELO[arc][0].split(' ').map(x => x.split(',')); return `<svg class="filigrana figuraC" viewBox="0 0 100 100" aria-hidden="true"><path d="${FIGURE_CIELO[arc][1].split(' ').map(l => 'M' + l.split('-').map(i => p[i].join(' ')).join('L')).join('')}"/>${p.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 2.6 : 4}"/>`).join('')}</svg>` };
 function cartaGrande(id) {
@@ -451,7 +453,7 @@ const VISTE = {
     vista.innerHTML = `<section class="modi"><h1>Gioca</h1>${sospeso ? '<a class="tasto grosso" href="#duello">Riprendi il duello</a>' : ''}${amico ? `<button class="tasto grosso" data-amici="riprendi">Riprendi la sfida con ${amico}</button>` : ''}
       <div class="listaModi">${[
         modo('href="#storia"', illustra(cap.sfondo), 'Storia', p >= tot ? 'Due parti, dieci capitoli' : cap.nome, p >= tot ? 'Completata' : `${p} duelli vinti su ${tot}`),
-        modo('href="#avversari"', illustra('helion'), 'Avversari', 'Nove rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
+        modo('href="#avversari"', illustra('helion'), 'Avversari', 'Tredici rivali, quattro difficoltà', `${vinti} sconfitti su ${RIVALI.length}`),
         modo('data-amici="lontano"', illustra('gemelli' in DB ? 'gemelli' : 'vesperia'), 'Multigiocatore', 'Sfida altre persone a distanza', 'Entra nella lobby'),
         modo('href="#scambio"', illustra('mercante'), 'Scambio', 'Scambia le carte con altre persone', S.sospesi.length ? n1(S.sospesi.length, 'scambio in sospeso', 'scambi in sospeso') : scambioVivo() ? 'Scambio in corso' : 'Con un codice'),
         modo('href="#lezioni"', illustra('serafina'), 'Tutorial', 'Impara a giocare in nove lezioni', S.stat.tutorial ? 'Completato' : `${fatte} lezioni su ${LEZIONI.length}`, S.stat.tutorial ? '' : 'primo')].sort((a, b) => b.includes('modo primo') - a.includes('modo primo')).join('')}</div>${sezioneModi(modo)}</section>`;

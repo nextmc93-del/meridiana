@@ -153,10 +153,12 @@ function prossimiEffetti(c) {
     start: () => `all’inizio del prossimo turno ${suo}`,
     dom: () => V.arena?.i === i ? `all’inizio del prossimo turno ${suo}` : `ora non si attiva, l’arena non è ${i ? 'sua' : 'tua'}`,
     masc: () => c.vista ? 'non si attiva, è già scoperta' : 'pronta, è ancora coperta',
+    des: () => mio && V.p[i].usato.disgelo ? 'già attivato in questo turno' : 'al primo potere della clessidra che ' + (i ? 'usa' : 'usi') + (i ? ' nel suo turno' : ' nel tuo turno'),
+    sog: () => c.sig ? `all’inizio del prossimo turno ${suo}, prima dei rintocchi` : 'non si attiva più, è risvegliata',
     rad: () => mio ? c.colpito ? 'questo turno no, ha attaccato' : 'alla fine di questo turno, se non attacca' : `alla fine del prossimo turno ${suo}, se non attacca`
   };
   const l = b.effetti.filter(e => stato[e.k]).map(e => e.nome === 'Risveglio e Marea' ? ['Marea', stato.ombra()] : [e.nome, stato[e.k]()]);
-  return l.length ? `<ul class="prossimi">${l.map(([a, t]) => `<li><b>${a}</b>: ${c.sig && a !== 'Risveglio' ? 'solo dopo il risveglio' : t}</li>`).join('')}</ul>` : '';
+  return l.length ? `<ul class="prossimi">${l.map(([a, t]) => `<li><b>${a}</b>: ${c.sig && a !== 'Risveglio' && a !== 'Sogno' ? 'solo dopo il risveglio' : t}</li>`).join('')}</ul>` : '';
 }
 // Perché una tua creatura risvegliata non può attaccare adesso
 function perche(u) {
