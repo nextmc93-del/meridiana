@@ -4,7 +4,7 @@ const MAZZI = 5, MAZZI_MAX = 30, PREZZO_POSTO = 1000; // posti di partenza, mass
 // Il nome di un mazzo entra nelle pagine: niente caratteri che possano diventare codice. Vuoto = "Mazzo 1", "Mazzo 2"…
 const pulisciNome = t => typeof t === 'string' ? [...t.replace(/[<>&"`\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 24).join('').trim() : '';
 // L'aspetto di un portamazzo. Ciò che manca lo sceglie il gioco in base alle carte del mazzo
-const PORTE = { col: 10, met: 4, mot: 6, seg: 12 };
+const PORTE = { col: 16, met: 7, mot: 10, seg: 12 }; // dopo i primi 10, 4 e 6 sono quelli del Negozio
 const pulisciPorta = p => { const q = {}; if (!p || typeof p !== 'object') return q; if (DB[p.img]) q.img = p.img; for (const k in PORTE) if (Number.isInteger(p[k]) && p[k] >= 0 && p[k] < PORTE[k]) q[k] = p[k]; if (Number.isFinite(p.pos)) q.pos = Math.max(0, Math.min(100, Math.round(p.pos))); return q };
 const nomeMazzo = (i = S.scelto) => S.mazzi[i].nome || `Mazzo ${i + 1}`;
 let S = null, docRemoto = null, scrivi = null, coda = Promise.resolve();
@@ -37,7 +37,7 @@ function normalizza(o) {
     modi: normModi(o.modi),
     // Per espansione: bustine aperte dall'ultima mitica, bustine gratuite da aprire, premi dell'elenco già riscossi
     digiuno: ESPANSIONI.map((_, i) => n(o.digiuno?.[i])), omaggi: ESPANSIONI.map((_, i) => n(o.omaggi?.[i])), tappe: ESPANSIONI.map((_, i) => Math.min(TAPPE.length, n(o.tappe?.[i]))) };
-  esito.missioni = pulisciMissioni(o.missioni); esito.sospesi = pulisciSospesi(o.sospesi);
+  esito.missioni = pulisciMissioni(o.missioni); esito.sospesi = pulisciSospesi(o.sospesi); esito.estetica = pulisciEstetica(o.estetica);
   if (!(o.v >= 4)) esito.stat.strappo = Math.floor(esito.stat.strappo / 10);
   // Chi ha salvato con la prima versione tiene le vittorie già fatte
   if (!o.stat) esito.stat.vittorie = Object.values(vinte).reduce((a, b) => a + b, 0);
