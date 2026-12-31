@@ -143,3 +143,57 @@ function contaPremio() {
   const b = $('.guadagnati b', finestra), n = parseInt(b?.textContent.replace('+', '')); if (!n || ridotto()) return; const t0 = performance.now() + 350;
   const f = t => { const k = Math.max(0, Math.min(1, (t - t0) / 900)); b.textContent = '+' + Math.round(n * (1 - (1 - k) ** 3)); if (k < 1 && b.isConnected) requestAnimationFrame(f) }; f(0);
 }
+
+/* Carta ingrandita: respiro dell'illustrazione, raggi, riflessi olografici e scintille stanno tutti in un solo canvas sopra l'immagine.
+   Prima erano una ventina di strati animati e fusi con la pagina: sui telefoni la memoria grafica non bastava e l'immagine spariva a tratti.
+   Il tempo è quello globale, così una carta ridisegnata riprende da dove era. Se il canvas non è pronto si vede l'immagine ferma, uguale */
+const OLO_IMG = ['iride', 'polvere', 'stelle'].map(f => { const i = new Image(); i.src = `grafica/olo-${f}.webp`; return i });
+const FAVILLE = ['#ffd1dc', '#ffb347', '#e7a8ff', '#a8f0ff'], fogliaPronta = i => i.complete && i.naturalWidth > 0;
+const foglio2d = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c };
+let foglie = [], giraFoglie = 0, ultimaFoglia = 0;
+function creaRaggi(d) {
+  const c = foglio2d(d, d), x = c.getContext('2d'), r = d / 2; x.translate(r, r);
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, g = 4 * Math.PI / 180; for (const [o, l] of [[.1, 3.6], [.1, 2.4], [.1, 1.2]]) { x.fillStyle = `rgba(255,233,168,${o})`; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, r, a - g * l / 3.6, a + g * l / 3.6); x.fill() } }
+  const s = x.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(.12, '#000'); s.addColorStop(.66, '#0000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = s; x.fillRect(-r, -r, d, d); return c;
+}
+function creaTrama(img, w, h, passo) { const c = foglio2d(w, h), x = c.getContext('2d'); for (let a = 0; a < w; a += passo) for (let b = 0; b < h; b += passo) x.drawImage(img, a, b, passo, passo); return c }
+function creaFavilla(col, r) { const c = foglio2d(r * 2, r * 2), x = c.getContext('2d'), s = x.createRadialGradient(r, r, 0, r, r, r); s.addColorStop(0, col); s.addColorStop(.26, col); s.addColorStop(.34, col + '80'); s.addColorStop(1, col + '00'); x.fillStyle = s; x.fillRect(0, 0, r * 2, r * 2); return c }
+function accendiFoglia(g) {
+  const rar = +(/\brar(\d)/.exec(g.className)?.[1] || 0), art = g.querySelector('.art'), img = art?.querySelector('img'), piena = g.classList.contains('piena');
+  if (!img || (rar < 3 && !piena) || art.querySelector('.foglieT')) return;
+  const w = art.clientWidth, h = art.clientHeight; if (!w || !h) return;
+  const s = Math.min(2, devicePixelRatio || 1), c = foglio2d(w * s, h * s), x = c.getContext('2d'); if (!x) return; c.className = 'foglieT'; c.setAttribute('aria-hidden', 'true'); art.append(c);
+  const p = getComputedStyle(img).objectPosition.split(' ').map(v => parseFloat(v) / 100), casa = +(/\bk(\d)/.exec(g.className)?.[1] || 0), alta = g.querySelector('.interno').clientHeight / h;
+  const f = { g, c, x, img, s, w: c.width, h: c.height, rar, piena, p, lx: 0, ly: 0, alta, favilla: rar > 3 && creaFavilla(FAVILLE[casa], 10 * s), n: rar > 3 ? [9, 16, 26][rar - 4] : 0 };
+  if (rar > 4) f.raggi = creaRaggi(Math.min(900, f.w * 1.9));
+  if (rar > 2) { f.olo = foglio2d(f.w, rar === 6 ? f.h : Math.min(f.h, f.h * alta * .46)); f.ox = f.olo.getContext('2d') }
+  foglie.push(f); disegnaFoglia(f, performance.now()); img.addEventListener('load', () => disegnaFoglia(f, performance.now()));
+  if (!giraFoglie && !ridotto()) giraFoglie = requestAnimationFrame(passaFoglie);
+}
+function passaFoglie(ora) {
+  foglie = foglie.filter(f => f.c.isConnected && f.c.offsetWidth); if (!foglie.length || ridotto()) { giraFoglie = 0; return }
+  giraFoglie = requestAnimationFrame(passaFoglie); if (ora - ultimaFoglia < 30) return; ultimaFoglia = ora; for (const f of foglie) disegnaFoglia(f, ora);
+}
+function disegnaFoglia(f, ora) {
+  const { x, w, h, img, s, rar } = f, t = ridotto() ? 0 : ora / 1000, onda = (d, r = 0) => .5 - .5 * Math.cos((t - r) / d * 6.2832); if (!fogliaPronta(img)) return;
+  // L'illustrazione, inquadrata come l'immagine sotto
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k, z = f.piena ? 1 + .045 * onda(14) : 1;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.setTransform(z, 0, 0, z, w * .5 * (1 - z), h * .35 * (1 - z)); x.drawImage(img, (w - iw) * f.p[0], (h - ih) * f.p[1], iw, ih); x.setTransform(1, 0, 0, 1, 0, 0);
+  if (f.raggi) { const d = w * 1.9; x.translate(w / 2, h * f.alta * .32); x.rotate(-t / 48 * 6.2832); x.drawImage(f.raggi, -d / 2, -d / 2, d, d); x.setTransform(1, 0, 0, 1, 0, 0) }
+  if (f.ox && OLO_IMG.every(fogliaPronta)) {
+    const o = f.ox, H = f.olo.height, T = h * f.alta, tr = 'getPropertyValue', mx = parseFloat(f.g.style[tr]('--lx')) / 100 || 0, my = parseFloat(f.g.style[tr]('--ly')) / 100 || 0; f.lx += (mx - f.lx) * .16; f.ly += (my - f.ly) * .16;
+    o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, H);
+    const a = w * 1.9, u = t / 16 * 6.2832; o.globalAlpha = rar > 4 ? .55 : rar > 3 ? .5 : .3; o.drawImage(OLO_IMG[0], -w * .45 + a * (Math.sin(u) * .12 + f.lx), -w * .45 + a * (Math.cos(u) * -.08 + f.ly), a, a * 1.4);
+    if (rar > 3) { f.polvere ||= creaTrama(OLO_IMG[1], w, H, 300 * s); o.globalAlpha = .8 - .55 * onda(5.5); o.drawImage(f.polvere, 0, 0) }
+    if (rar > 4) { f.stelle ||= creaTrama(OLO_IMG[2], w, H, 330 * s); o.globalAlpha = .95 - .7 * onda(7, 2.5); o.drawImage(f.stelle, 0, 0) }
+    const v = t / 11 * 6.2832, cx = w * (.5 - Math.sin(v) * .26 + f.lx * 2.2), cy = T * (.28 + Math.cos(v) * .13 + f.ly * 1.6), r = w * .84; o.globalAlpha = .5; const l = o.createRadialGradient(cx, cy, 0, cx, cy, r); l.addColorStop(0, '#ffffff88'); l.addColorStop(.45, '#ffffff33'); l.addColorStop(1, '#ffffff00'); o.fillStyle = l; o.fillRect(0, 0, w, H);
+    o.globalAlpha = 1; o.globalCompositeOperation = 'destination-in'; const m = o.createLinearGradient(0, 0, 0, T); if (rar === 6) { m.addColorStop(.42, '#000'); m.addColorStop(.5, '#0007') } else { m.addColorStop(.405, '#000'); m.addColorStop(.45, '#0000') } o.fillStyle = m; o.fillRect(0, 0, w, H);
+    x.globalCompositeOperation = 'color-dodge'; x.drawImage(f.olo, 0, 0); x.globalCompositeOperation = 'source-over';
+  }
+  if (!ridotto()) for (let i = 0; i < f.n; i++) {
+    const d = 3.4 + i % 4 * .8, q = ((t + i * 1.3) / d) % 1, g = .6 + i % 3 * .35, r = 10 * s * g; x.globalAlpha = q < .15 ? q / .15 * .95 : q < .7 ? .95 - (q - .15) / .55 * .25 : .7 * (1 - (q - .7) / .3);
+    x.drawImage(f.favilla, w * ((i * 37 + 9) % 94) / 100 + 12 * s * Math.max(0, q - .15) / .85 - r, h * .97 - 250 * s * q - r, r * 2, r * 2);
+  }
+  x.globalAlpha = 1;
+}
+new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) for (const g of n.matches('.grande') ? [n] : n.querySelectorAll('.grande')) accendiFoglia(g) }).observe(document.body, { childList: true, subtree: true });

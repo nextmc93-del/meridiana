@@ -135,21 +135,10 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 .olo .iride{display:block;opacity:var(--of,.55);background:radial-gradient(60% 34% at 12% 10%,#ff9ad569,#ff9ad500),radial-gradient(58% 36% at 62% 24%,#ffe38a5c,#ffe38a00),radial-gradient(62% 34% at 96% 52%,#7dffd05c,#7dffd000),radial-gradient(60% 36% at 24% 62%,#79d2ff66,#79d2ff00),radial-gradient(60% 34% at 72% 94%,#b69aff69,#b69aff00)}
 .o4,.o5,.o6{--of:.75}
 .o5 .stelle,.o6 .stelle{display:block;background:radial-gradient(circle at 18% 42%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 78% 34%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px),radial-gradient(circle at 60% 66%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 34% 82%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px)}
-/* Carta grande: una sola fusione sul gruppo, dentro si muovono soltanto strati già pronti */
-.grande .olo{z-index:2;mix-blend-mode:color-dodge;mask:linear-gradient(#000 40.5%,#0000 45%)}.grande.rar6 .olo{mask:linear-gradient(#000 42%,#0007 50%)}
-.grande .olo i{display:block;will-change:transform}
-.grande .olo .iride{inset:-45%;opacity:var(--of);background:url(grafica/olo-iride.webp) 0 0/100% auto;translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 16s ease-in-out infinite}
-@keyframes scivola{0%,100%{transform:translate3d(-13%,-9%,0)}33%{transform:translate3d(12%,-3%,0)}66%{transform:translate3d(4%,11%,0)}}
-.grande .olo .polvere{inset:-10%;opacity:.8;background:url(grafica/olo-polvere.webp) 0 0/300px;animation:accende 5.5s ease-in-out infinite}
-.grande .olo .stelle{inset:-10%;opacity:.95;background:url(grafica/olo-stelle.webp) 0 0/330px;animation:accende 7s -2.5s ease-in-out infinite}@keyframes accende{50%{opacity:.25}}
-.grande .olo .luce{inset:-30% -60%;opacity:.5;background:radial-gradient(38% 30% at 50% 36%,#fff8,#fff3 45%,#fff0);translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 11s ease-in-out infinite reverse}
-.grande .o3{--of:.3}.grande .o4{--of:.5}.grande .o5{--of:.55}.grande .o6{--of:.55}
-.leggero .grande .olo i,body.fermo .grande .olo i{animation:none}
+/* Carta grande: tutto ciò che si muove sta in un canvas sopra l'immagine (effetti.js), senza strati animati né fusioni con la pagina */
+.foglieT{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* Carta intera: epiche, leggendarie e arene */
 .piena .interno>:not(.scena,.olo){position:relative;z-index:1}.scena{position:absolute;inset:0;z-index:0;isolation:isolate;background:var(--k2)}
-.scena .fig{z-index:2;animation:aleggia 7s ease-in-out infinite;transform-origin:50% 80%}@keyframes aleggia{50%{transform:translateY(-2.2%) scale(1.025)}}
-.fascio{position:absolute;z-index:1;left:50%;top:32%;width:190%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#ffe9a800 0 11deg,#ffe9a84d 15deg,#ffe9a800 19deg 30deg);mask:radial-gradient(#000 12%,#0000 66%);animation:gira 48s linear infinite}
-.vivo{position:absolute;inset:0;z-index:2;overflow:hidden;--p:#ffe9a8}.vivo.k0{--p:#ffd1dc}.vivo.k1{--p:#ffb347}.vivo.k2{--p:#e7a8ff}.vivo.k3{--p:#a8f0ff}.vivo i{position:absolute;top:74%;width:5px;height:5px;border-radius:50%;background:var(--p);box-shadow:0 0 7px var(--p);opacity:0;scale:var(--g);animation:sali var(--t) linear var(--r) infinite}@keyframes sali{15%{opacity:.95}70%{opacity:.7}100%{transform:translate(12px,-250px);opacity:0}}
 /* Campo: retrovia, prima linea con le insidie ai lati, arena al centro */
 .suolo{position:absolute!important;inset:0;opacity:.62;pointer-events:none}.suolo .art{background:none}.suolo::after{content:"";position:absolute;inset:0;background:linear-gradient(#1b0a14a6,#1b0a1433 40% 60%,#1b0a14a6)}
 .campo{display:grid;grid-template-rows:minmax(0,.92fr) minmax(0,1.08fr) auto minmax(0,1.08fr) minmax(0,.92fr);gap:6px;max-width:680px;width:100%;margin:auto;height:100%}
@@ -170,7 +159,6 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 @container (max-width:125px){}
 .foglio.stretto{min-height:0}.foglio.stretto .mostra,.foglio.stretto .spiega>p{display:none}.foglio .spiega{min-height:44px}.arenaA>span:last-child{overflow:hidden}.arenaA b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog.solo{padding-bottom:6px}dialog.solo .chiudi{position:fixed;inset:6px 4px auto auto}
-body.fermo .olo,body.fermo .fig,body.fermo .fascio,body.fermo .vivo i{animation:none!important}
 
 /* Nessuno scorrimento laterale, nemmeno quando il fuoco si sposta su un elemento vicino al bordo */
 html,#duello,.tavolo{overflow-x:clip}#duello,.tavolo{overflow:clip}
@@ -267,7 +255,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .elenco .voce small{display:block;text-align:center;font-size:13.3px;font-weight:700;margin-top:5px}@media(max-width:560px){.premi ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
 
 
-.scena .unica img{animation:respira 14s ease-in-out infinite;transform-origin:50% 35%}@keyframes respira{50%{transform:scale(1.045)}}body.fermo .scena .unica img{animation:none}
+
 
 .targa .nome.n4{font-size:clamp(9.5px,8.3cqw,13px)}
 

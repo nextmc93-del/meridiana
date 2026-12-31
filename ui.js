@@ -56,7 +56,6 @@ const testoBase = c => c.tipo === 'arena' ? `<strong>Bonus arena:</strong> ${c.b
 const espansione = c => ESPANSIONI[(c.serie || 1) - 1];
 // Pellicola olografica: il disegno sta tutto nel CSS, qui solo gli strati. Rara: iride e luce. Epica: anche polvere. Leggendaria e mitica: anche stelle
 const olografia = r => r > 2 ? `<span class="olo o${r}" aria-hidden="true"><i class="iride"></i>${r > 3 ? '<i class="polvere"></i>' : ''}${r > 4 ? '<i class="stelle"></i>' : ''}<i class="luce"></i></span>` : '';
-const scintille = (c, n) => `<span class="vivo k${c.casa}" aria-hidden="true">${[...Array(n)].map((_, i) => `<i style="left:${(i * 37 + 9) % 94}%;--t:${3.4 + i % 4 * .8}s;--r:${-(i * 1.3).toFixed(1)}s;--g:${.6 + i % 3 * .35}"></i>`).join('')}</span>`;
 // Carta in formato standard, 63 × 88 mm. Tutte le misure interne seguono la larghezza, quindi la carta è identica a ogni dimensione
 const breve = n => n.split(',')[0]; // sulle carte piccole il titolo delle leggendarie si omette
 // Il disegno di stelle di ogni archetipo: punti e linee su una griglia 100x100
@@ -75,12 +74,12 @@ const figuraCielo = arc => { const p = FIGURE_CIELO[arc][0].split(' ').map(x => 
 function cartaGrande(id) {
   const c = DB[id], regola = testoCarta(c).trim(), piena = c.rar > 3 || c.tipo === 'arena';
   const piede = { strategia: 'Si usa nello Schieramento', arena: 'Resta in campo', insidia: QUANDO[c.when] }[c.tipo];
-  return `<article class="grande t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar} ${piena ? 'piena' : ''}"><div class="interno">${piena ? `<div class="scena">${c.rar > 4 ? '<b class="fascio"></b>' : ''}${illustra(id)}${c.rar > 3 ? scintille(c, [9, 16, 26][c.rar - 4]) : ''}</div>` : ''}<div class="foglia">
+  return `<article class="grande t-${c.tipo} ${c.stella ? 'stella' : ''} k${c.casa} rar${c.rar} ${piena ? 'piena' : ''}"><div class="interno">${piena ? `<div class="scena">${illustra(id)}</div>` : ''}<div class="foglia">
   <div class="quadro">${piena ? '' : illustra(id)}</div>
   <header class="testata">${c.tipo === 'creatura' ? `<span class="attesaN" ${c.stella ? '' : 'title="Viaggio: rintocchi prima del risveglio"'}>${c.stella ? STELLA : quadranteR(c.r)}</span>` : segnoTipo(c.tipo)}<h3>${c.nome}</h3>${c.el ? elemento(c.el) : stemma(c.casa, 'segnoC')}</header>
   <div class="genere"><span>${stemma(c.casa, 'simbolo')}${c.stella ? 'Costellazione' : `${TIPI[c.tipo]}, ${CASE[c.casa].nome}`}${c.arc ? `<b class="arc">${ARCHETIPI[c.arc].nome}</b>` : ''}</span><span>${RARITA[c.rar] + gemma(c.rar)}</span></div>
   <div class="regola">${c.stella ? figuraCielo(c.arc) : segno('casa-' + c.casa, 'filigrana')}${regola ? `<span>${regola}</span>` : ''}<em>${c.storia}</em></div>
-  <footer class="base">${c.tipo === 'creatura' ? `<span class="nf" title="Forza">${ICONA.spada}<b>${c.f}</b></span>` : ''}<small>${c.tipo === 'creatura' ? '' : `<b>${piede}</b>`}<span>${espansione(c).nome}${c.tipo === 'creatura' ? '<br>' : ' '}${c.numero}/${RACCOLTA.filter(x => x.serie === c.serie).length}</span></small>${c.tipo === 'creatura' ? `<span class="nt" title="Vigore">${ICONA.scudo}<b>${c.t}</b></span>` : ''}</footer></div>${olografia(c.rar)}</div></article>`;
+  <footer class="base">${c.tipo === 'creatura' ? `<span class="nf" title="Forza">${ICONA.spada}<b>${c.f}</b></span>` : ''}<small>${c.tipo === 'creatura' ? '' : `<b>${piede}</b>`}<span>${espansione(c).nome}${c.tipo === 'creatura' ? '<br>' : ' '}${c.numero}/${RACCOLTA.filter(x => x.serie === c.serie).length}</span></small>${c.tipo === 'creatura' ? `<span class="nt" title="Vigore">${ICONA.scudo}<b>${c.t}</b></span>` : ''}</footer></div></div></article>`;
 }
 // I riquadri hanno misure fisse su ogni carta: se un testo non entra, si riduce il testo. Le misure sono in cqw, quindi il risultato vale per ogni dimensione
 const MISURE = [['.genere', 4.5, 3.2], ['.testata h3', 6.6, 3.4], ['.regola', 5.1, 3.2], ['.base small', 3.9, 2.8]];
