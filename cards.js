@@ -54,7 +54,7 @@ const MERIDIANA = [
   { nome: 'Mezzanotte', fx: [['revive', 3], ['draw', 1]], testo: 'Richiami dal tuo cimitero la creatura più forte con viaggio fino a 3. Peschi una carta.' }
 ];
 /* Creatura: r = rintocchi di viaggio, f = Forza, t = Vigore.
-   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta).
+   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta), des (Disgelo: la prima volta in un tuo turno in cui usi un potere della clessidra), sog (Sogno: inizio del tuo turno, mentre è ancora in viaggio).
    Strategia: fx + need (bersaglio), oppure scelte = [{ fx, need }] fra cui sceglierne una; no = cosa non si può fare nello stesso turno (insidie, attacco, evoca). Insidia: when (attack, direct, open, death) + fx; si può attivare dal turno successivo a quello in cui è preparata.
    Arena: tutti (bonus per entrambi: el = elementi, fronte = solo combattenti, rintocco = rintocchi in più) + fx, il bonus del possessore, una volta per turno. */
 const C = (id, casa, rar, el, nome, r, f, t, x = {}) => ({ id, casa, rar, el, nome, tipo: 'creatura', r, f, t, ...x });
@@ -862,7 +862,179 @@ const CARTE = [
   I('trappolatomba', 3, 1, 'Lastra Mobile', 'open', [['buff', 'ctx', -30, -50]], { art: ['tomb'], storia: 'Cliccò. Non era un buon segno.' }),
   I('sarcofago', 3, 3, 'Sarcofago Vuoto', 'attack', [['stop'], ['hit', 'ctx', 140]], { art: ['tomb'], storia: 'Vuoto, ma non per molto.' }),
   A('necropoli', 3, 2, 'Necropoli delle Sabbie', { el: ['ombra', 'terra'], f: 20, t: 20 }, [['self', 20], ['draw', 1]], { storia: 'Mille porte, tutte chiuse da dentro.' })
-  ])
+  ]),
+  ...serie(10, [
+  // Alba
+  C('cuccioloneve', 0, 1, 'acqua', 'Cucciolo di Foca', 0, 60, 90, { arc: 'glaciali', des: [['heal', 30]], storia: 'Rotola sul ghiaccio e pretende applausi.' }),
+  C('bucaneve', 0, 1, 'terra', 'Spirito del Bucaneve', 0, 70, 80, { arc: 'silvani', des: [['buff', 'self', 10, 10]], storia: 'È il primo a svegliarsi. Poi sveglia gli altri.' }),
+  C('renna', 0, 1, 'luce', 'Renna del Primo Sole', 1, 140, 150, { arc: 'glaciali', storia: 'Ha un lume tra le corna, per chi torna tardi.' }),
+  C('pupazzoguardia', 0, 1, 'acqua', 'Pupazzo di Guardia', 1, 80, 180, { kw: 'guardia', arc: 'custodi', storia: 'Prende servizio a dicembre. In pensione ad aprile.' }),
+  C('slittaia', 0, 1, 'aria', 'Postina delle Nevi', 1, 120, 150, { arc: 'glaciali', des: [['tick', 1]], storia: 'Le lettere arrivano sempre. A volte scongelate.' }),
+  C('ermellina', 0, 2, 'luce', 'Dama d’Ermellino', 1, 130, 170, { arc: 'glaciali', des: [['heal', 40]], storia: 'Il suo mantello è vivo, e le dà consigli.' }),
+  C('sorgentecalda', 0, 2, 'acqua', 'Guardiano della Sorgente Calda', 2, 170, 250, { kw: 'guardia', arc: 'custodi', des: [['buff', 'aAll', 0, 10]], storia: 'Intorno a lui è sempre primavera, per tre passi.' }),
+  C('cignoaurora', 0, 2, 'aria', 'Oca dell’Aurora', 1, 150, 140, { arc: 'stormo', des: [['heal', 20], ['tick', 1]], storia: 'Porta l’estate a sud e la riporta indietro intera.' }),
+  C('sauna', 0, 3, 'fuoco', 'Maestra del Vapore', 1, 150, 190, { arc: 'custodi', des: [['heal', 40], ['buff', 'aWeak', 10, 10]], storia: 'Cura tutto con acqua calda e silenzio.' }),
+  C('tricheco', 0, 3, 'acqua', 'Tricheco Patriarca', 2, 210, 270, { kw: 'guardia', arc: 'glaciali', des: [['buff', 'self', 10, 20]], storia: 'Le sue zanne segnano l’altezza di mille inverni.' }),
+  C('orsabianca', 0, 4, 'luce', 'Orsa dell’Aurora', 2, 250, 290, { arc: 'glaciali', des: [['heal', 40], ['buff', 'self', 20, 20]], storia: 'Quando sbadiglia, il cielo cambia colore.' }),
+  C('solveig', 0, 5, 'luce', 'Solvei, Colei che Scioglie', 2, 290, 340, { arc: 'glaciali', des: [['heal', 60], ['tick', 1]], storia: 'Cammina scalza, e dietro di lei torna il prato.' }),
+  C('hvitra', 0, 6, 'acqua', 'Hvitra, Balena delle Nevi', 3, 340, 460, { kw: 'guardia', arc: 'glaciali', des: [['heal', 60], ['buff', 'aAll', 10, 20]], storia: 'Nuota sotto la neve. Le colline, a volte, respirano.' }),
+  C('primosole', 0, 6, 'luce', 'Eliara, il Sole che Ritorna', 3, 370, 420, { arc: 'stormo', kw: 'elusiva', open: [['heal', 100]], des: [['shield', 'aWeak'], ['heal', 40]], storia: 'Dopo sei mesi di buio, bussa piano.' }),
+  R('raggiotiepido', 0, 1, 'Raggio Tiepido', [['disgelo'], ['heal', 30]], { storia: 'Una goccia cade dal tetto. Poi due.' }),
+  R('cioccolata', 0, 2, 'Bevanda del Rifugio', [['heal', 80], ['sabbia', 1]], { storia: 'La ricetta è segreta. Il segreto è il doppio di tutto.' }),
+  R('disgelogrande', 0, 4, 'Il Grande Disgelo', [['disgelo'], ['buff', 'aAll', 20, 30], ['heal', 60]], { no: ['attacco'], storia: 'Il fiume si ricordò all’improvviso dove stava andando.' }),
+  I('lastrone', 0, 1, 'Lastra Sottile', 'attack', [['buff', 'ctx', -30, 0], ['heal', 30]], { storia: 'Il cartello diceva “uno alla volta”.' }),
+  I('murodighiaccio', 0, 3, 'Muro di Ghiaccio Eterno', 'attack', [['stop'], ['sabbia', 1]], { storia: 'Hanno provato a scavalcarlo. Sono ancora lì, a metà.' }),
+  A('rifugio', 0, 2, 'Rifugio dell’Ultima Vetta', { el: ['luce', 'acqua'], f: 10, t: 30 }, [['heal', 40]], { storia: 'La porta è sempre aperta. Il vento, purtroppo, lo sa.' }),
+  // Zenit
+  C('lemming', 1, 1, 'terra', 'Lemming Temerario', 0, 100, 50, { arc: 'norreni', death: [['dmg', 30]], storia: 'Non è vero che si butta. Attacca verso il basso.' }),
+  C('sciatrice', 1, 1, 'aria', 'Sciatrice d’Assalto', 0, 110, 60, { arc: 'legione', storia: 'I freni sono per chi ha dubbi.' }),
+  C('razziatorenord', 1, 1, 'fuoco', 'Razziatore dei Fiordi', 1, 160, 120, { arc: 'norreni', storia: 'Bussa con l’ascia, ma bussa.' }),
+  C('rematrice', 1, 1, 'acqua', 'Rematrice del Drakkar', 1, 140, 130, { arc: 'norreni', des: [['buff', 'self', 20, 0]], storia: 'Il ritmo lo dà lei. Anche alle onde.' }),
+  C('cinghialeghiaccio', 1, 1, 'terra', 'Cinghiale del Permafrost', 1, 150, 130, { arc: 'braci', des: [['dmg', 20]], storia: 'Ha freddo. Ed è colpa vostra.' }),
+  C('fabbrorune', 1, 2, 'fuoco', 'Fabbra delle Rune', 1, 150, 150, { arc: 'norreni', des: [['temp', 'aAll', 20]], storia: 'Ogni lama ha un nome. Le peggiori, un cognome.' }),
+  C('arieterompighiaccio', 1, 2, 'terra', 'Ariete Rompighiaccio', 2, 260, 190, { arc: 'legione', atk: [['dmg', 30]], storia: 'Per lui ogni porta è un’opinione.' }),
+  C('berserker', 1, 2, 'fuoco', 'Furioso in Pelle d’Orso', 1, 180, 100, { arc: 'norreni', kw: 'furia', storia: 'Prima colpisce. Poi chiede chi fossi.' }),
+  C('scaldo', 1, 3, 'aria', 'Cantore delle Saghe', 1, 160, 160, { arc: 'norreni', des: [['temp', 'aAll', 20], ['dmg', 20]], storia: 'Canta le vittorie prima della battaglia, per risparmiare tempo.' }),
+  C('mammutferro', 1, 3, 'terra', 'Mammut da Guerra', 2, 280, 220, { arc: 'norreni', open: [['hit', 'eWeak', 140]], storia: 'Lo guidano in sei. Decide lui.' }),
+  C('valchiria', 1, 4, 'luce', 'Vergine delle Lance', 2, 290, 240, { arc: 'norreni', kw: 'elusiva', des: [['buff', 'self', 20, 0]], storia: 'Sceglie i migliori. Oggi guarda te.' }),
+  C('jarlrosso', 1, 5, 'fuoco', 'Hakan, Jarl dalla Barba di Fuoco', 2, 350, 270, { arc: 'norreni', des: [['dmg', 50], ['temp', 'aAll', 20]], storia: 'La barba brucia da vent’anni. Lui ci accende la pipa.' }),
+  C('surtrand', 1, 6, 'fuoco', 'Surtrand, Fornace del Nord', 3, 450, 330, { arc: 'norreni', des: [['dmg', 60], ['buff', 'self', 20, 0]], atk: [['hit', 'eWeak', 200]], storia: 'L’inverno finì perché lui si era alzato.' }),
+  C('dragoghiaccio', 1, 6, 'acqua', 'Isvarg, Drago del Ghiaccio Ardente', 3, 420, 370, { arc: 'braci', open: [['hit', 'eAll', 180]], des: [['dmg', 40]], storia: 'Il suo soffio brucia. Il termometro non sa che dire.' }),
+  R('ascelancio', 1, 1, 'Pioggia d’Asce', [['dmg', 60], ['temp', 'aAll', 10]], { storia: 'Previsioni: nuvoloso, con lame.' }),
+  R('cornoguerra', 1, 2, 'Il Corno del Nord', [['disgelo'], ['temp', 'aAll', 30]], { storia: 'Una nota lunga. Le valanghe rispondono in coro.' }),
+  R('valanga', 1, 4, 'Valanga', [['hit', 'eAll', 160], ['dmg', 60]], { no: ['evoca'], storia: 'Qualcuno ha starnutito. Non diremo chi.' }),
+  I('tagliolaorsi', 1, 1, 'Tagliola per Orsi', 'attack', [['buff', 'ctx', -30, -40]], { storia: 'Gli orsi la evitano da anni. Gli eroi no.' }),
+  I('marmoesplosivo', 1, 3, 'Barili sotto la Neve', 'attack', [['hit', 'ctx', 160], ['dmg', 30]], { storia: 'Il pupazzo aveva la miccia al posto del naso.' }),
+  A('fiordo', 1, 2, 'Fiordo dei Drakkar', { el: ['fuoco', 'terra'], f: 30, t: 10 }, [['temp', 'T', 40]], { need: 'ally', storia: 'Chi salpa da qui non chiede dove. Chiede chi.' }),
+  // Vespro
+  C('volpebianca', 2, 1, 'aria', 'Volpina delle Orme', 0, 80, 60, { arc: 'ladri', des: [['buff', 'eWeak', -10, 0]], storia: 'Cancella le sue orme con la coda. Poi ne disegna altre.' }),
+  C('ghiacciolo', 2, 1, 'acqua', 'Folletto Ghiacciolo', 0, 60, 80, { arc: 'glaciali', open: [['delay', 1]], storia: 'Si nasconde sulle grondaie e aspetta le nuche.' }),
+  C('pattinatrice', 2, 1, 'aria', 'Pattinatrice del Lago', 1, 130, 130, { arc: 'saltimbanchi', des: [['temp', 'self', 40]], storia: 'Scrive il suo nome sul ghiaccio, e quello dei perdenti.' }),
+  C('mercantefreddo', 2, 1, 'ombra', 'Venditore di Neve', 1, 120, 140, { arc: 'ladri', des: [['buff', 'eStrong', -10, -10]], storia: 'La vende agli abitanti del polo. Con successo.' }),
+  C('statuaghiaccio', 2, 1, 'acqua', 'Statua che Respira', 1, 110, 170, { arc: 'glaciali', storia: 'Lo scultore giura di averla fatta senza sorriso.' }),
+  C('gufonivale', 2, 2, 'aria', 'Gufo delle Nevi Viola', 1, 150, 130, { arc: 'fatati', des: [['buff', 'eStrong', -20, 0]], storia: 'Sa la risposta. Aspetta che sbagli la domanda.' }),
+  C('scultore', 2, 2, 'acqua', 'Scultore di Ghiaccio', 1, 140, 150, { arc: 'compagnia', des: [['delay', 1]], storia: 'Le sue opere durano un inverno. I modelli, meno.' }),
+  C('ladraaurora', 2, 2, 'aria', 'Ladra di Aurore', 2, 220, 190, { arc: 'ladri', kw: 'elusiva', des: [['draw', 1], ['self', 20]], storia: 'Le arrotola come tappeti e le rivende a sud.' }),
+  C('stregabufera', 2, 3, 'aria', 'Strega della Bufera', 1, 170, 150, { arc: 'glaciali', des: [['delay', 1], ['buff', 'eWeak', -10, -10]], storia: 'Tesse nebbia. Le tasche sono piene di sentieri perduti.' }),
+  C('specchiomaestro', 2, 3, 'ombra', 'Maestro degli Specchi Gelati', 2, 220, 230, { arc: 'maschere', masc: [['reseal', 'eWeak', 2]], des: [['buff', 'eStrong', -20, -20]], storia: 'Ti mostra come sarai domani. Più freddo.' }),
+  C('conteghiaccio', 2, 3, 'acqua', 'Duellante del Lago Gelato', 1, 190, 140, { arc: 'glaciali', atk: [['buff', 'eStrong', -10, -10]], storia: 'Vince per eleganza. E perché l’altro scivola.' }),
+  C('reginacristalli', 2, 4, 'aria', 'Contessa dei Fiocchi', 2, 260, 260, { arc: 'glaciali', open: [['reseal', 'eWeak', 2]], des: [['buff', 'eAll', -10, -10]], storia: 'Nessun fiocco è uguale all’altro. Lei controlla.' }),
+  C('nevara', 2, 5, 'acqua', 'Nevara, Regina del Lungo Inverno', 2, 300, 310, { arc: 'glaciali', open: [['reseal', 'eStrong', 2]], des: [['buff', 'eStrong', -20, -20]], storia: 'Un re le chiese la mano. È ancora lì, con l’anello teso.' }),
+  C('boreas', 2, 6, 'aria', 'Borealis, Velo del Cielo', 3, 370, 400, { arc: 'glaciali', kw: 'elusiva', open: [['reseal', 'eStrong', 3]], des: [['buff', 'eAll', -10, -20]], storia: 'Non è una luce. È qualcuno che guarda.' }),
+  R('pistafalsa', 2, 1, 'Orme al Contrario', [['delay', 1], ['draw', 1]], { no: ['attacco'], storia: 'Seguirono le tracce per ore. Tornarono a casa loro.' }),
+  R('bacioghiaccio', 2, 2, 'Bacio di Ghiaccio', [['reseal', 'T', 2]], { need: 'enemy', no: ['attacco', 'evoca'], storia: 'Durò un attimo. Lui, tutto l’inverno.' }),
+  R('tempestabianca', 2, 4, 'Bianco Assoluto', [['reseal', 'eAll', 1], ['draw', 1]], { no: ['attacco'], storia: 'Non si vedeva la mano. Poi non si vide il braccio.' }),
+  I('scivolone', 2, 1, 'Scivolone', 'attack', [['buff', 'ctx', -40, -10]], { storia: 'Il giudice gli diede sei e mezzo.' }),
+  I('congelamento', 2, 3, 'Congelamento Improvviso', 'open', [['reseal', 'ctx', 2]], { storia: 'Stava per dire qualcosa di memorabile.' }),
+  A('palazzoghiaccio', 2, 2, 'Palazzo di Cristallo', { el: ['acqua', 'aria'], f: 20, t: 20 }, [['buff', 'T', -20, -10]], { need: 'enemy', storia: 'Non accendete il camino.' }),
+  // Notte
+  C('corvobrina', 3, 1, 'ombra', 'Corvo delle Rune', 0, 80, 70, { arc: 'defunti', des: [['dmg', 20]], storia: 'Porta i messaggi degli dèi. Li legge, prima.' }),
+  C('teschiogelo', 3, 1, 'acqua', 'Teschietto Brinato', 0, 70, 90, { arc: 'defunti', death: [['heal', 40]], storia: 'Batte i denti. È l’unica cosa che gli riesce.' }),
+  C('lupobianco', 3, 1, 'ombra', 'Lupo della Notte Polare', 1, 160, 130, { arc: 'branco', storia: 'Per lui la notte dura sei mesi. Per te, molto meno.' }),
+  C('naufragoghiaccio', 3, 1, 'acqua', 'Marinaio Ibernato', 1, 120, 160, { arc: 'ciurma', des: [['buff', 'self', 10, 10]], storia: 'È ancora di turno. Nessuno è venuto a dargli il cambio.' }),
+  C('ragnaneve', 3, 1, 'ombra', 'Ragna di Brina', 1, 90, 130, { arc: 'glaciali', kw: 'veleno', storia: 'La sua tela è bellissima. Guardala da lontano.' }),
+  C('draugr', 3, 2, 'terra', 'Guerriero del Tumulo', 1, 160, 150, { arc: 'norreni', death: [['dmg', 40]], storia: 'È morto in battaglia. Tre volte, finora.' }),
+  C('nonnabuio', 3, 2, 'ombra', 'Vecchia dei Lumi Spenti', 1, 130, 160, { arc: 'defunti', des: [['dmg', 20], ['heal', 20]], storia: 'Spegne una candela a sera. Conta i vicini, poi.' }),
+  C('squaloghiaccio', 3, 2, 'acqua', 'Squalo sotto la Banchisa', 2, 240, 190, { arc: 'glaciali', atk: [['hit', 'eWeak', 100]], storia: 'Ha quattrocento anni e nessuna fretta.' }),
+  C('sciamanaluna', 3, 3, 'ombra', 'Sciamana del Tamburo', 1, 160, 160, { arc: 'norreni', des: [['dmg', 30], ['heal', 30]], storia: 'Batte il tamburo, e il cuore degli altri si adegua.' }),
+  C('nebbiavampira', 3, 3, 'ombra', 'Vampiro dell’Inverno', 1, 180, 140, { arc: 'defunti', kw: 'vampira', des: [['buff', 'self', 20, 0]], storia: 'Lamenta sempre che la cena si raffredda.' }),
+  C('caronteslitta', 3, 3, 'ombra', 'Cocchiere della Slitta Nera', 2, 230, 230, { arc: 'defunti', des: [['tick', 1]], open: [['revive', 1]], storia: 'Offre un passaggio. Di sola andata.' }),
+  C('wendigo', 3, 4, 'ombra', 'Ombra Affamata dei Boschi Bianchi', 2, 300, 240, { arc: 'branco', kw: 'furia', des: [['buff', 'self', 10, 10]], storia: 'Più mangia, più è magro. Tu sembri nutriente.' }),
+  C('hjalmar', 3, 5, 'ombra', 'Yrsa, Regina dei Tumuli', 2, 310, 320, { arc: 'norreni', open: [['revive', 2]], des: [['dmg', 30], ['heal', 30]], storia: 'Il suo esercito non chiede paga. Solo un nome da ricordare.' }),
+  C('ymirak', 3, 6, 'acqua', 'Imrak, l’Inverno Prima del Mondo', 3, 420, 410, { arc: 'glaciali', open: [['reseal', 'eAll', 1]], des: [['hit', 'eWeak', 200], ['heal', 40]], storia: 'Il mondo è cresciuto sulla sua schiena mentre dormiva.' }),
+  R('nottepolare', 3, 1, 'Notte Polare', [['hour', 3], ['draw', 1]], { storia: 'Il sole salutò a novembre. Disse “a presto”.' }),
+  R('pirabarca', 3, 2, 'Barca in Fiamme', [['disgelo'], ['dmg', 50]], { storia: 'Un ultimo viaggio, ben riscaldato.' }),
+  R('invernoeterno', 3, 4, 'Inverno senza Primavera', [['kill', 'eStrong'], ['delay', 1], ['self', 50]], { no: ['attacco'], storia: 'Gli alberi aspettarono. Poi smisero.' }),
+  I('manighiaccio', 3, 1, 'Mani sotto il Ghiaccio', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Volevano solo un guanto.' }),
+  I('ultimorespiro', 3, 3, 'Respiro Gelato', 'attack', [['hit', 'ctx', 170], ['delay', 1]], { storia: 'Una nuvoletta bianca. Poi nessuna.' }),
+  A('cimiteronavi', 3, 2, 'Banchisa dei Relitti', { el: ['ombra', 'acqua'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'Ogni nave è arrivata dove voleva. Quasi.' })
+]),
+  ...serie(11, [
+  // Alba
+  C('pecorella', 0, 1, 'aria', 'Pecorella Contata', 1, 90, 150, { arc: 'sognatori', sog: [['heal', 30]], storia: 'È la numero tremila e quattro. Ne va fiera.' }),
+  C('sveglina', 0, 1, 'luce', 'Galletto in Pigiama', 0, 80, 70, { arc: 'stormo', open: [['tick', 1]], storia: 'Canta all’alba. Poi torna a letto.' }),
+  C('cuscinaia', 0, 1, 'aria', 'Cucitrice di Cuscini', 1, 110, 150, { arc: 'custodi', sog: [['buff', 'self', 0, 20]], storia: 'Li riempie di piume, e di una bugia gentile.' }),
+  C('orsettoveglia', 0, 1, 'terra', 'Orsacchiotto di Guardia', 1, 80, 180, { kw: 'guardia', arc: 'sognatori', storia: 'Un occhio è un bottone. Non lo chiude mai.' }),
+  C('soffione', 0, 1, 'aria', 'Fata del Soffione', 0, 60, 90, { arc: 'fatati', death: [['heal', 50]], storia: 'Un desiderio a testa. Niente resi.' }),
+  C('ninnananna', 0, 2, 'luce', 'Suonatrice di Carillon', 1, 130, 160, { arc: 'sognatori', sog: [['heal', 30], ['tick', 1]], storia: 'La melodia finisce quando smetti di ascoltarla.' }),
+  C('balenanuvola', 0, 2, 'aria', 'Balenottera di Nuvole', 2, 190, 260, { arc: 'sognatori', kw: 'guardia', sog: [['heal', 40]], storia: 'Piove quando ride.' }),
+  C('custodeletti', 0, 2, 'terra', 'Guardiano del Dormitorio', 1, 120, 180, { arc: 'custodi', sog: [['buff', 'aAll', 0, 10]], storia: 'Rimbocca le coperte e le frontiere.' }),
+  C('unicornosogno', 0, 3, 'luce', 'Cavallino della Giostra Celeste', 2, 220, 240, { arc: 'sognatori', sog: [['buff', 'self', 20, 20]], open: [['heal', 60]], storia: 'Ha lasciato la giostra. La giostra gira ancora per lui.' }),
+  C('medicasogni', 0, 3, 'luce', 'Dottoressa dei Sogni Rotti', 1, 150, 180, { arc: 'custodi', sog: [['heal', 40]], open: [['shield', 'aWeak']], storia: 'Li ricuce di notte. La cicatrice è un’idea.' }),
+  C('colombasonno', 0, 3, 'aria', 'Cicogna delle Buone Notti', 1, 170, 160, { arc: 'stormo', sog: [['draw', 1]], storia: 'Consegna i sogni a domicilio. Qualcuno sbaglia porta.' }),
+  C('gigantebuono', 0, 4, 'terra', 'Gigante che Dorme', 3, 280, 380, { kw: 'guardia', arc: 'sognatori', sog: [['heal', 40], ['buff', 'self', 20, 20]], storia: 'Il paese sulla sua pancia si chiama Russo.' }),
+  C('oneiria', 0, 5, 'luce', 'Aurea, Dama del Risveglio', 2, 280, 340, { arc: 'sognatori', sog: [['heal', 60]], open: [['tick', 2], ['heal', 40]], storia: 'Apre le tende del mondo, una per volta.' }),
+  C('hypnia', 0, 6, 'luce', 'Hypnia, Madre dei Sogni', 3, 340, 460, { arc: 'sognatori', sog: [['heal', 80], ['tick', 1]], open: [['shield', 'aAll'], ['buff', 'aAll', 20, 20]], storia: 'Tutto ciò che esiste, prima, lo ha sognato lei.' }),
+  R('ninnaoro', 0, 1, 'Ninnananna d’Oro', [['sogni'], ['heal', 30]], { storia: 'Tre note. Alla quarta non arriva nessuno.' }),
+  R('colazione', 0, 2, 'Colazione a Letto', [['heal', 60], ['draw', 1]], { no: ['attacco'], storia: 'Le briciole restano. Per sempre.' }),
+  R('sognocondiviso', 0, 4, 'Sogno Condiviso', [['sogni'], ['tick', 1], ['shield', 'aAll']], { storia: 'Al mattino si salutarono come vecchi amici.' }),
+  I('copertarimboccata', 0, 1, 'Coperta Rimboccata', 'attack', [['buff', 'ctx', -40, 0], ['heal', 20]], { storia: 'Chi dorme sotto non può essere toccato. È la regola.' }),
+  I('eraunsogno', 0, 3, 'Era Solo un Sogno', 'attack', [['stop'], ['tick', 1], ['heal', 30]], { storia: 'Aprì gli occhi. La spada non c’era. Neanche il drago.' }),
+  A('camerabimbi', 0, 2, 'Stanza dei Mille Letti', { el: ['luce', 'aria'], f: 10, t: 30 }, [['tick', 1]], { storia: 'C’è sempre un letto già caldo.' }),
+  // Zenit
+  C('soldatinocarta', 1, 1, 'fuoco', 'Soldatino di Carta', 0, 100, 60, { arc: 'legione', storia: 'Teme tre cose: l’acqua, il fuoco e le forbici.' }),
+  C('gattocuscino', 1, 1, 'fuoco', 'Tigrotto della Siesta', 1, 140, 120, { arc: 'braci', sog: [['buff', 'self', 20, 0]], storia: 'Si allena dormendo. Funziona.' }),
+  C('aviatrice', 1, 1, 'aria', 'Pilota dell’Aereo di Carta', 1, 150, 120, { arc: 'sognatori', sog: [['dmg', 20]], storia: 'Atterra quando finisce il foglio.' }),
+  C('cavaliereletto', 1, 1, 'terra', 'Cavaliere del Materasso', 1, 140, 140, { arc: 'legione', open: [['temp', 'aAll', 20]], storia: 'Il suo destriero cigola, ma non tradisce.' }),
+  C('petardosonno', 1, 1, 'fuoco', 'Sveglia Dinamitarda', 0, 70, 60, { arc: 'automi', death: [['dmg', 50]], storia: 'Cinque minuti ancora? No.' }),
+  C('domatricedraghi', 1, 2, 'fuoco', 'Domatrice di Draghi Immaginari', 1, 160, 140, { arc: 'sognatori', sog: [['dmg', 30]], storia: 'Immaginari per te.' }),
+  C('torosonnambulo', 1, 2, 'terra', 'Toro Sonnambulo', 2, 270, 180, { arc: 'braci', sog: [['buff', 'self', 30, 0]], storia: 'Non svegliatelo. Davvero.' }),
+  C('pugilecuscini', 1, 2, 'aria', 'Campionessa di Cuscinate', 1, 170, 120, { arc: 'saltimbanchi', atk: [['dmg', 20]], storia: 'Regola uno: niente federe con la cerniera.' }),
+  C('mongolfiera', 1, 3, 'fuoco', 'Capitano della Mongolfiera', 2, 260, 210, { arc: 'ciurma', sog: [['dmg', 30]], open: [['dmg', 40]], storia: 'Sale con l’aria calda. Ne produce molta, parlando.' }),
+  C('eroinafiaba', 1, 3, 'luce', 'Eroina di Tutte le Fiabe', 1, 180, 140, { arc: 'sognatori', sog: [['buff', 'self', 20, 20]], storia: 'Il drago la conosce. Le tiene il posto.' }),
+  C('leonecarta', 1, 3, 'fuoco', 'Leone di Pezza e Fiamme', 2, 270, 220, { arc: 'braci', sog: [['temp', 'aAll', 20]], atk: [['dmg', 20]], storia: 'La criniera è di lana. Il ruggito no.' }),
+  C('titanogiochi', 1, 4, 'terra', 'Colosso di Costruzioni', 3, 360, 300, { arc: 'automi', sog: [['buff', 'self', 30, 30]], storia: 'Mancava un pezzo. L’ha preso da un castello.' }),
+  C('dragosogno', 1, 5, 'fuoco', 'Fiammarco, Drago Raccontato', 2, 350, 270, { arc: 'sognatori', sog: [['dmg', 50]], open: [['hit', 'eWeak', 220]], storia: 'A ogni racconto è più grande. Ti prego, basta.' }),
+  C('solsogno', 1, 6, 'fuoco', 'Meridio, il Sogno del Sole', 3, 450, 350, { arc: 'sognatori', sog: [['dmg', 60], ['temp', 'aAll', 30]], open: [['hit', 'eAll', 200]], storia: 'Anche il sole dorme. E sogna di bruciare di più.' }),
+  R('cuscinata', 1, 1, 'Battaglia di Cuscini', [['temp', 'aAll', 40], ['dmg', 20]], { storia: 'Nessun superstite tra le oche.' }),
+  R('caduta', 1, 2, 'Sogno di Cadere', [['hit', 'T', 200]], { need: 'enemy', storia: 'Il pavimento arriva sempre un attimo dopo.' }),
+  R('sognofebbre', 1, 4, 'Febbre a Mezzogiorno', [['sogni'], ['dmg', 100]], { no: ['evoca'], storia: 'Vide tre soli. Uno gli parlò del tempo.' }),
+  I('gambaletto', 1, 1, 'Spigolo del Letto', 'attack', [['buff', 'ctx', -20, -50]], { storia: 'Il nemico più antico dell’umanità.' }),
+  I('scattosveglia', 1, 3, 'Sveglia di Soprassalto', 'attack', [['hit', 'ctx', 150], ['tick', 1]], { storia: 'Ore sei. Di domenica.' }),
+  A('parcogiochi', 1, 2, 'Fortezza di Coperte', { el: ['fuoco', 'aria'], f: 20, t: 20 }, [['temp', 'T', 40]], { need: 'ally', storia: 'Parola d’ordine: “mamma dorme”.' }),
+  // Vespro
+  C('gattonirico', 2, 1, 'ombra', 'Gatto dei Sogni Altrui', 0, 70, 70, { arc: 'ladri', open: [['buff', 'eStrong', -20, 0]], storia: 'Entra nel tuo sogno, si siede al centro e non spiega.' }),
+  C('acchiappasogni', 2, 1, 'aria', 'Acchiappasogni', 1, 110, 150, { arc: 'fatati', sog: [['buff', 'eStrong', -10, -10]], storia: 'Trattiene i belli. I brutti li rivende.' }),
+  C('ladroluci', 2, 1, 'ombra', 'Spegnilampioni', 1, 130, 130, { arc: 'ladri', sog: [['delay', 1]], storia: 'Ogni sera ruba una luce. La notte ringrazia.' }),
+  C('mimosonno', 2, 1, 'aria', 'Mimo Assonnato', 1, 140, 120, { arc: 'compagnia', storia: 'Finge di dormire. Poi non finge più.' }),
+  C('nuvolaviola', 2, 1, 'acqua', 'Nuvoletta di Malumore', 0, 80, 60, { arc: 'sognatori', death: [['delay', 1]], storia: 'Piove solo su di te. È una questione personale.' }),
+  C('sartasogni', 2, 2, 'ombra', 'Sarta dei Sogni Lucidi', 1, 140, 150, { arc: 'sognatori', sog: [['draw', 1], ['self', 20]], storia: 'Il sogno le stava largo. L’ha stretto in vita.' }),
+  C('coniglioorologio', 2, 2, 'aria', 'Lepre in Ritardo Perenne', 1, 160, 120, { arc: 'fatati', kw: 'elusiva', sog: [['tick', 1]], storia: 'È partita ieri per arrivare domani.' }),
+  C('specchiosogno', 2, 2, 'acqua', 'Riflesso che Resta', 2, 210, 200, { arc: 'maschere', masc: [['buff', 'eStrong', -40, -40]], storia: 'Te ne sei andato. Lui no.' }),
+  C('burattinaiosogni', 2, 3, 'ombra', 'Regista dei Sogni Ricorrenti', 2, 220, 230, { arc: 'compagnia', sog: [['buff', 'eAll', -10, -10]], open: [['delay', 1]], storia: 'Di nuovo il compito in classe. Al pubblico piace.' }),
+  C('mercantesogni', 2, 3, 'aria', 'Mercante di Sogni Usati', 1, 160, 160, { arc: 'ladri', sog: [['draw', 1]], death: [['draw', 1]], storia: 'Appena un graffio, lo ha sognato una nonna sola.' }),
+  C('architettosogni', 2, 4, 'aria', 'Architetta delle Scale Infinite', 2, 250, 270, { arc: 'sognatori', sog: [['delay', 1]], open: [['bounce', 'eWeak'], ['draw', 1]], storia: 'Sali, sali. Ed eccoti di nuovo in cantina.' }),
+  C('morfeon', 2, 5, 'aria', 'Morfeon, Sovrano del Dormiveglia', 2, 290, 310, { arc: 'sognatori', sog: [['buff', 'eStrong', -30, -30]], open: [['reseal', 'eStrong', 2], ['draw', 1]], storia: 'Il suo regno comincia dove smetti di leggere.' }),
+  C('chimerasogni', 2, 6, 'aria', 'Fantasia, la Forma che Cambia', 3, 370, 390, { arc: 'fatati', kw: 'elusiva', sog: [['buff', 'eAll', -10, -10]], open: [['bounce', 'eStrong'], ['draw', 1]], storia: 'Era un cervo, poi una nave, poi il tuo primo amore.' }),
+  C('sandor', 2, 6, 'terra', 'Sabbiolino, Signore della Sabbia d’Oro', 3, 360, 400, { arc: 'sognatori', open: [['reseal', 'eAll', 1], ['sabbia', 3]], sog: [['sabbia', 1], ['delay', 1]], storia: 'Un pizzico sugli occhi. Due, e non ti svegli più.' }),
+  R('pizzicosabbia', 2, 1, 'Pizzico di Sabbia', [['delay', 1], ['sabbia', 1]], { storia: 'Strofina, strofina. Peggio.' }),
+  R('dormiveglia', 2, 2, 'Dormiveglia', [['sogni'], ['draw', 1]], { no: ['attacco'], storia: 'Sentì la pioggia, il treno e la voce del nonno.' }),
+  R('sognolucido', 2, 4, 'Sogno Lucido', [['bounce', 'eStrong'], ['sogni'], ['draw', 1]], { no: ['attacco'], storia: 'Capì di sognare, e chiese il conto.' }),
+  I('portasbagliata', 2, 1, 'Corridoio che si Allunga', 'attack', [['buff', 'ctx', -30, -20], ['heal', 10]], { storia: 'La porta era a dieci passi. Lo è ancora.' }),
+  I('sonnoimprovviso', 2, 3, 'Colpo di Sonno', 'attack', [['stop'], ['reseal', 'ctx', 2]], { storia: 'Alzò la spada. Poi la usò come cuscino.' }),
+  A('cittasogni', 2, 2, 'Città Capovolta', { el: ['aria', 'ombra'], f: 20, t: 20 }, [['buff', 'eWeak', -20, -20]], { storia: 'Gli affitti in cielo sono più bassi.' }),
+  // Notte
+  C('ombraletto', 3, 1, 'ombra', 'Cosino sotto il Letto', 0, 80, 70, { arc: 'incubi', death: [['dmg', 30]], storia: 'Ha più paura lui. Per ora.' }),
+  C('falenaincubo', 3, 1, 'ombra', 'Falena Mangiasogni', 0, 70, 60, { arc: 'incubi', kw: 'veleno', storia: 'Lascia i buchi nei ricordi, come nei maglioni.' }),
+  C('bambolarotta', 3, 1, 'terra', 'Bambola che si Gira', 1, 130, 140, { arc: 'defunti', sog: [['dmg', 20]], storia: 'Ieri guardava la finestra.' }),
+  C('segugioinsonne', 3, 1, 'ombra', 'Mastino Insonne', 1, 160, 120, { arc: 'branco', storia: 'Conta i ladri per addormentarsi.' }),
+  C('spettroarmadio', 3, 1, 'ombra', 'Quello nell’Armadio', 1, 120, 150, { arc: 'incubi', sog: [['buff', 'self', 20, 0]], storia: 'Bussa da dentro. Educato, almeno.' }),
+  C('dentista', 3, 2, 'terra', 'Collezionista di Dentini', 1, 150, 150, { arc: 'incubi', sog: [['dmg', 20], ['heal', 20]], storia: 'La fatina lavora per lui. Contratto capestro.' }),
+  C('cavallonero', 3, 2, 'ombra', 'Cavalla dell’Incubo', 2, 240, 190, { arc: 'incubi', sog: [['buff', 'self', 30, 0]], storia: 'Galoppa sul petto di chi dorme supino.' }),
+  C('sonnambula', 3, 2, 'ombra', 'Sposa Sonnambula', 1, 140, 160, { arc: 'defunti', death: [['revive', 1]], storia: 'Cammina verso l’altare da cent’anni. Occhi chiusi.' }),
+  C('uomonero', 3, 3, 'ombra', 'L’Uomo del Sacco', 2, 250, 220, { arc: 'incubi', sog: [['discard', 1]], storia: 'Porta via chi non dorme. E chi dorme troppo.' }),
+  C('gufooscuro', 3, 3, 'ombra', 'Maestra delle Tre di Notte', 1, 170, 150, { arc: 'incubi', sog: [['dmg', 30]], open: [['hour', 3]], storia: 'Insegna una sola materia: tutto quello che hai sbagliato.' }),
+  C('mostroarmadio', 3, 4, 'terra', 'Bestia dei Cento Occhi', 2, 300, 230, { arc: 'incubi', sog: [['dmg', 30], ['buff', 'self', 20, 0]], storia: 'Li chiude a turno. Non basta mai la notte.' }),
+  C('pavoria', 3, 5, 'ombra', 'Pavoria, Regina degli Incubi', 2, 310, 310, { arc: 'incubi', sog: [['dmg', 50], ['heal', 30]], open: [['hit', 'eStrong', 280]], storia: 'Ti conosce da quando avevi quattro anni.' }),
+  C('insomnia', 3, 6, 'ombra', 'Insomnia, l’Occhio Aperto', 3, 400, 400, { arc: 'incubi', kw: 'guardia', sog: [['dmg', 60]], open: [['kill', 'eWeak']], start: [['dmg', 30]], storia: 'Guarda il soffitto da prima che ci fosse un soffitto.' }),
+  C('ultimosonno', 3, 6, 'ombra', 'Nihil, il Sonno senza Sogni', 3, 430, 380, { arc: 'defunti', kw: 'vampira', sog: [['hit', 'eWeak', 150]], open: [['kill', 'eStrong']], storia: 'Nessuno lo ha mai raccontato.' }),
+  R('contareombre', 3, 1, 'Contare le Ombre', [['sogni'], ['dmg', 20]], { storia: 'Una, due, tre. Quattro? Rifai.' }),
+  R('bevutaamara', 3, 2, 'Tisana Amara', [['self', 40], ['tick', 1], ['draw', 1]], { storia: 'Fa dormire. Non specifica quanto.' }),
+  R('paralisi', 3, 4, 'Peso sul Petto', [['kill', 'eStrong'], ['sogni']], { no: ['attacco', 'evoca'], storia: 'Era sveglio. Era questo il problema.' }),
+  I('sottoletto', 3, 1, 'Mano sotto il Letto', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Il piede non doveva sporgere.' }),
+  I('incuborisveglio', 3, 3, 'Risvegliarsi nel Sogno', 'open', [['hit', 'ctx', 220], ['dmg', 20]], { storia: 'Si svegliò. Poi si svegliò. Poi si svegliò.' }),
+  A('casaincubi', 3, 2, 'Casa che Scricchiola', { el: ['ombra', 'terra'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'È solo il legno. Il legno non ha quel passo.' })
+])
 ];
 const STORIE = {
   lepre: 'Dove posa le zampe, l’erba si rialza.',
@@ -1030,7 +1202,8 @@ const CLAUSOLE = {
   discard: n => `il rivale scarta ${n1(n, 'carta', 'carte')} a caso`, tick: n => `le tue creature in viaggio perdono ${n1(n, 'rintocco', 'rintocchi')}`, delay: n => `le creature nemiche in viaggio ottengono ${n1(n, 'rintocco', 'rintocchi')}`,
   sfratta: () => 'l’arena attiva viene distrutta', conquista: () => 'prendi il controllo dell’arena attiva', ancora: () => 'la tua combattente può attaccare un’altra volta in questo turno',
   svela: () => 'le tue creature coperte vengono scoperte', copri: a => a === 'self' ? 'questa creatura, se è nella retrovia, torna coperta' : 'le tue creature risvegliate nella retrovia tornano coperte',
-  radici: () => 'attivi le Radici delle tue creature risvegliate',
+  radici: () => 'attivi le Radici delle tue creature risvegliate', disgelo: () => 'attivi il Disgelo delle tue creature risvegliate', sogni: () => 'attivi i Sogni delle tue creature in viaggio',
+  sabbia: n => `ricevi ${n} sabbia`,
   extra: () => 'puoi evocare un’altra creatura in questo turno',
   hour: h => `la meridiana si sposta su ${CASE[h].nome}`, push: n => `la meridiana avanza di ${n1(n, 'ora', 'ore')}`, stop: () => 'annulli l’attacco', selfhand: () => 'questa creatura torna nella tua mano',
   revive: r => `la tua creatura più forte nel cimitero, con viaggio ${r} o inferiore, torna in campo risvegliata`
@@ -1041,6 +1214,7 @@ const SCATTI = {
   open: ['Risveglio', () => 'appena si risveglia'], hora: ['Richiamo', c => `quando arriva ${ARRIVA[c.casa]}`], ombra: ['Marea', () => 'a ogni cambio d’ora'],
   start: ['Carica', () => 'all’inizio del tuo turno'], dom: ['Dominio', () => 'all’inizio del tuo turno, se l’arena è tua'], masc: ['Maschera', () => 'quando era coperta e viene scoperta'],
   cong: ['Congiunzione', () => 'quando formi una Costellazione'], rad: ['Radici', () => 'alla fine del tuo turno, se non ha attaccato'], mir: ['Miraggio', () => 'quando torna in mano o viene offerta'],
+  des: ['Disgelo', () => 'al primo potere della clessidra di ogni tuo turno'], sog: ['Sogno', () => 'all’inizio del tuo turno, mentre è in viaggio'],
   atk: ['Quando attacca', () => 'prima dello scontro'], death: ['Quando viene distrutta']
 };
 function descrivi(c) {
@@ -1082,7 +1256,7 @@ function descrivi(c) {
 }
 for (const c of CARTE) { c.testo = descrivi(c); c.storia ??= STORIE[c.id] }
 // Numero di collezione: per Casa, poi tipo, poi rarità
-for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
+for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
 const DB = Object.fromEntries(CARTE.map(c => [c.id, c]));
 // Le mitiche non si creano: si trovano soltanto nelle bustine
 const COSTO_CREA = [0, 30, 60, 150, 350, 800, 0], RIMBORSO = [0, 10, 15, 40, 90, 200, 1000];
@@ -1098,7 +1272,11 @@ const RIVALI = [
   { id: 'nino', nome: 'Cavalier Nino', titolo: 'Voce della Legione', casa: 1, serie: 7, liv: 5.5, errore: 0, art: ['knight', 'sun'], frase: 'Ascolta bene: la strada è quella, e passa da te.', mazzo: 'soldatino2 fante3 mercenario2 predone2 trombettiere2 lottatore2 vespone2 domatrice2 centurioneastro campionessa gladiatore condottiera custode galletto2 viadeicarri fucina bagliore2 riflesso2' },
   { id: 'duccio', nome: 'Priore Duccio', titolo: 'Custode della Prima Luce', casa: 0, liv: 6, errore: 0, art: ['robed', 'angel'], frase: 'L’alba torna sempre. Io con lei.', mazzo: 'giardino2 chiostro rovi2 brina2 rugiada2 promessa miraggio2 allodola2 cervo2 lepre2 monaca2 ariete2 tigre2 fante2 vipera2 chiocciola2 solenne aurelia marisol tregua' },
   { id: 'rotella', nome: 'Mastro Ottone', titolo: 'Architetto degli Ingranaggi', casa: 2, serie: 4, liv: 7, errore: 0, art: ['robed', 'tophat'], frase: 'Ogni tua mossa è già stata calcolata.', mazzo: 'teatro picco arlecchino cucu2 chiavetta2 prestigiatore2 scacco cavalluccio ingranaggio2 contrario2 maschere2 minuti2 soldatino2 rinoceronte2 scatola2 ballerina2 dondolo2 polpo2 celeste sibillo sospensione' },
-  { id: 'custodessa', nome: 'La Prima Ombra', titolo: 'Origine della Notte', casa: 3, liv: 8, errore: 0, art: ['robed', 'oar'], frase: 'Esistevo prima del sole.', mazzo: 'abisso2 cripta moros sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 nerezza ombrano abissio orazero proibito2' }
+  { id: 'custodessa', nome: 'La Prima Ombra', titolo: 'Origine della Notte', casa: 3, liv: 8, errore: 0, art: ['robed', 'oar'], frase: 'Esistevo prima del sole.', mazzo: 'abisso2 cripta moros sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 nerezza ombrano abissio orazero proibito2' },
+  { id: 'halla', nome: 'Halla Brinaviva', titolo: 'Cartografa dei Ghiacci', casa: 0, serie: 10, liv: 6.5, errore: 0, frase: 'Ho disegnato la strada. Tu ci stai scivolando sopra.', mazzo: 'solveig renna3 tricheco3 ermellina3 stregabufera2 cuccioloneve3 germoglio2 sorgentecalda slittaia rifugio2 egida2 murodighiaccio2 onda2 semina vessillo alleanza' },
+  { id: 'torgrim', nome: 'Torgrim Tresaghe', titolo: 'Signore dei Drakkar', casa: 1, serie: 10, liv: 8.5, errore: 0, frase: 'Nella prima saga vinco. Nella seconda pure.', mazzo: 'jarlrosso razziatorenord3 scaldo3 fabbrorune3 mammutferro3 berserker2 lemming3 campionessa2 fiordo caldera arrembaggio2 cornoguerra3 mammut controfiamma polvere' },
+  { id: 'bambinaia', nome: 'La Bambinaia', titolo: 'Voce dal Buio', casa: 3, serie: 11, liv: 9, errore: 0, frase: 'Chiudi gli occhi. Al resto penso io.', mazzo: 'pavoria spettroarmadio3 uomonero3 gufooscuro3 cavallonero2 dentista3 fondale2 falenaincubo ombraletto2 casaincubi2 appello2 proibito2 incuborisveglio2 vendetta patto' },
+  { id: 'ninnolo', nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' }
 ];
 const dellaCasa = (h, rar, serie = 1) => CARTE.filter(c => c.casa === h && c.rar === rar && (c.serie || 1) === serie).map(c => c.id);
 const ESPANSIONI = [
@@ -1110,7 +1288,9 @@ const ESPANSIONI = [
   { serie: 6, nome: 'Il Gran Carnevale', motto: 'Dietro ogni maschera, una sorpresa', mec: 'Maschera', copertina: 'carnevalia' },
   { serie: 7, nome: 'Cieli Infranti', motto: 'Le stelle cadono, le Costellazioni sorgono', mec: 'Congiunzione', copertina: 'astrea' },
   { serie: 8, nome: 'Selva dei Sussurri', motto: 'Chi sa attendere mette radici', mec: 'Radici', copertina: 'silvanus' },
-  { serie: 9, nome: 'Sabbie del Miraggio', motto: 'Ciò che svanisce ritorna più forte', mec: 'Miraggio', copertina: 'nefer' }
+  { serie: 9, nome: 'Sabbie del Miraggio', motto: 'Ciò che svanisce ritorna più forte', mec: 'Miraggio', copertina: 'nefer' },
+  { serie: 10, nome: 'Inverno Senza Fine', motto: 'Ogni granello di sabbia scioglie il ghiaccio', mec: 'Disgelo', copertina: 'nevara' },
+  { serie: 11, nome: 'Terre del Sogno', motto: 'Agiscono prima ancora di svegliarsi', mec: 'Sogno', copertina: 'hypnia' }
 ];
 // Mitiche: probabilità per bustina, in percentuale, e bustine della stessa espansione dopo le quali è garantita
 const MITICA = { sorte: .25, garanzia: 200 };
@@ -1126,6 +1306,8 @@ const MECCANICHE = {
   Congiunzione: 'Si attiva quando formi una Costellazione, se la creatura è risvegliata sul tuo campo o è una di quelle unite.',
   Radici: 'Si attiva alla fine di ogni tuo turno, in prima linea o nella retrovia, se in quel turno la creatura non ha attaccato. Vale anche nel turno in cui entra già risvegliata.',
   Miraggio: 'Si attiva quando la creatura torna nella tua mano, dal campo o dal cimitero, oppure quando la offri per evocarne un’altra.',
+  Disgelo: 'Si attiva quando usi un potere della clessidra, se la creatura è risvegliata. Vale solo per il primo potere usato in ogni tuo turno. Versare una carta non conta.',
+  Sogno: 'Si attiva all’inizio di ogni tuo turno mentre la creatura è in viaggio, prima che perda i rintocchi. La creatura viene scoperta. Dopo il risveglio non si attiva più.',
   'Quando attacca': 'Si attiva appena dichiari l’attacco: prima delle insidie e del confronto tra Forza e Vigore.',
   'Quando viene distrutta': 'Si attiva solo se la creatura è risvegliata. Offrirla o unirla in una Costellazione non conta come distruzione.'
 };
@@ -1143,16 +1325,16 @@ const TERMINI = [
 ];
 // Traguardi: chiave in S.stat, soglia, premio in granelli
 const TRAGUARDI = [
-  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi tutti i 9 rivali'],
+  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi tutti i 13 rivali'],
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
   ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la prima parte della storia'],
-  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi tutti i 9 rivali a Difficile'],
-  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi tutti i 9 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
+  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi 9 rivali a Difficile'], ['difficile', 13, 1200, 'Sconfiggi tutti i 13 rivali a Difficile'],
+  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi 9 rivali a Estremo'], ['estremo', 13, 2400, 'Sconfiggi tutti i 13 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
   ['ombre', 40, 250, 'Sposta l’ora 40 volte'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
-  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova tutte le 40 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
+  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova tutte le 48 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
   ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia']
 ];
 // Come si presentano nella scheda: sezioni e famiglie
@@ -1210,7 +1392,23 @@ const MAZZI_LIVELLO = {
   custodessa: [
     'scogliera abisso cripta conte sepolcro2 ghigliottina2 rintocco2 relitto2 porta2 gorgo contrario lupo2 meccanica2 topo2 becchino2 vedova2 cavaliere2 razza2 traghettatore2 faraonemorto2 cannibalelune carceriere proibito2',
     'devoratrice moros babamorta fantasmaastro3 quaresima topoluna3 danzamacabra3 marchesamorte cornacchiad3 scheletrino2 scarabeonecro3 nottedeilupi2 abisso2 relitto testamentomaschera sepolcro appello',
-    'noctis moros babamorta quaresima devoratrice2 fantasmaastro3 danzamacabra3 scarabeonecro3 marchesamorte2 abisso2 fondale nottedeilupi2 ushabti carroaurora2 appello sarcofago sepolturaviva vendetta invitofatale']
+    'noctis moros babamorta quaresima devoratrice2 fantasmaastro3 danzamacabra3 scarabeonecro3 marchesamorte2 abisso2 fondale nottedeilupi2 ushabti carroaurora2 appello sarcofago sepolturaviva vendetta invitofatale'],
+  halla: [
+    '',
+    'ermellina3 solveig orsabianca2 tricheco3 germoglio2 disgelogrande2 sauna3 orsa2 monaca2 cuccioloneve santuario2 murodighiaccio3 cioccolata olio2 egida',
+    'orsabianca2 hvitra solveig tricheco3 ermellina3 gigantebuono2 ramose oneiria slittaia3 cuccioloneve sauna disgelogrande2 santuario2 murodighiaccio3 cioccolata carroaurora sognocondiviso eraunsogno'],
+  torgrim: [
+    '',
+    'fabbrorune3 jarlrosso valchiria2 scaldo3 berserker3 condottiera2 wendigo2 lemming3 rematrice2 cornoguerra3 fiordo caldera arrembaggio2 minotauro scatola',
+    'jarlrosso surtrand valchiria2 hjalmar scaldo3 berserker3 sekhmira fabbrorune3 regolo bragadoro lemming3 rematrice cornoguerra3 viadeicarri condottiera piramide granfinale2 regineamazzoni'],
+  bambinaia: [
+    '',
+    'uomonero3 pavoria mostroarmadio2 gufooscuro3 dentista3 spettroarmadio fondale2 falenaincubo2 ombraletto2 cavallonero abisso2 paralisi2 sognolucido2 relitto ghigliottina ancora sonnoimprovviso',
+    'pavoria insomnia mostroarmadio2 nefti sekhmira hjalmar gufooscuro3 abissio gigantebuono2 dentista3 ombraletto uomonero spettroarmadio paralisi2 paludenera abisso nottedeilupi2 sognocondiviso sarcofago2 maledizione imboscata'],
+  ninnolo: [
+    '',
+    'burattinaiosogni3 morfeon architettosogni2 spadaccina2 arlecchino2 camaleonte2 burattinaia2 gigantebuono2 sognolucido2 sosia2 porta2 labirinto sonnoimprovviso picco2 coniglioorologio maschere2 minuti',
+    'morfeon sandor oneiria dragosogno architettosogni2 gigantebuono2 scheraza sekhmira illusionistad2 sognolucido2 sartasogni3 ninnananna eroinafiaba nuvolaviola2 picco2 porta2 labirinto botola cittaperduta eclissitotale maschere']
 };
 /* errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
 const LIVELLI = [

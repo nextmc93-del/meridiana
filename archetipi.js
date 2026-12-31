@@ -29,11 +29,16 @@ const ARCHETIPI = {
   silvani: { nome: 'Silvani', casa: 0, legame: 'Alla fine del tuo turno le tue creature risvegliate ottengono +10 Vigore.', fine: [['buff', 'aAll', 0, 10]], stile: 'Attesa' },
   fatati: { nome: 'Fatati', casa: 2, legame: 'Quando un tuo Fatato viene attaccato, chi attacca perde 30 Forza.', difesa: [['buff', 'ctx', -30, 0]], stile: 'Inganno' },
   miraggi: { nome: 'Miraggi', casa: 2, legame: 'Quando una tua creatura torna in mano, recuperi 40 punti Vita.', rientro: [['heal', 40]], stile: 'Ritorno' },
-  dinastia: { nome: 'Dinastia', casa: 3, legame: 'Le tue creature della Dinastia ottengono +10 Forza e +10 Vigore.', fisso: { f: 10, t: 10 }, stile: 'Equilibrio' }
+  dinastia: { nome: 'Dinastia', casa: 3, legame: 'Le tue creature della Dinastia ottengono +10 Forza e +10 Vigore.', fisso: { f: 10, t: 10 }, stile: 'Equilibrio' },
+  // Archetipi delle espansioni 10 e 11
+  glaciali: { nome: 'Glaciali', casa: 2, legame: 'La prima volta in ogni tuo turno in cui usi un potere della clessidra, la creatura nemica più forte perde 20 Forza.', potere: [['buff', 'eStrong', -20, 0]], stile: 'Rallentamento' },
+  norreni: { nome: 'Norreni', casa: 1, legame: 'All’inizio del tuo turno ricevi 1 sabbia in più.', inizio: [['sabbia', 1]], stile: 'Clessidra' },
+  sognatori: { nome: 'Sognatori', casa: 0, legame: 'Quando una tua creatura si risveglia, recuperi 30 punti Vita.', risveglio: [['heal', 30]], stile: 'Viaggio' },
+  incubi: { nome: 'Incubi', casa: 3, legame: 'Alla fine del tuo turno infliggi 20 danni al rivale.', fine: [['dmg', 20]], stile: 'Logoramento' }
 };
 for (const [k, a] of Object.entries(ARCHETIPI)) { a.id = k; a.carte = a.di ? a.di.split(' ') : []; for (const id of a.carte) DB[id].arc = k; a.carte.push(...CARTE.filter(c => c.arc === k && !a.carte.includes(c.id)).map(c => c.id)) }
 // "una creatura della Legione", "due Ladri": come si nomina chi appartiene a un archetipo
-const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma', maschere: 'dei Mascherati', saltimbanchi: 'dei Saltimbanchi', astrali: 'degli Astrali', meteore: 'delle Meteore', silvani: 'dei Silvani', fatati: 'dei Fatati', miraggi: 'dei Miraggi', dinastia: 'della Dinastia' };
+const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma', maschere: 'dei Mascherati', saltimbanchi: 'dei Saltimbanchi', astrali: 'degli Astrali', meteore: 'delle Meteore', silvani: 'dei Silvani', fatati: 'dei Fatati', miraggi: 'dei Miraggi', dinastia: 'della Dinastia', glaciali: 'dei Glaciali', norreni: 'dei Norreni', sognatori: 'dei Sognatori', incubi: 'degli Incubi' };
 const K = (id, arc, casa, rar, el, nome, unione, f, t, storia, x = {}) => ({ id, arc, casa, rar, el, nome, tipo: 'creatura', stella: true, unione: unione.split(' '), r: 0, f, t, storia, ...x });
 const COSTELLAZIONI = [
   K('bastione', 'custodi', 0, 4, 'terra', 'Bastione Errante', 'custode @custodi', 190, 330, 'Due guardiani, una sola porta. E ora la porta cammina.', { kw: 'guardia', open: [['shield', 'self']] }),
@@ -73,6 +78,15 @@ const COSTELLAZIONI = [
   K('fomalhaut', 'miraggi', 2, 5, 'acqua', 'Fomalhaut, Stella Solitaria', '@miraggi @miraggi @miraggi', 350, 340, 'Brilla da sola in fondo al deserto. Avvicinarsi non serve.', { kw: 'elusiva', open: [['bounce', 'eStrong'], ['heal', 60]] }),
   K('sfingedoppia', 'dinastia', 3, 4, 'terra', 'Sfinge dei Due Regni', 'mummietta @dinastia', 250, 260, 'Una testa fa la domanda, l’altra suggerisce la risposta sbagliata.', { kw: 'guardia', open: [['hit', 'eWeak', 120]] }),
   K('thuban', 'dinastia', 3, 5, 'ombra', 'Thuban, Stella dei Faraoni', '@dinastia @dinastia @dinastia', 380, 380, 'Le piramidi puntavano a lei. Lei non ha mai distolto lo sguardo.', { open: [['revive', 2], ['heal', 40]] }),
+  // Archetipi delle espansioni 10 e 11
+  K('slittaalbe', 'glaciali', 0, 4, 'acqua', 'Slitta delle Due Albe', 'renna @glaciali', 220, 270, 'Parte al tramonto e arriva prima.', { open: [['heal', 50], ['delay', 1]] }),
+  K('kochab', 'glaciali', 0, 5, 'luce', 'Kochab, Custode del Polo', '@glaciali @glaciali @glaciali', 330, 390, 'Il polo si sposta. Lui lo rimette a posto.', { kw: 'guardia', open: [['reseal', 'eStrong', 2], ['heal', 60]] }),
+  K('dracoprua', 'norreni', 1, 4, 'fuoco', 'Prua di Drago', 'razziatorenord @norreni', 290, 210, 'La nave l’hanno costruita dopo, attorno a lei.', { open: [['dmg', 40], ['temp', 'aAll', 20]] }),
+  K('mizar', 'norreni', 1, 5, 'fuoco', 'Mizar, Carro del Nord', '@norreni @norreni @norreni', 400, 310, 'Sette ruote di fuoco, e nessuno che chieda strada.', { kw: 'furia', open: [['sabbia', 2]] }),
+  K('greggeluna', 'sognatori', 0, 4, 'aria', 'Gregge della Buonanotte', 'pecorella @sognatori', 210, 270, 'Contatele pure. Loro stanno contando voi.', { open: [['heal', 50], ['tick', 1]] }),
+  K('alcione', 'sognatori', 0, 5, 'luce', 'Alcione, Custode dei Sogni', '@sognatori @sognatori @sognatori', 340, 380, 'Cova i sogni finché non sono pronti a volare.', { open: [['heal', 60], ['draw', 1], ['tick', 1]] }),
+  K('buiocorridoio', 'incubi', 3, 4, 'ombra', 'Il Buio in Fondo al Corridoio', 'ombraletto @incubi', 270, 230, 'L’interruttore era proprio lì.', { open: [['dmg', 40], ['hit', 'eWeak', 120]] }),
+  K('zaurak', 'incubi', 3, 5, 'ombra', 'Zaurak, Barca degli Incubi', '@incubi @incubi @incubi', 390, 350, 'Passa a prendere chi si gira nel letto.', { kw: 'vampira', open: [['hit', 'eStrong', 300]] }),
   // Mitiche: quattro creature di due archetipi
   K('vega', 'custodi', 0, 6, 'luce', 'Vega, Corona dell’Alba', '@custodi @custodi @stormo @stormo', 420, 520, 'Quando si accese, la notte chiese scusa e se ne andò.', { kw: 'guardia', open: [['heal', 150], ['shield', 'aAll']], start: [['heal', 50]] }),
   K('betelgeuse', 'legione', 1, 6, 'fuoco', 'Betelgeuse, Gigante Rossa', '@legione @legione @braci @braci', 540, 420, 'Sta per esplodere da mille anni. Oggi le sembra un buon giorno.', { kw: 'furia', open: [['dmg', 100]] }),
@@ -82,7 +96,7 @@ const COSTELLAZIONI = [
 const nomeUnione = m => m[0] === '@' ? `una creatura ${DEGLI[m.slice(1)]}` : DB[m].nome;
 const testoUnione = c => { const v = []; for (const m of c.unione) { const u = v.find(x => x[0] === m); u ? u[1]++ : v.push([m, 1]) } return v.map(([m, n]) => m[0] === '@' ? n > 1 ? `${['', '', 'due', 'tre'][n]} creature ${DEGLI[m.slice(1)]}` : nomeUnione(m).replace('una creatura', c.unione.length > 1 ? 'un’altra creatura' : 'una creatura') : n > 1 ? `${['', '', 'due', 'tre'][n]} ${DB[m].nome}` : DB[m].nome).join(' + ') };
 // Le Costellazioni si trovano nelle bustine: ognuna sta in un'espansione che contiene il suo archetipo, o in una successiva
-const CIELO_SERIE = ['bastione stendardo bifronte duelune polaris', 'alagemella chimera ombratetti retopo algol achernar', 'polena altair canopo vega', 'caldaione mira rigel deneb spica', 'arturo antares sirio betelgeuse', 'piramideumana millevolti castore mirach', 'planetario sciame alphecca aldebaran', 'boscocammina lucciole capella alhena', 'carovana sfingedoppia fomalhaut thuban'].map(t => t.split(' '));
+const CIELO_SERIE = ['bastione stendardo bifronte duelune polaris', 'alagemella chimera ombratetti retopo algol achernar', 'polena altair canopo vega', 'caldaione mira rigel deneb spica', 'arturo antares sirio betelgeuse', 'piramideumana millevolti castore mirach', 'planetario sciame alphecca aldebaran', 'boscocammina lucciole capella alhena', 'carovana sfingedoppia fomalhaut thuban', 'slittaalbe dracoprua kochab mizar', 'greggeluna buiocorridoio alcione zaurak'].map(t => t.split(' '));
 COSTELLAZIONI.forEach((c, i) => { c.testo = descrivi(c); c.materiali = testoUnione(c); c.indice = i + 1; c.serie = CIELO_SERIE.findIndex(l => l.includes(c.id)) + 1; c.numero = CARTE.filter(x => x.serie === c.serie).length + CIELO_SERIE[c.serie - 1].indexOf(c.id) + 1; DB[c.id] = c });
 const RACCOLTA = [...CARTE, ...COSTELLAZIONI]; // tutto ciò che si può collezionare
 TRAGUARDI.find(t => t[0] === 'carte' && t[1] === CARTE.length)[1] = RACCOLTA.length;
