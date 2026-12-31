@@ -568,15 +568,11 @@ const CONSIGLIATE = 30, pronto = m => m.length >= REGOLE.mazzoMin && m.length <=
 let entrata = false;
 const SCIE = ['M0 612C70 604 130 622 200 660S330 742 400 738', 'M683 408C610 420 560 452 520 480S330 560 304 628S400 716 470 694S640 640 683 622', 'M683 560C660 610 610 600 560 612S420 690 360 672'];
 const PAESAGGIO = `<div class="cornice"><div class="paesaggio"><img src="sfondo.webp" alt=""><i class="ruotaP"></i><i class="lancia"></i>${[[52, 76, 1.9, 13], [65.5, 71.5, 10.5, 22], [85.4, 9.5, 2.2, 13], [74.5, 91, 11.5, 9]].map(([x, y, w, h], i) => `<i class="cascata" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%;--d:${1.3 + i * .25}s"></i>`).join('')}<i class="clessidraP"></i><svg viewBox="0 0 683 1024">${SCIE.map((d, i) => `${['scia alone', 'scia'].map(k => `<path class="${k}" pathLength="100" d="${d}" style="--d:${5 + i * 1.7}s"/>`).join('')}`).join('')}</svg>${[[30, 14], [22, 33], [54, 38], [60, 22], [43, 11], [36, 45]].map(([x, y], i) => `<b style="left:${x}%;top:${y}%;--d:${2.2 + i * .6}s"></b>`).join('')}</div></div>${[0, 1, 2, 3].map(h => `<i class="cielo c${h}" style="--i:${h}"></i>`).join('')}<i class="nubi"></i><i class="nubi due"></i>${[...Array(16)].map((_, i) => `<u style="left:${(i * 61 + 7) % 97}%;--d:${7 + i * 5 % 8}s;--r:${-(i * 2.3 % 13).toFixed(1)}s;--s:${2 + i % 4}px;--x:${(i % 2 ? 1 : -1) * (12 + i * 7 % 34)}px"></u>`).join('')}`;
-// Profondità: lo sfondo, il logo e le carte seguono di poco l'inclinazione del telefono, il puntatore e lo scorrimento
-let inclina = [0, 0], basePosa = null, aggiornando = 0;
+// Profondità: lo sfondo, il logo e le carte seguono di poco il puntatore e lo scorrimento. Il sensore del telefono non si usa: trema sempre e ridisegna di continuo
+let inclina = [0, 0], aggiornando = 0;
 const muoviPoster = () => { aggiornando = 0; const p = document.querySelector('.poster'); if (!p || ridotto()) return; p.style.setProperty('--px', inclina[0].toFixed(3)); p.style.setProperty('--py', inclina[1].toFixed(3)); p.style.setProperty('--sy', Math.min(700, scrollY) + 'px') };
 const chiediPoster = () => { if (!aggiornando && document.body.dataset.vista === 'inizio') aggiornando = requestAnimationFrame(muoviPoster) };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { inclina = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; chiediPoster() } });
-addEventListener('deviceorientation', e => { if (e.gamma === null || e.beta === null) return; basePosa ??= [e.gamma, e.beta]; basePosa = [basePosa[0] * .985 + e.gamma * .015, basePosa[1] * .985 + e.beta * .015]; const q = v => Math.max(-1, Math.min(1, v / 14)); inclina = [q(e.gamma - basePosa[0]), q(e.beta - basePosa[1])]; chiediPoster(); chiediOlo() });
-// Nella carta grande il riflesso segue il telefono. Il sensore trema sempre un po': si reagisce solo a movimenti veri, e la carta resta ferma
-let attesaOlo = 0, ultimaOlo = [0, 0];
-const chiediOlo = () => { if (attesaOlo || ridotto() || Math.hypot(inclina[0] - ultimaOlo[0], inclina[1] - ultimaOlo[1]) < .12) return; attesaOlo = requestAnimationFrame(() => { attesaOlo = 0; const g = finestra.open ? $('#finestra .grande') : $('#duello .grande'); if (!g) return; ultimaOlo = inclina; g.style.setProperty('--lx', (inclina[0] * 12).toFixed(0) + '%'); g.style.setProperty('--ly', (inclina[1] * 9).toFixed(0) + '%') }) };
 addEventListener('scroll', chiediPoster, { passive: true });
 // Sui telefoni lenti si tolgono gli effetti più pesanti: si misura una volta, a schermata aperta
 let fluido = null;
