@@ -73,7 +73,7 @@ class Duello {
     if (G.turno === 2) p.doppia = true; else delete p.doppia; // chi gioca secondo evoca due creature al primo turno, la seconda con viaggio 0 o 1
     for (const c of p.campo) if (c) { c.stanca = c.nuova = c.colpito = c.ancora = false }
     this.emit('turno', { i });
-    for (const c of this.sigillate(i)) this.rintocca(i, c, (DB[c.id].casa === G.ora ? 2 : 1) + (G.arena && DB[G.arena.id].tutti.rintocco || 0));
+    this.rintocca(i, this.sigillate(i), c => (DB[c.id].casa === G.ora ? 2 : 1) + (G.arena && DB[G.arena.id].tutti.rintocco || 0));
     this.pesca(i, 1);
     if (this.mia(i)) this.attiva(i, 'dom', 'Dominio');
     this.attiva(i, 'start', 'Carica');
@@ -120,16 +120,18 @@ class Duello {
     for (const i of [G.attivo, 1 - G.attivo]) this.attiva(i, 'ombra', 'Marea');
     for (const i of [G.attivo, 1 - G.attivo]) this.poteri(i, 'ora');
   }
-  rintocca(i, c, n) {
-    if (this.G.vince !== null || !c.sig) return;
-    c.sig = Math.max(0, c.sig - n);
-    if (c.sig) this.emit('rintocco', { u: c.u }); else this.apri(i, c);
+  // Toglie rintocchi a più creature insieme: prima si risvegliano tutte, poi scattano i loro effetti, nello stesso ordine
+  rintocca(i, l, n) {
+    if (this.G.vince !== null) return;
+    const sveglie = l.filter(c => c.sig && c.sig <= n(c)), insieme = sveglie.length > 1;
+    for (const c of l) if (c.sig) { c.sig = Math.max(0, c.sig - n(c)); if (c.sig) this.emit('rintocco', { u: c.u }); else this.sveglia(i, c, insieme) }
+    for (const c of sveglie) if (this.G.vince === null && this.dove(c.u) && !c.sig) this.risveglio(i, c, insieme); // l'effetto di un'altra può averla tolta dal campo o rimessa in viaggio
   }
-  apri(i, c) {
-    this.vedi(c);
-    c.sig = 0;
-    this.emit('apre', { u: c.u, i, id: c.id }); this.compi(i, 0);
-    if (DB[c.id].open) this.fx(DB[c.id].open, i, { self: c });
+  apri(i, c) { this.sveglia(i, c); this.risveglio(i, c) }
+  sveglia(i, c, insieme) { this.vedi(c); c.sig = 0; this.emit('apre', { u: c.u, i, id: c.id, ...(insieme ? { insieme } : {}) }) }
+  risveglio(i, c, insieme) {
+    this.compi(i, 0);
+    if (DB[c.id].open) { if (insieme) this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Risveglio' }); this.fx(DB[c.id].open, i, { self: c }) }
     if (this.dove(c.u)) this.legami(i, 'risveglio', c);
     if (this.dove(c.u)) this.poteri(i, 'risveglio', { self: c });
     if (this.dove(c.u)) this.insidia(1 - i, 'open', c);
@@ -232,7 +234,7 @@ class Duello {
     const G = this.G;
     for (const [op, a, b, c] of list) {
       if (G.vince !== null) return;
-      if (a === 'T' && (op === 'tick' || op === 'delay')) { for (const s of this.bersagli('T', i, x)) if (s.sig) { if (op === 'tick') this.rintocca(i, s, b); else { s.sig = Math.min(5, s.sig + b); this.emit('ritardo', { u: s.u }) } } }
+      if (a === 'T' && (op === 'tick' || op === 'delay')) { const l = this.bersagli('T', i, x).filter(s => s.sig); if (op === 'tick') this.rintocca(i, l, () => b); else for (const s of l) { s.sig = Math.min(5, s.sig + b); this.emit('ritardo', { u: s.u }) } }
       else if (op === 'sfratta') { if (G.arena) { const a = G.arena; this.togliArena(); this.emit('arenaVia', { id: a.id, i: a.i }) } }
       else if (op === 'conquista') { if (G.arena && G.arena.i !== i) { G.arena.i = i; this.emit('arena', { i, id: G.arena.id, presa: true }) } }
       else if (op === 'ancora') { const c = G.p[i].campo[0]; if (c && !c.nuova && !c.sig) { c.ancora = true; this.emit('potenzia', { u: c.u, su: true, ancora: true }) } }
@@ -247,7 +249,7 @@ class Duello {
       else if (op === 'sabbia') { const p = G.p[i]; if (!G.semplice) { p.sabbia = Math.min(REGOLE.sabbiaMax, (p.sabbia || 0) + a); this.emit('sabbia', { i, dono: a }) } }
       else if (op === 'stop') x.stop = true;
       else if (op === 'hour' || op === 'push') this.cambiaOra(op === 'hour' ? a : (G.ora + a) % 4, { i, spinta: true });
-      else if (op === 'tick') for (const s of this.sigillate(i)) this.rintocca(i, s, a);
+      else if (op === 'tick') this.rintocca(i, this.sigillate(i), () => a);
       else if (op === 'delay') for (const s of this.sigillate(1 - i)) { s.sig = Math.min(5, s.sig + a); this.emit('ritardo', { u: s.u }) }
       else if (op === 'discard') { const m = G.p[1 - i].mano; if (m.length) { const [s] = m.splice(this.caso() * m.length | 0, 1); this.vedi(s); G.p[1 - i].cimitero.push(s); this.emit('scarta', { i: 1 - i, id: s.id }) } }
       else if (op === 'selfhand') { const p = G.p[i], k = p.cimitero.findIndex(o => o.u === x.self.u); if (k > -1 && p.mano.length < REGOLE.manoMassima) { p.mano.push(...p.cimitero.splice(k, 1)); this.emit('ritorna', { i, id: x.self.id }); this.miraggio(x.self, i) } }

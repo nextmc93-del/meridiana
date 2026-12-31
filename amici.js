@@ -114,7 +114,7 @@ async function apriSfida(ruolo, cod, mazzo, nome, prima, pubblica) {
 function invia() {
   if (!L?.stanza) return; const da = L.altro, m = { v: L.v, r: L.ruolo, sid: L.sid, g: L.g, nome: L.nome }; if (L.con) m.con = L.con;
   // Finché l'altro non ha cominciato servono i passi preparatori, poi solo mosse e carte svelate
-  if (!L.via || !da || da.n === undefined) { if (L.con) { m.imp = L.impronte; m.nm = L.nM; m.hs = impronta(L.numero) } if (L.sue) m.num = L.numero; if (L.rapida !== undefined) m.rap = L.rapida }
+  if (!L.via || !da || da.n === undefined) { if (L.con) { m.imp = L.impronte; m.nm = L.nM; m.hs = impronta(L.numero); m.look = vestito() } if (L.sue) m.num = L.numero; if (L.rapida !== undefined) m.rap = L.rapida }
   if (L.via) {
     const n0 = da ? da.n ?? 0 : Math.max(0, L.log.length - 2), v0 = da ? da.nv ?? 0 : Math.max(0, L.svelate.length - 2); m.n = L.log.length; m.nv = L.ricevute || 0; if (L.resa) m.resa = 1;
     m.sv = L.svelate.slice(v0, v0 + 25).map((x, k) => [v0 + k, ...x]); m.coda = L.log.slice(n0, n0 + 20).map((x, k) => [n0 + k, x]);
@@ -139,7 +139,7 @@ function prepara2(m) { // i passi prima del duello; ogni chiamata avanza finché
   if (!L.con) { if (typeof m.g !== 'string' || m.g.length > 20) return; L.con = m.g; lasciaLobby(); invia() }
   if (!L.sue) {
     if (!listaOk(m.imp, REGOLE.mazzoMin, REGOLE.mazzoMax + FIRMAMENTO) || !n1Ok(m.nm) || m.imp.length - m.nm > FIRMAMENTO || m.imp.length < m.nm || !listaOk([m.hs], 1, 1)) return;
-    Object.assign(L, { sue: [...m.imp], suoM: m.nm, suoHs: m.hs, lui: nomeSuo(m) }); invia();
+    Object.assign(L, { sue: [...m.imp], suoM: m.nm, suoHs: m.hs, lui: nomeSuo(m), look: pulisciVestito(m.look) }); invia();
   }
   if (!L.suoNumero) { if (typeof m.num !== 'string' || m.num.length > 40 || impronta(m.num) !== L.suoHs) return; L.suoNumero = m.num; calcolaOrdine(); invia() }
   if (L.suaRapida === undefined) { if (!Number.isInteger(m.rap) || m.rap < -1 || m.rap >= L.suoM) return; L.suaRapida = m.rap; L.via = true; invia(); avviaLontano() }

@@ -37,7 +37,7 @@ function lezioniPer(h) {
   return [
     { nome: 'Le creature', riassunto: 'Leggere una carta, evocare, schierare', ora: lontana,
       io: { mano: [R.rapida, R.lenta], retro: [] }, lui: { retro: [] },
-      ricorda: ['Vince chi porta a zero i punti Vita dell’altro.', 'Viaggio 0: la creatura è subito risvegliata e può attaccare nello stesso turno.', 'Viaggio 1 o più: aspetta nella retrovia, un rintocco per turno.'],
+      ricorda: ['Vince chi porta a zero i punti Vita dell’altro.', 'Viaggio 0: la creatura è subito risvegliata e può attaccare nello stesso turno.', 'Viaggio 1 o più: aspetta nella retrovia, un rintocco per turno.', 'Se più creature si risvegliano insieme, prima si risvegliano tutte, poi si attivano i loro effetti.'],
       passi: [
         leggiPasso('Ti alleni contro Brina. Questi sono i suoi <b>punti Vita</b>: per vincere un duello devi portarli a zero prima che finiscano i tuoi.', '#p1'),
         leggiCarta(R.rapida, 'Ecco una creatura. La <b>Forza</b>, con la spada, serve per attaccare. Il <b>Vigore</b>, con lo scudo, serve per difendere.', '.base'),
@@ -115,12 +115,12 @@ function lezioniPer(h) {
       ], rivale: [] },
     { nome: 'Clessidra e quadrante', riassunto: 'Le leggi delle ore, la sabbia e la meridiana', ora: 1, tempo: true,
       io: { mano: [R.strategia, R.lenta], fronte: C[0], retro: [], sabbia: 3, quadrante: [1, 1, 0, 0] }, lui: { fronte: 'ariete', retro: [] },
-      ricorda: ['Ogni ora ha una legge, che vale per entrambi, e una prova.', `Ricevi ${REGOLE.sabbiaTurno} sabbia per turno e la spendi nei poteri della clessidra.`, `Con ${REGOLE.oreMeridiana} ore accese usi un potere della meridiana.`],
+      ricorda: ['Ogni ora ha una legge, che vale per entrambi, e una prova.', `Ricevi ${REGOLE.sabbiaTurno} sabbia per turno e la spendi nei poteri della clessidra.`, `Con ${REGOLE.oreMeridiana} ore accese usi un potere della meridiana.`, 'Contro il computer, il pulsante Auto gioca al posto tuo: lo accendi e lo spegni quando vuoi.'],
       passi: [
         leggiPasso(() => `Ogni ora ha una <b>legge</b> che cambia le regole per entrambi. Adesso è lo Zenit: ${minuscola(LEGGI[1].testo)}`, '.ora'),
         leggiPasso(() => `Questa è la tua <b>clessidra</b>. Il numero è la <b>sabbia</b>: ne ricevi ${REGOLE.sabbiaTurno} a ogni tuo turno e la spendi per piegare il tempo.`, '#tempo0'),
         { perche: () => `Facciamo arrivare il <b>Vespro</b>. Muovere la lancetta costa ${CLESSIDRA.lancetta.costo} sabbia.`, fai: 'Apri la clessidra, poi premi Muovi la lancetta', punta: '#tempo0', mossa: m => m.a === 'sabbia' && m.s === 'lancetta' },
-        leggiPasso(`Attorno alla sabbia c’è il <b>quadrante</b>. Ogni ora ha una prova: se la compi mentre è in corso, si accende. Alba e Zenit sono già accese. Al Vespro la prova è usare una strategia.`, '#tempo0'),
+        leggiPasso(`Le quattro luci alla base sono il tuo <b>quadrante</b>, una per ora. Ogni ora ha una prova: se la compi mentre è in corso, la sua luce si accende. Alba e Zenit sono già accese. Al Vespro la prova è usare una strategia.`, '#tempo0'),
         giocaDaMano(R.strategia, 'strategia', 'Usa la strategia', () => `Usiamo ${n(R.strategia)} per accendere il Vespro. Durante quest’ora puoi usare anche <b>due strategie</b> per turno.`),
         { perche: () => `Tre ore accese: la <b>meridiana</b> è pronta. Scegli uno dei quattro poteri, poi il quadrante si spegne e si ricomincia.`, fai: 'Apri la clessidra e scegli un potere', punta: '#tempo0', mossa: m => m.a === 'meridiana' },
         leggiPasso('Ora il tempo è dalla tua parte. Scegli quando muovere la lancetta e quali prove compiere: spesso è questo a decidere il duello.', '#tempo0')
