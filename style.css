@@ -135,21 +135,10 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 .olo .iride{display:block;opacity:var(--of,.55);background:radial-gradient(60% 34% at 12% 10%,#ff9ad569,#ff9ad500),radial-gradient(58% 36% at 62% 24%,#ffe38a5c,#ffe38a00),radial-gradient(62% 34% at 96% 52%,#7dffd05c,#7dffd000),radial-gradient(60% 36% at 24% 62%,#79d2ff66,#79d2ff00),radial-gradient(60% 34% at 72% 94%,#b69aff69,#b69aff00)}
 .o4,.o5,.o6{--of:.75}
 .o5 .stelle,.o6 .stelle{display:block;background:radial-gradient(circle at 18% 42%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 78% 34%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px),radial-gradient(circle at 60% 66%,#fff 0 .8px,#ffe9a880 1.6px,#fff0 4px),radial-gradient(circle at 34% 82%,#fff 0 1.1px,#ffe9a880 2.2px,#fff0 5px)}
-/* Carta grande: una sola fusione sul gruppo, dentro si muovono soltanto strati già pronti */
-.grande .olo{z-index:2;mix-blend-mode:color-dodge;mask:linear-gradient(#000 40.5%,#0000 45%)}.grande.rar6 .olo{mask:linear-gradient(#000 42%,#0007 50%)}
-.grande .olo i{display:block;will-change:transform}
-.grande .olo .iride{inset:-45%;opacity:var(--of);background:url(grafica/olo-iride.webp) 0 0/100% auto;translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 16s ease-in-out infinite}
-@keyframes scivola{0%,100%{transform:translate3d(-13%,-9%,0)}33%{transform:translate3d(12%,-3%,0)}66%{transform:translate3d(4%,11%,0)}}
-.grande .olo .polvere{inset:-10%;opacity:.8;background:url(grafica/olo-polvere.webp) 0 0/300px;animation:accende 5.5s ease-in-out infinite}
-.grande .olo .stelle{inset:-10%;opacity:.95;background:url(grafica/olo-stelle.webp) 0 0/330px;animation:accende 7s -2.5s ease-in-out infinite}@keyframes accende{50%{opacity:.25}}
-.grande .olo .luce{inset:-30% -60%;opacity:.5;background:radial-gradient(38% 30% at 50% 36%,#fff8,#fff3 45%,#fff0);translate:var(--lx,0) var(--ly,0);transition:translate .35s ease-out;animation:scivola 11s ease-in-out infinite reverse}
-.grande .o3{--of:.3}.grande .o4{--of:.5}.grande .o5{--of:.55}.grande .o6{--of:.55}
-.leggero .grande .olo i,body.fermo .grande .olo i{animation:none}
+/* Carta grande: tutto ciò che si muove sta in un canvas sopra l'immagine (effetti.js), senza strati animati né fusioni con la pagina */
+.foglieT{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 /* Carta intera: epiche, leggendarie e arene */
 .piena .interno>:not(.scena,.olo){position:relative;z-index:1}.scena{position:absolute;inset:0;z-index:0;isolation:isolate;background:var(--k2)}
-.scena .fig{z-index:2;animation:aleggia 7s ease-in-out infinite;transform-origin:50% 80%}@keyframes aleggia{50%{transform:translateY(-2.2%) scale(1.025)}}
-.fascio{position:absolute;z-index:1;left:50%;top:32%;width:190%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#ffe9a800 0 11deg,#ffe9a84d 15deg,#ffe9a800 19deg 30deg);mask:radial-gradient(#000 12%,#0000 66%);animation:gira 48s linear infinite}
-.vivo{position:absolute;inset:0;z-index:2;overflow:hidden;--p:#ffe9a8}.vivo.k0{--p:#ffd1dc}.vivo.k1{--p:#ffb347}.vivo.k2{--p:#e7a8ff}.vivo.k3{--p:#a8f0ff}.vivo i{position:absolute;top:74%;width:5px;height:5px;border-radius:50%;background:var(--p);box-shadow:0 0 7px var(--p);opacity:0;scale:var(--g);animation:sali var(--t) linear var(--r) infinite}@keyframes sali{15%{opacity:.95}70%{opacity:.7}100%{transform:translate(12px,-250px);opacity:0}}
 /* Campo: retrovia, prima linea con le insidie ai lati, arena al centro */
 .suolo{position:absolute!important;inset:0;opacity:.62;pointer-events:none}.suolo .art{background:none}.suolo::after{content:"";position:absolute;inset:0;background:linear-gradient(#1b0a14a6,#1b0a1433 40% 60%,#1b0a14a6)}
 .campo{display:grid;grid-template-rows:minmax(0,.92fr) minmax(0,1.08fr) auto minmax(0,1.08fr) minmax(0,.92fr);gap:6px;max-width:680px;width:100%;margin:auto;height:100%}
@@ -170,7 +159,6 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 @container (max-width:125px){}
 .foglio.stretto{min-height:0}.foglio.stretto .mostra,.foglio.stretto .spiega>p{display:none}.foglio .spiega{min-height:44px}.arenaA>span:last-child{overflow:hidden}.arenaA b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 dialog.solo{padding-bottom:6px}dialog.solo .chiudi{position:fixed;inset:6px 4px auto auto}
-body.fermo .olo,body.fermo .fig,body.fermo .fascio,body.fermo .vivo i{animation:none!important}
 
 /* Nessuno scorrimento laterale, nemmeno quando il fuoco si sposta su un elemento vicino al bordo */
 html,#duello,.tavolo{overflow-x:clip}#duello,.tavolo{overflow:clip}
@@ -267,7 +255,7 @@ button.ora{text-align:left;min-height:44px}button.ora b{text-decoration:underlin
 .elenco .voce small{display:block;text-align:center;font-size:13.3px;font-weight:700;margin-top:5px}@media(max-width:560px){.premi ol{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}}
 
 
-.scena .unica img{animation:respira 14s ease-in-out infinite;transform-origin:50% 35%}@keyframes respira{50%{transform:scale(1.045)}}body.fermo .scena .unica img{animation:none}
+
 
 .targa .nome.n4{font-size:clamp(9.5px,8.3cqw,13px)}
 
@@ -744,14 +732,22 @@ body[data-vista=mazzo]{height:auto;min-height:100%}
 .scaffale button{position:relative;min-width:0;padding:0;border-radius:9px;transition:transform .15s}.scaffale button:active{transform:scale(.96)}.scaffale [aria-pressed=true]{filter:drop-shadow(0 0 7px #ffdf8eb0)}.scaffale [aria-pressed=false]{filter:brightness(.86)}
 .porta{position:relative;display:block;width:100%;aspect-ratio:100/112;container-type:inline-size;text-align:center;color:#fff6e0}
 .met0{--m:linear-gradient(135deg,#fff0b8,#b67a22 30%,#ffe08c 52%,#80500f 76%,#ffd97a)}.met1{--m:linear-gradient(135deg,#fff,#8593a3 30%,#eef4fa 52%,#5d6876 76%,#d9e3ec)}.met2{--m:linear-gradient(135deg,#ffd0ab,#9a4f28 30%,#f0a071 52%,#5f2a12 76%,#dd8a5a)}.met3{--m:linear-gradient(135deg,#7d738c,#17121d 30%,#5b5168 52%,#0b080f 76%,#453c52)}
-.porta .scat{position:absolute;inset:15cqw 2cqw 1cqw;padding:3cqw;border-radius:7cqw;background:var(--m);box-shadow:0 0 0 1px #1b0a14,0 3cqw 5cqw #000a}
-.porta .fac{position:relative;display:block;height:100%;border-radius:4.5cqw;overflow:hidden;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 0 0 1px #1b0a14}.porta .fac::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,#0007,#0000 9%,#fff3 13%,#0000 20% 88%,#0008);box-shadow:inset 0 0 0 1.4cqw color-mix(in srgb,var(--c1) 75%,#0000)}
+/* Scatola vista di tre quarti: davanti, fianco destro e coperchio. La profondità è di 13 punti */
+.porta .lato{position:absolute;border-radius:1.6cqw;background-color:var(--c1);box-shadow:0 0 0 1px #1b0a14}.porta .lato::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.8cqw;background:var(--m);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.porta .fianco{left:84cqw;top:17cqw;width:12cqw;height:93cqw;transform-origin:0 0;transform:skewY(-45deg);background-color:var(--c2);box-shadow:inset 0 0 0 20cqw #0003,0 0 0 1px #1b0a14}.porta .fianco::after,.porta .fiancoC::after{filter:brightness(.62)}
+.porta .scat{position:absolute;left:2cqw;width:82cqw;top:17cqw;height:93cqw;padding:2.4cqw;box-sizing:border-box;border-radius:1.8cqw;background:var(--m);box-shadow:0 0 0 1px #1b0a14,0 2cqw 4cqw #0009}
+.porta .fac{position:relative;display:block;height:100%;border-radius:1cqw;overflow:hidden;background:linear-gradient(var(--c1),var(--c2));box-shadow:0 0 0 1px #1b0a14}.porta .fac::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,#fff3,#0000 7% 90%,#0006);box-shadow:inset 0 0 0 1.4cqw color-mix(in srgb,var(--c1) 75%,#0000)}
 .porta .art,.porta .tinta{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0}.porta .art img{width:100%;height:100%;object-fit:cover;object-position:50% var(--pos)!important}
-.porta .targaP{position:absolute;inset:auto 0 0;z-index:1;padding:9cqw 4cqw 4cqw;background:linear-gradient(#0000,#12050ed9 45%,#12050e)}.targaP b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 clamp(11.5px,11.5cqw,19px)/1.05 var(--tit);text-shadow:0 1px 3px #000}.targaP small{display:block;margin-top:1cqw;font-size:clamp(11px,9.5cqw,15px);line-height:1;font-weight:600;opacity:.85}
-.porta .lembo{position:absolute;z-index:2;left:2cqw;right:2cqw;top:9cqw;height:28cqw;border-radius:7cqw 7cqw 50% 50%/7cqw 7cqw 24cqw 24cqw;background-color:var(--c1);box-shadow:inset 0 0 0 2.2cqw #0002,inset 0 2cqw 3cqw #fff5,inset 0 -5cqw 7cqw #0006,0 0 0 1.6cqw #1b0a14,0 2cqw 4cqw #000b;overflow:hidden}.porta .lembo::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2cqw;background:var(--m);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.porta .fibbia{position:absolute;z-index:3;left:50%;top:27cqw;translate:-50% 0;width:22cqw;height:22cqw;border-radius:50%;background:var(--m);box-shadow:0 0 0 1px #1b0a14,0 1.5cqw 3cqw #000b;display:grid;place-items:center}.fibbia::before{content:"";grid-area:1/1;width:82%;height:82%;border-radius:50%;background:radial-gradient(circle at 40% 30%,var(--c1),var(--c2))}.fibbia img{grid-area:1/1;width:78%;height:78%;object-fit:contain;z-index:1}
-/* scelta: il lembo è sollevato e spuntano le carte */
-.aperta .lembo{z-index:0;top:0;height:26cqw;left:5cqw;right:5cqw;border-radius:50% 50% 0 0/20cqw 20cqw 0 0;filter:brightness(.7)}.fogli{position:absolute;z-index:0;left:12cqw;right:12cqw;top:6cqw;height:24cqw}.fogli u{position:absolute;inset:0;border-radius:3cqw;background:linear-gradient(135deg,#ffe9b0,#a8712a);box-shadow:inset 0 0 0 1.6cqw #4a1430,0 0 0 1px #1b0a14}.fogli u:nth-child(1){transform:rotate(-5deg) translateX(-3cqw)}.fogli u:nth-child(2){transform:rotate(4deg) translateX(3cqw)}.fogli u:nth-child(3){transform:translateY(2.5cqw)}.aperta .scat{z-index:1}.aperta .fibbia{top:9cqw;width:17cqw;height:17cqw}
+.porta .targaP{position:absolute;inset:auto 0 -1px;z-index:1;padding:9cqw 4cqw 4cqw;background:linear-gradient(#0000,#12050ed9 45%,#12050e)}.targaP b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 clamp(11.5px,11.5cqw,19px)/1.05 var(--tit);text-shadow:0 1px 3px #000}.targaP small{display:block;margin-top:1cqw;font-size:clamp(11px,9.5cqw,15px);line-height:1;font-weight:600;opacity:.85}
+.porta .cima{left:1cqw;top:3cqw;width:84cqw;height:13cqw;transform-origin:0 100%;transform:skewX(-45deg);box-shadow:inset 0 0 0 20cqw #fff3,0 0 0 1px #1b0a14}
+.porta .fiancoC{left:85cqw;top:16cqw;width:13cqw;height:22cqw;transform-origin:0 0;transform:skewY(-45deg);background-color:var(--c2);box-shadow:inset 0 0 0 20cqw #0002,0 0 0 1px #1b0a14,0 1.5cqw 2cqw #0008}
+.porta:not(.aperta) .art{inset:20cqw 0 0;height:auto}
+.porta .lembo{z-index:1;left:1cqw;top:16cqw;width:84cqw;height:22cqw;box-shadow:inset 0 5cqw 6cqw #fff3,inset 0 -6cqw 8cqw #0005,0 0 0 1px #1b0a14,0 2cqw 3cqw #000a}
+.porta .fibbia{position:absolute;z-index:3;left:43cqw;top:27cqw;translate:-50% 0;width:20cqw;height:20cqw;border-radius:50%;background:var(--m);box-shadow:0 0 0 1px #1b0a14,0 1.5cqw 3cqw #000b;display:grid;place-items:center}.fibbia::before{content:"";grid-area:1/1;width:82%;height:82%;border-radius:50%;background:radial-gradient(circle at 40% 30%,var(--c1),var(--c2))}.fibbia img{grid-area:1/1;width:78%;height:78%;object-fit:contain;z-index:1}
+/* scelta: il coperchio è alzato dietro la scatola e spuntano le carte */
+.porta .retro{left:14cqw;top:1cqw;width:82cqw;height:22cqw;background-color:var(--c2);box-shadow:inset 0 0 0 20cqw #0004,0 0 0 1px #1b0a14}.porta .bocca{position:absolute;left:2cqw;top:21cqw;width:82cqw;height:12cqw;transform-origin:0 100%;transform:skewX(-45deg);background:#12050e}
+.fogli{position:absolute;left:11cqw;top:7cqw;width:70cqw;height:34cqw}.fogli u{position:absolute;inset:0;border-radius:3cqw;background:linear-gradient(135deg,#ffe9b0,#a8712a);box-shadow:inset 0 0 0 1.6cqw #4a1430,0 0 0 1px #1b0a14}.fogli u:nth-child(1){transform:translate(6cqw,-1cqw)}.fogli u:nth-child(2){transform:translate(3cqw,2cqw)}.fogli u:nth-child(3){transform:translate(0,5cqw)}
+.aperta .fianco,.aperta .scat{top:33cqw;height:77cqw}.aperta .fibbia{top:25cqw;width:17cqw;height:17cqw}
 .mot1{background-image:repeating-conic-gradient(from 0deg at 50% 0,#fff3 0 7deg,#0000 7deg 15deg)}.mot2{background-image:repeating-linear-gradient(45deg,#fff3 0 1.5px,#0000 1.5px 9px),repeating-linear-gradient(-45deg,#fff3 0 1.5px,#0000 1.5px 9px)}.mot3{background-image:repeating-linear-gradient(90deg,#fff3 0 3px,#0000 3px 10px)}.mot4{background-image:radial-gradient(#fff9 0 1.2px,#0000 1.8px),radial-gradient(#fff6 0 .8px,#0000 1.4px);background-size:13px 13px,9px 11px;background-position:0 0,5px 6px}.mot5{background-image:radial-gradient(circle at 50% 120%,#0000 45%,#fff4 47% 53%,#0000 55%);background-size:16px 10px}
 .tinta{background-color:var(--c1)}
 .compraP{display:grid;place-content:center;justify-items:center;gap:1px;color:#ffe7b3;font-size:12.5px;font-weight:700;line-height:1.15;background:#ffffff0a;box-shadow:inset 0 0 0 1.5px #c9943c80;margin-top:11%;margin-bottom:1px}.compraP b{font:700 30px/1 var(--tit);color:var(--segno)}.compraP small{font-size:11.5px;color:var(--segno)}
@@ -959,7 +955,7 @@ dialog.larga{width:min(900px,94vw)}.sceltaSC{width:auto!important;padding:18px 1
 .vetrinaN{display:block;width:84px;max-width:100%}.r-campo .vetrinaN{width:100%}.vetrinaN .cles{width:100%;height:auto}
 .campoN{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:#1b0a14}.campoN .tappeto{inset:0}.campoN .tappeto i{border-radius:10px}.campoN.grandeN{aspect-ratio:4/5;width:min(270px,70vw);margin:auto}
 .postiN{position:absolute;inset:14px 16px;display:grid;grid-template-rows:repeat(4,1fr);gap:9px}.postiN>span{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.postiN u{border-radius:5px;background:linear-gradient(160deg,#0d040a8c,#2a0f1f66);box-shadow:inset 0 0 0 1.5px #e3b55f90}
-.oggettoN{text-align:center}.oggettoN .tasti{justify-content:center}.mostraN{display:grid;place-items:center;margin:14px 0}.mostraN .cles{width:190px}.mostraN .dorso{width:200px}.mostraN .porta{width:210px}
+.negozio .targaP{display:none}.oggettoN{text-align:center}.oggettoN .tasti{justify-content:center}.mostraN{display:grid;place-items:center;margin:14px 0}.mostraN .cles{width:190px}.mostraN .dorso{width:200px}.mostraN .porta{width:210px}
 /* Il campo scelto sta sotto le due metà, che diventano una velatura */
 .teloC{position:absolute;inset:0;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px #0008}.teloC .art,.teloC img{width:100%;height:100%;object-fit:cover}.teloC::after{content:"";position:absolute;inset:0;background:linear-gradient(#0e040b73,#0e040b33 45% 55%,#0e040b66)}
 .tappeto .teloC~i{background:linear-gradient(color-mix(in srgb,var(--k2) 30%,#0000),#14060e2e);opacity:.9}
