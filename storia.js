@@ -26,7 +26,9 @@ const FIGURE = {
   cacciatorebianco: { nome: 'Il Cacciatore Bianco', casa: 3, mazzo: 'wendigo lupobianco3 lince2 lupo2 segugio fondale2 sepolcro2 carceriere2 cimiteronavi2 caronteslitta2 balena rovine appello2 proibito2 vendetta2 patto ultimorespiro2' },
   mastrabrina: { nome: 'Madama Brina', casa: 2, mazzo: 'reginacristalli pattinatrice3 conteghiaccio3 stregabufera3 specchiomaestro3 picco2 manta2 corvo2 spadaccina volpebianca maschere2 minuti2 labirinto2 congelamento2 doppiogioco' },
   piumino: { nome: 'Re Piumino', casa: 1, mazzo: 'titanogiochi aviatrice3 leonecarta3 campionessa2 eroinafiaba3 domatricedraghi3 leone2 parcogiochi2 locomotiva domatrice arrembaggio2 fuoco2 tamburi controfiamma2 polvere sabotaggio' },
-  sognantica: { nome: 'Nonna Trapunta', casa: 0, mazzo: 'gigantebuono ninnananna3 balenanuvola3 unicornosogno3 orsettoveglia3 germoglio2 pecorella3 elefantino camerabimbi2 egida2 eraunsogno2 onda2 semina2 faro' }
+  sognantica: { nome: 'Nonna Trapunta', casa: 0, mazzo: 'gigantebuono ninnananna3 balenanuvola3 unicornosogno3 orsettoveglia3 germoglio2 pecorella3 elefantino camerabimbi2 egida2 eraunsogno2 onda2 semina2 faro' },
+  paleontologa: { nome: 'Dottoressa Stratia', casa: 0, mazzo: 'sciamanadellealbe medicapiume3 corazzamuschio3 guardianovalle3 levatrice3 tessitriceambra3 uovodorato3 germoglio2 valledeinidi2 schiusa3 egida2 onda2' },
+  custodemausoleo: { nome: 'Il Dissepolto', casa: 3, mazzo: 'colossosepolto generaleterracotta3 boiaossidiana3 necroartefice3 vampiracircuito3 vegliantemorti2 manocammina3 lumicinotomba necropolibronzo2 appello2 proibito2 fondale2 ancora2 cuorericambio' }
 };
 // Chi può salire con te sulla Torre, e la creatura che apre in prima linea al tuo fianco
 const ALLEATI = { brina: ['monaca', 'Resiste a lungo'], rocco: ['gladiatore', 'Colpisce forte'], calante: ['spadaccina', 'Equilibrio e inganno'], campanaro: ['lince', 'Rapida e letale'] };

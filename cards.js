@@ -54,7 +54,7 @@ const MERIDIANA = [
   { nome: 'Mezzanotte', fx: [['revive', 3], ['draw', 1]], testo: 'Richiami dal tuo cimitero la creatura più forte con viaggio fino a 3. Peschi una carta.' }
 ];
 /* Creatura: r = rintocchi di viaggio, f = Forza, t = Vigore.
-   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta), des (Disgelo: la prima volta in un tuo turno in cui usi un potere della clessidra), sog (Sogno: inizio del tuo turno, mentre è ancora in viaggio).
+   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta), des (Disgelo: la prima volta in un tuo turno in cui usi un potere della clessidra), sog (Sogno: inizio del tuo turno, mentre è ancora in viaggio), rep (Reperto: inizio del tuo turno, se è l'ultima creatura finita nel tuo cimitero).
    Strategia: fx + need (bersaglio), oppure scelte = [{ fx, need }] fra cui sceglierne una; no = cosa non si può fare nello stesso turno (insidie, attacco, evoca). Insidia: when (attack, direct, open, death) + fx; si può attivare dal turno successivo a quello in cui è preparata.
    Arena: tutti (bonus per entrambi: el = elementi, fronte = solo combattenti, rintocco = rintocchi in più) + fx, il bonus del possessore, una volta per turno. */
 const C = (id, casa, rar, el, nome, r, f, t, x = {}) => ({ id, casa, rar, el, nome, tipo: 'creatura', r, f, t, ...x });
@@ -1034,6 +1034,92 @@ const CARTE = [
   I('sottoletto', 3, 1, 'Mano sotto il Letto', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Il piede non doveva sporgere.' }),
   I('incuborisveglio', 3, 3, 'Risvegliarsi nel Sogno', 'open', [['hit', 'ctx', 220], ['dmg', 20]], { storia: 'Si svegliò. Poi si svegliò. Poi si svegliò.' }),
   A('casaincubi', 3, 2, 'Casa che Scricchiola', { el: ['ombra', 'terra'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'È solo il legno. Il legno non ha quel passo.' })
+]),
+  ...serie(12, [
+  // Alba: Sauriani
+  C('uovodorato', 0, 1, 'luce', 'Cucciolo nel Guscio', 0, 50, 90, { arc: 'sauriani', rep: [['heal', 30]], storia: 'È nato ieri. Ha già un’opinione su tutto.' }),
+  C('raccoglifelci', 0, 1, 'terra', 'Raccoglitrice di Felci', 0, 70, 80, { arc: 'sauriani', open: [['heal', 20]], storia: 'Conosce trecento erbe. Ne mangia duecentonovantanove.' }),
+  C('scudierotricorno', 0, 1, 'terra', 'Scudiero Tricorno', 1, 90, 170, { arc: 'sauriani', kw: 'guardia', storia: 'Porta lo scudo del maestro. In testa.' }),
+  C('planatore', 0, 1, 'aria', 'Messaggero dalle Ali di Cuoio', 1, 130, 130, { arc: 'sauriani', open: [['tick', 1]], storia: 'Consegna ovunque. Atterra dove capita.' }),
+  C('pescatorelungo', 0, 1, 'acqua', 'Pescatore dal Lungo Collo', 1, 120, 150, { arc: 'sauriani', storia: 'Non ha mai comprato una canna. Si sporge.' }),
+  C('levatrice', 0, 2, 'luce', 'Custode delle Uova', 1, 120, 180, { arc: 'sauriani', rep: [['heal', 40]], storia: 'Le conta ogni sera. Una ogni tanto risponde.' }),
+  C('corazzamuschio', 0, 2, 'terra', 'Veterano Corazzato', 2, 170, 260, { arc: 'sauriani', kw: 'guardia', rep: [['buff', 'aAll', 0, 10]], storia: 'Si è seduto per riposare. Ci hanno costruito attorno un villaggio.' }),
+  C('suonacresta', 0, 2, 'aria', 'Suonatrice della Cresta', 1, 140, 150, { arc: 'sauriani', open: [['buff', 'aAll', 10, 10]], storia: 'Lo strumento ce l’ha in testa. Letteralmente.' }),
+  C('medicapiume', 0, 3, 'luce', 'Guaritrice Piumata', 1, 150, 190, { arc: 'sauriani', open: [['heal', 40]], rep: [['heal', 30]], storia: 'Due gocce la mattina. Di cosa, non lo dice.' }),
+  C('tessitriceambra', 0, 3, 'luce', 'Maestra dell’Ambra', 1, 160, 170, { arc: 'sauriani', open: [['shield', 'aWeak']], rep: [['buff', 'aWeak', 10, 10]], storia: 'Conserva tutto. Anche i rancori.' }),
+  C('guardianovalle', 0, 3, 'terra', 'Gigante della Valle', 2, 220, 260, { arc: 'sauriani', kw: 'guardia', open: [['heal', 40]], storia: 'Per parlargli si sale una scala. Lui intanto si dimentica la domanda.' }),
+  C('sciamanadellealbe', 0, 4, 'luce', 'Veggente della Prima Alba', 2, 250, 290, { arc: 'sauriani', open: [['heal', 50]], rep: [['heal', 40], ['tick', 1]], storia: 'Ricorda il giorno in cui il sole imparò a sorgere.' }),
+  C('thalorra', 0, 5, 'terra', 'Thalorra, Madre dei Nidi', 2, 290, 350, { arc: 'sauriani', open: [['heal', 60]], rep: [['heal', 40], ['buff', 'aAll', 0, 10]], storia: 'Ogni sauriano la chiama madre. Lei ricorda ogni nome.' }),
+  C('ammonara', 0, 6, 'acqua', 'Ammonara, Marea delle Origini', 3, 350, 460, { arc: 'sauriani', kw: 'guardia', open: [['heal', 100]], rep: [['heal', 60], ['buff', 'aAll', 10, 10]], storia: 'Il mare era suo prima che qualcuno gli desse un nome.' }),
+  R('schiusa', 0, 1, 'La Schiusa', [['reperto'], ['heal', 30]], { storia: 'Un crepitio piccolissimo. E il mondo ricominciò.' }),
+  R('gocciaambra', 0, 2, 'Goccia d’Ambra', [['heal', 50], ['shield', 'aWeak']], { storia: 'Un attimo solo, conservato benissimo.' }),
+  R('grandemigrazione', 0, 4, 'La Grande Migrazione', [['buff', 'aAll', 20, 30], ['tick', 2], ['heal', 60]], { no: ['attacco'], storia: 'Partirono tutti insieme. La terra prese il ritmo.' }),
+  I('impronta', 0, 1, 'Impronta Gigante', 'attack', [['buff', 'ctx', -30, 0], ['heal', 30]], { storia: 'Credeva fosse un lago.' }),
+  I('gusciofossile', 0, 3, 'Guscio Impietrito', 'attack', [['stop'], ['heal', 40]], { storia: 'Ci ha pensato per sessantasei milioni di anni: no.' }),
+  A('valledeinidi', 0, 2, 'Valle dei Nidi', { el: ['terra', 'luce'], f: 10, t: 30 }, [['heal', 40]], { storia: 'Camminate piano. Dormono tutti.' }),
+  // Zenit: Sauriani
+  C('scattante', 1, 1, 'aria', 'Scattante della Savana', 0, 100, 50, { arc: 'sauriani', storia: 'È già arrivato. Stava tornando.' }),
+  C('sputafuoco', 1, 1, 'fuoco', 'Sputabraci', 0, 90, 60, { arc: 'sauriani', rep: [['dmg', 20]], storia: 'Gli hanno detto di non parlare a bocca piena.' }),
+  C('artigliorosso', 1, 1, 'fuoco', 'Predatrice dall’Artiglio Rosso', 1, 160, 120, { arc: 'sauriani', storia: 'Cacciano in tre. Tu ne hai vista una.' }),
+  C('lancieredinosso', 1, 1, 'terra', 'Lanciere della Cresta d’Osso', 1, 150, 130, { arc: 'sauriani', storia: 'La lancia è di riserva. La prima scelta è la testa.' }),
+  C('tamburolava', 1, 1, 'fuoco', 'Tamburino del Cratere', 1, 130, 130, { arc: 'sauriani', atk: [['dmg', 20]], storia: 'Il vulcano tiene il tempo. Lui improvvisa.' }),
+  C('cacciatricecorna', 1, 2, 'terra', 'Gladiatrice Tricorno', 1, 170, 140, { arc: 'sauriani', atk: [['dmg', 20]], storia: 'Tre corna, tre avvertimenti. Ha già finito i primi due.' }),
+  C('spinosauro', 1, 2, 'acqua', 'Predone della Vela Dorsale', 2, 250, 190, { arc: 'sauriani', open: [['hit', 'eWeak', 120]], storia: 'Il fiume era tranquillo. Questo doveva insospettirti.' }),
+  C('fabbroossidiana', 1, 2, 'fuoco', 'Fabbro d’Ossidiana', 1, 150, 150, { arc: 'sauriani', open: [['temp', 'aAll', 20]], rep: [['dmg', 20]], storia: 'Usa il vulcano come fornace. Il vulcano si è lamentato.' }),
+  C('capobranco', 1, 3, 'fuoco', 'Comandante del Branco Piumato', 1, 190, 140, { arc: 'sauriani', atk: [['temp', 'aAll', 10]], rep: [['dmg', 30]], storia: 'Fischia una volta per l’attacco. Per la ritirata non ha un fischio.' }),
+  C('spezzamontagne', 1, 3, 'terra', 'Spezzamontagne', 2, 280, 220, { arc: 'sauriani', open: [['hit', 'eWeak', 150]], storia: 'La strada passa di qui. Da adesso.' }),
+  C('campionetiranno', 1, 4, 'fuoco', 'Campione dalle Grandi Fauci', 2, 310, 230, { arc: 'sauriani', kw: 'furia', rep: [['dmg', 30]], storia: 'Braccia corte, pazienza di più.' }),
+  C('rhaxor', 1, 5, 'fuoco', 'Rhaxor, Re dei Sauriani', 2, 360, 270, { arc: 'sauriani', open: [['dmg', 60]], rep: [['dmg', 40]], storia: 'La corona l’ha presa al re precedente. Insieme al resto.' }),
+  C('vulkarion', 1, 6, 'fuoco', 'Vulkarion, Ruggito del Cratere', 3, 460, 330, { arc: 'sauriani', atk: [['hit', 'eWeak', 200]], rep: [['dmg', 50]], storia: 'Ruggì, e la montagna gli rispose con tutta la voce che aveva.' }),
+  C('meteorax', 1, 6, 'terra', 'Meteorax, Colui che Resse il Cielo', 3, 430, 380, { arc: 'sauriani', open: [['hit', 'eAll', 180]], rep: [['temp', 'aAll', 20], ['dmg', 30]], storia: 'Quando il cielo cadde, qualcuno lo prese al volo.' }),
+  R('caricamandria', 1, 1, 'Carica della Mandria', [['dmg', 40], ['temp', 'aAll', 20]], { storia: 'Spostarsi era un’opzione. Per un attimo.' }),
+  R('ruggito', 1, 2, 'Ruggito Primordiale', [['reperto'], ['temp', 'aAll', 30]], { storia: 'Anche le ossa nel museo si voltarono.' }),
+  R('cadutameteora', 1, 4, 'Il Giorno della Meteora', [['hit', 'eAll', 180], ['dmg', 50]], { no: ['evoca'], storia: 'Qualcuno disse: «Che bella luce».' }),
+  I('fossacatrame', 1, 1, 'Pozza di Catrame', 'attack', [['buff', 'ctx', -40, -20]], { storia: 'Più ti agiti, più diventi un reperto.' }),
+  I('codamazza', 1, 3, 'Colpo di Coda', 'attack', [['hit', 'ctx', 190], ['dmg', 20]], { storia: 'Controllate sempre anche dietro. Soprattutto dietro.' }),
+  A('cratereantico', 1, 2, 'Cratere Primordiale', { el: ['fuoco', 'terra'], f: 20, t: 10 }, [['dmg', 20]], { storia: 'La vista è splendida. Il pavimento, meno.' }),
+  // Vespro: Simulacri
+  C('servocoppe', 2, 1, 'acqua', 'Coppiere di Porcellana', 0, 60, 80, { arc: 'simulacri', rep: [['buff', 'eWeak', -10, 0]], storia: 'Versa da bere a un re che non c’è più. Il re non si lamenta.' }),
+  C('occhiodrone', 2, 1, 'aria', 'Occhio Errante', 0, 70, 70, { arc: 'simulacri', open: [['svela']], storia: 'Cerca qualcuno da millenni. Non ricorda chi.' }),
+  C('danzatricegiada', 2, 1, 'terra', 'Danzatrice di Giada', 1, 130, 140, { arc: 'simulacri', storia: 'La musica è finita da secoli. Lei aspetta il bis.' }),
+  C('mimoargilla', 2, 1, 'ombra', 'Sosia d’Argilla', 1, 120, 150, { arc: 'simulacri', masc: [['buff', 'eStrong', -20, -10]], storia: 'Ti somiglia molto. Ci sta ancora lavorando.' }),
+  C('guardaspecchi', 2, 1, 'luce', 'Lucidatore di Specchi', 1, 110, 160, { arc: 'simulacri', rep: [['delay', 1]], storia: 'Ogni giorno lucida uno specchio. Ogni giorno resta deluso.' }),
+  C('poetessabronzo', 2, 2, 'aria', 'Poetessa di Bronzo', 1, 140, 150, { arc: 'simulacri', open: [['draw', 1], ['self', 20]], storia: 'Conosce a memoria una lingua che nessuno parla.' }),
+  C('ladrosembianze', 2, 2, 'ombra', 'Ladra di Sembianze', 2, 220, 190, { arc: 'simulacri', kw: 'elusiva', masc: [['buff', 'eStrong', -20, -20]], storia: 'Ha mille volti in borsa. Il suo l’ha perso.' }),
+  C('astrologobronzo', 2, 2, 'aria', 'Calcolatore di Eclissi', 1, 130, 160, { arc: 'simulacri', rep: [['buff', 'eStrong', -20, 0]], storia: 'Ha sbagliato una sola previsione: la propria fine.' }),
+  C('sacerdotevetro', 2, 3, 'luce', 'Oracolo di Vetro', 1, 150, 180, { arc: 'simulacri', open: [['delay', 1]], rep: [['buff', 'eStrong', -20, -10]], storia: 'Vede il futuro. Lo racconta al passato, per abitudine.' }),
+  C('duellantemarmo', 2, 3, 'terra', 'Duellante di Marmo', 1, 190, 140, { arc: 'simulacri', atk: [['buff', 'eStrong', -10, -10]], storia: 'Fu scolpito in posa d’attacco. Ha solo finito il gesto.' }),
+  C('bibliotecaria', 2, 4, 'aria', 'Archivista del Mondo Sommerso', 2, 250, 270, { arc: 'simulacri', open: [['draw', 1], ['reseal', 'eWeak', 2]], rep: [['buff', 'eWeak', -20, -20]], storia: 'Ogni libro bruciato, lei lo ha letto prima.' }),
+  C('galatys', 2, 5, 'luce', 'Galatys, la Statua che Scelse', 2, 300, 310, { arc: 'simulacri', open: [['reseal', 'eStrong', 2]], rep: [['buff', 'eStrong', -20, -20]], storia: 'Le ordinarono di obbedire. Ci pensò un secolo, poi disse no.' }),
+  C('prometheon', 2, 6, 'luce', 'Promethar, il Primo Creato', 3, 390, 400, { arc: 'simulacri', open: [['reseal', 'eStrong', 3]], rep: [['draw', 1], ['self', 10]], storia: 'Chi lo costruì lasciò una sola istruzione: «Continua».' }),
+  C('mnemosyra', 2, 6, 'aria', 'Mnemora, Memoria del Mondo', 3, 360, 420, { arc: 'simulacri', kw: 'elusiva', open: [['bounce', 'eStrong']], rep: [['buff', 'eAll', -10, -10]], storia: 'Ricorda tutto ciò che è stato dimenticato. È per questo che tace.' }),
+  R('ordineperduto', 2, 1, 'Ordine Dimenticato', [['delay', 1], ['draw', 1]], { no: ['attacco'], storia: 'Nessuno ricorda chi l’abbia dato. Eseguono lo stesso.' }),
+  R('ririparazione', 2, 2, 'Crepe d’Oro', [['reperto'], ['buff', 'eStrong', -30, -20]], { storia: 'Si è rotto nel punto più bello.' }),
+  R('risvegliocitta', 2, 4, 'La Città si Riaccende', [['reperto'], ['reseal', 'eAll', 1], ['draw', 1]], { no: ['attacco'], storia: 'Una finestra, poi dieci, poi tutte. E nessuno in casa.' }),
+  I('enigmaporta', 2, 1, 'Porta che Chiede', 'attack', [['buff', 'ctx', -40, -10]], { storia: 'La risposta giusta è cambiata nel frattempo.' }),
+  I('blocco', 2, 3, 'Parola di Spegnimento', 'open', [['reseal', 'ctx', 2]], { storia: 'Una sillaba sola. Il difficile è pronunciarla.' }),
+  A('accademiaperduta', 2, 2, 'Accademia dei Simulacri', { el: ['aria', 'luce'], f: 20, t: 20 }, [['buff', 'T', -20, -10]], { need: 'enemy', storia: 'Gli allievi sono puntuali. I maestri mancano da un’era.' }),
+  // Notte: Simulacri
+  C('lumicinotomba', 3, 1, 'fuoco', 'Portalume Sepolto', 0, 70, 80, { arc: 'simulacri', rep: [['dmg', 20]], storia: 'Gli dissero di aspettare al buio. Si portò una luce.' }),
+  C('manocammina', 3, 1, 'ombra', 'Frammento Strisciante', 0, 90, 50, { arc: 'simulacri', death: [['dmg', 30]], storia: 'Il resto del corpo la sta ancora cercando.' }),
+  C('fanteterracotta', 3, 1, 'terra', 'Fante di Terracotta', 1, 140, 150, { arc: 'simulacri', storia: 'Ottomila fratelli. Nessuno ha mai rotto la fila.' }),
+  C('palombaroantico', 3, 1, 'acqua', 'Sommerso di Bronzo', 1, 120, 160, { arc: 'simulacri', kw: 'guardia', storia: 'Il mare si prese la città. Lui tenne il posto.' }),
+  C('scavatrice', 3, 1, 'terra', 'Scavatore Instancabile', 1, 150, 120, { arc: 'simulacri', rep: [['dmg', 20]], storia: 'Cerca i padroni. Scava nella direzione sbagliata.' }),
+  C('vegliantemorti', 3, 2, 'ombra', 'Vegliante dell’Urna', 1, 130, 170, { arc: 'simulacri', rep: [['dmg', 20], ['heal', 20]], storia: 'Custodisce cenere. Ogni tanto le racconta la giornata.' }),
+  C('segugiobronzo', 3, 2, 'terra', 'Cacciatrice Dissepolta', 1, 180, 120, { arc: 'simulacri', open: [['hit', 'eWeak', 100]], storia: 'L’ultima preda è estinta. Ne sceglie una nuova.' }),
+  C('boiaossidiana', 3, 2, 'ombra', 'Carnefice d’Ossidiana', 2, 260, 180, { arc: 'simulacri', death: [['hit', 'eWeak', 140]], storia: 'La sentenza è vecchia di tremila anni. Ancora valida.' }),
+  C('necroartefice', 3, 3, 'ombra', 'Artefice dei Resti', 1, 160, 170, { arc: 'simulacri', open: [['revive', 0]], rep: [['dmg', 20]], storia: 'Di tre caduti ne fa uno. I conti tornano, quasi.' }),
+  C('vampiracircuito', 3, 3, 'ombra', 'Dama Prosciugata', 1, 180, 150, { arc: 'simulacri', kw: 'vampira', rep: [['heal', 30]], storia: 'Il suo cuore si è spento. Usa quello degli altri.' }),
+  C('generaleterracotta', 3, 3, 'terra', 'Generale del Mausoleo', 2, 230, 230, { arc: 'simulacri', open: [['revive', 1]], storia: 'Diede un solo ordine, mai ritirato: «Alzatevi».' }),
+  C('colossosepolto', 3, 4, 'terra', 'Colosso Dissepolto', 2, 290, 260, { arc: 'simulacri', kw: 'guardia', rep: [['dmg', 30], ['heal', 20]], storia: 'Sopra di lui c’era una città. Si è scusato, alzandosi.' }),
+  C('khepron', 3, 5, 'ombra', 'Qhenar, Re Senza Sudditi', 2, 320, 320, { arc: 'simulacri', open: [['revive', 2]], rep: [['dmg', 30], ['heal', 30]], storia: 'Governa ancora. Le leggi le rispetta soltanto lui.' }),
+  C('omegaron', 3, 6, 'ombra', 'Omegar, l’Ultimo Comando', 3, 440, 390, { arc: 'simulacri', open: [['hit', 'eAll', 180]], rep: [['dmg', 40], ['heal', 30]], storia: 'Fu costruito per spegnere la luce, quando tutti fossero usciti.' }),
+  R('scavonotturno', 3, 1, 'Scavo Notturno', [['reperto'], ['dmg', 30]], { storia: 'Cercavano oro. L’oro cercava loro.' }),
+  R('cuorericambio', 3, 2, 'Cuore di Ricambio', [['revive', 1], ['self', 30]], { storia: 'Quasi nuovo. Un solo proprietario precedente.' }),
+  R('estinzione', 3, 4, 'Estinzione', [['kill', 'eStrong'], ['reperto'], ['self', 50]], { no: ['attacco'], storia: 'Il silenzio, poi le felci, poi di nuovo il silenzio.' }),
+  I('bracciospettro', 3, 1, 'Presa dal Sottosuolo', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Voleva solo una mano ad alzarsi.' }),
+  I('autodistruzione', 3, 3, 'Ultimo Battito', 'death', [['hit', 'eStrong', 170], ['dmg', 30]], { storia: 'Il conto alla rovescia era in una lingua morta.' }),
+  A('necropolibronzo', 3, 2, 'Mausoleo di Bronzo', { el: ['ombra', 'terra'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'Ingresso libero. L’uscita è in fase di studio.' })
 ])
 ];
 const STORIE = {
@@ -1202,7 +1288,7 @@ const CLAUSOLE = {
   discard: n => `il rivale scarta ${n1(n, 'carta', 'carte')} a caso`, tick: n => `le tue creature in viaggio perdono ${n1(n, 'rintocco', 'rintocchi')}`, delay: n => `le creature nemiche in viaggio ottengono ${n1(n, 'rintocco', 'rintocchi')}`,
   sfratta: () => 'l’arena attiva viene distrutta', conquista: () => 'prendi il controllo dell’arena attiva', ancora: () => 'la tua combattente può attaccare un’altra volta in questo turno',
   svela: () => 'le tue creature coperte vengono scoperte', copri: a => a === 'self' ? 'questa creatura, se è nella retrovia, torna coperta' : 'le tue creature risvegliate nella retrovia tornano coperte',
-  radici: () => 'attivi le Radici delle tue creature risvegliate', disgelo: () => 'attivi il Disgelo delle tue creature risvegliate', sogni: () => 'attivi i Sogni delle tue creature in viaggio',
+  radici: () => 'attivi le Radici delle tue creature risvegliate', disgelo: () => 'attivi il Disgelo delle tue creature risvegliate', sogni: () => 'attivi i Sogni delle tue creature in viaggio', reperto: () => 'attivi il Reperto in cima al tuo cimitero',
   sabbia: n => `ricevi ${n} sabbia`,
   extra: () => 'puoi evocare un’altra creatura in questo turno',
   hour: h => `la meridiana si sposta su ${CASE[h].nome}`, push: n => `la meridiana avanza di ${n1(n, 'ora', 'ore')}`, stop: () => 'annulli l’attacco', selfhand: () => 'questa creatura torna nella tua mano',
@@ -1214,7 +1300,7 @@ const SCATTI = {
   open: ['Risveglio', () => 'appena si risveglia'], hora: ['Richiamo', c => `quando arriva ${ARRIVA[c.casa]}`], ombra: ['Marea', () => 'a ogni cambio d’ora'],
   start: ['Carica', () => 'all’inizio del tuo turno'], dom: ['Dominio', () => 'all’inizio del tuo turno, se l’arena è tua'], masc: ['Maschera', () => 'quando era coperta e viene scoperta'],
   cong: ['Congiunzione', () => 'quando formi una Costellazione'], rad: ['Radici', () => 'alla fine del tuo turno, se non ha attaccato'], mir: ['Miraggio', () => 'quando torna in mano o viene offerta'],
-  des: ['Disgelo', () => 'al primo potere della clessidra di ogni tuo turno'], sog: ['Sogno', () => 'all’inizio del tuo turno, mentre è in viaggio'],
+  des: ['Disgelo', () => 'al primo potere della clessidra di ogni tuo turno'], sog: ['Sogno', () => 'all’inizio del tuo turno, mentre è in viaggio'], rep: ['Reperto', () => 'all’inizio del tuo turno, se è l’ultima creatura finita nel tuo cimitero'],
   atk: ['Quando attacca', () => 'prima dello scontro'], death: ['Quando viene distrutta']
 };
 function descrivi(c) {
@@ -1256,7 +1342,7 @@ function descrivi(c) {
 }
 for (const c of CARTE) { c.testo = descrivi(c); c.storia ??= STORIE[c.id] }
 // Numero di collezione: per Casa, poi tipo, poi rarità
-for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
+for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
 const DB = Object.fromEntries(CARTE.map(c => [c.id, c]));
 // Le mitiche non si creano: si trovano soltanto nelle bustine
 const COSTO_CREA = [0, 30, 60, 150, 350, 800, 0], RIMBORSO = [0, 10, 15, 40, 90, 200, 1000];
@@ -1276,7 +1362,9 @@ const RIVALI = [
   { id: 'halla', nome: 'Halla Brinaviva', titolo: 'Cartografa dei Ghiacci', casa: 0, serie: 10, liv: 6.5, errore: 0, frase: 'Ho disegnato la strada. Tu ci stai scivolando sopra.', mazzo: 'solveig renna3 tricheco3 ermellina3 stregabufera2 cuccioloneve3 germoglio2 sorgentecalda slittaia rifugio2 egida2 murodighiaccio2 onda2 semina vessillo alleanza' },
   { id: 'torgrim', nome: 'Torgrim Tresaghe', titolo: 'Signore dei Drakkar', casa: 1, serie: 10, liv: 8.5, errore: 0, frase: 'Nella prima saga vinco. Nella seconda pure.', mazzo: 'jarlrosso razziatorenord3 scaldo3 fabbrorune3 mammutferro3 berserker2 lemming3 campionessa2 fiordo caldera arrembaggio2 cornoguerra3 mammut controfiamma polvere' },
   { id: 'bambinaia', nome: 'La Bambinaia', titolo: 'Voce dal Buio', casa: 3, serie: 11, liv: 9, errore: 0, frase: 'Chiudi gli occhi. Al resto penso io.', mazzo: 'pavoria spettroarmadio3 uomonero3 gufooscuro3 cavallonero2 dentista3 fondale2 falenaincubo ombraletto2 casaincubi2 appello2 proibito2 incuborisveglio2 vendetta patto' },
-  { id: 'ninnolo', fuoco: 24, nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' }
+  { id: 'ninnolo', fuoco: 24, nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' },
+  { id: 'zannaria', nome: 'Zannaria', titolo: 'Campionessa dei Sauriani', casa: 1, serie: 12, liv: 8, errore: 0, frase: 'Il mio popolo si è estinto una volta. Ci è bastata.', mazzo: 'rhaxor artigliorosso3 capobranco3 fabbroossidiana3 spezzamontagne3 sputafuoco3 corazzamuschio cacciatricecorna scattante caldera2 arrembaggio2 ruggito3 campionessa mammut controfiamma polvere' },
+  { id: 'settimo', nome: 'Settimo', titolo: 'Ultimo Simulacro di Corte', casa: 2, serie: 12, liv: 9.2, errore: 0, frase: 'Attendo istruzioni da tremila anni. Nell’attesa, gioco.', mazzo: 'galatys danzatricegiada3 sacerdotevetro3 duellantemarmo3 ladrosembianze3 generaleterracotta2 occhiodrone2 servocoppe2 picco2 maschere2 minuti2 labirinto2 blocco2 doppiogioco' }
 ];
 const dellaCasa = (h, rar, serie = 1) => CARTE.filter(c => c.casa === h && c.rar === rar && (c.serie || 1) === serie).map(c => c.id);
 const ESPANSIONI = [
@@ -1290,7 +1378,8 @@ const ESPANSIONI = [
   { serie: 8, nome: 'Selva dei Sussurri', motto: 'Chi sa attendere mette radici', mec: 'Radici', copertina: 'silvanus' },
   { serie: 9, nome: 'Sabbie del Miraggio', motto: 'Ciò che svanisce ritorna più forte', mec: 'Miraggio', copertina: 'nefer' },
   { serie: 10, nome: 'Inverno Senza Fine', motto: 'Ogni granello di sabbia scioglie il ghiaccio', mec: 'Disgelo', copertina: 'nevara' },
-  { serie: 11, nome: 'Terre del Sogno', motto: 'Agiscono prima ancora di svegliarsi', mec: 'Sogno', copertina: 'hypnia' }
+  { serie: 11, nome: 'Terre del Sogno', motto: 'Agiscono prima ancora di svegliarsi', mec: 'Sogno', copertina: 'hypnia' },
+  { serie: 12, nome: 'Ere Perdute', motto: 'Ciò che è sepolto non ha finito di combattere', mec: 'Reperto', copertina: 'vulkarion' }
 ];
 // Mitiche: probabilità per bustina, in percentuale, e bustine della stessa espansione dopo le quali è garantita
 const MITICA = { sorte: .25, garanzia: 200 };
@@ -1308,6 +1397,7 @@ const MECCANICHE = {
   Miraggio: 'Si attiva quando la creatura torna nella tua mano, dal campo o dal cimitero, oppure quando la offri per evocarne un’altra.',
   Disgelo: 'Si attiva quando usi un potere della clessidra, se la creatura è risvegliata. Vale solo per il primo potere usato in ogni tuo turno. Versare una carta non conta.',
   Sogno: 'Si attiva all’inizio di ogni tuo turno mentre la creatura è in viaggio, prima che perda i rintocchi. La creatura viene scoperta. Dopo il risveglio non si attiva più.',
+  Reperto: 'Si attiva all’inizio di ogni tuo turno se la creatura è l’ultima finita nel tuo cimitero. Strategie, insidie, arene e Costellazioni non contano. Quando un’altra creatura raggiunge il cimitero, prende il suo posto.',
   'Quando attacca': 'Si attiva appena dichiari l’attacco: prima delle insidie e del confronto tra Forza e Vigore.',
   'Quando viene distrutta': 'Si attiva solo se la creatura è risvegliata. Offrirla o unirla in una Costellazione non conta come distruzione.'
 };
@@ -1325,25 +1415,25 @@ const TERMINI = [
 ];
 // Traguardi: chiave in S.stat, soglia, premio in granelli, testo. I salvataggi li ricordano come «chiave-soglia», quindi l'ordine è libero
 const TRAGUARDI = [
-  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi tutti i 13 rivali'],
+  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi 13 rivali'], ['rivali', 15, 900, 'Sconfiggi tutti i 15 rivali'],
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
   ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la prima parte della storia'],
-  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi 9 rivali a Difficile'], ['difficile', 13, 1200, 'Sconfiggi tutti i 13 rivali a Difficile'],
-  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi 9 rivali a Estremo'], ['estremo', 13, 2400, 'Sconfiggi tutti i 13 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
+  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi 9 rivali a Difficile'], ['difficile', 13, 1200, 'Sconfiggi 13 rivali a Difficile'], ['difficile', 15, 1400, 'Sconfiggi tutti i 15 rivali a Difficile'],
+  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi 9 rivali a Estremo'], ['estremo', 13, 2400, 'Sconfiggi 13 rivali a Estremo'], ['estremo', 15, 2800, 'Sconfiggi tutti i 15 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
   ['ombre', 40, 250, 'Sposta l’ora 40 volte'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
-  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova tutte le 48 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
+  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova 48 Costellazioni'], ['stelle', 52, 2000, 'Trova tutte le 52 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
   ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia'],
   ['carte', 600, 1000, 'Colleziona 600 carte diverse'], ['carte', 800, 1500, 'Colleziona 800 carte diverse'], ['leggende', 40, 1200, 'Ottieni 40 carte leggendarie'], ['mitiche', 15, 2000, 'Trova 15 carte mitiche'],
-  ['boss', 1, 300, 'Sconfiggi un boss'], ['boss', 4, 800, 'Sconfiggi 4 boss'], ['boss', 8, 2000, 'Sconfiggi tutti gli 8 boss'],
-  ['disgeli', 10, 120, 'Attiva 10 effetti Disgelo'], ['disgeli', 60, 400, 'Attiva 60 effetti Disgelo'], ['sogni', 10, 120, 'Attiva 10 effetti Sogno'], ['sogni', 60, 400, 'Attiva 60 effetti Sogno']
+  ['boss', 1, 300, 'Sconfiggi un boss'], ['boss', 4, 800, 'Sconfiggi 4 boss'], ['boss', 8, 2000, 'Sconfiggi 8 boss'], ['boss', 9, 2200, 'Sconfiggi tutti i 9 boss'],
+  ['disgeli', 10, 120, 'Attiva 10 effetti Disgelo'], ['disgeli', 60, 400, 'Attiva 60 effetti Disgelo'], ['sogni', 10, 120, 'Attiva 10 effetti Sogno'], ['sogni', 60, 400, 'Attiva 60 effetti Sogno'], ['reperti', 10, 120, 'Attiva 10 effetti Reperto'], ['reperti', 60, 400, 'Attiva 60 effetti Reperto']
 ];
 // Come si presentano nella scheda: sezioni e famiglie
 const SEZIONI_TRAGUARDI = [
   ['Duelli', { vittorie: 'Vittorie', rivali: 'Rivali sconfitti', difficile: 'Sfide difficili', estremo: 'Sfide estreme', boss: 'Boss sconfitti', strappo: 'Colpo più forte' }],
-  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami', disgeli: 'Disgelo', sogni: 'Sogno' }],
+  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami', disgeli: 'Disgelo', sogni: 'Sogno', reperti: 'Reperto' }],
   ['Collezione', { carte: 'Carte diverse', leggende: 'Leggendarie', mitiche: 'Mitiche', stelle: 'Costellazioni' }],
   ['Percorso', { tutorial: 'Tutorial', storia: 'Storia' }]
 ];
@@ -1411,7 +1501,15 @@ const MAZZI_LIVELLO = {
   ninnolo: [
     '',
     'burattinaiosogni3 morfeon architettosogni2 spadaccina2 arlecchino2 camaleonte2 burattinaia2 gigantebuono2 sognolucido2 sosia2 porta2 labirinto sonnoimprovviso picco2 coniglioorologio maschere2 minuti',
-    'morfeon sandor oneiria dragosogno architettosogni2 gigantebuono2 scheraza sekhmira illusionistad2 sognolucido2 sartasogni3 ninnananna eroinafiaba nuvolaviola2 picco2 porta2 labirinto botola cittaperduta eclissitotale maschere']
+    'morfeon sandor oneiria dragosogno architettosogni2 gigantebuono2 scheraza sekhmira illusionistad2 sognolucido2 sartasogni3 ninnananna eroinafiaba nuvolaviola2 picco2 porta2 labirinto botola cittaperduta eclissitotale maschere'],
+  zannaria: [
+    '',
+    'capobranco3 campionetiranno2 condottiera2 rhaxor fabbroossidiana3 cacciatricecorna3 minotauro2 sputafuoco3 ruggito3 arrembaggio2 tamburolava caldera2 campionessa2 scattante',
+    'rhaxor vulkarion campionetiranno2 sekhmira capobranco3 regolo bragadoro regineamazzoni2 vulcana cacciatricecorna3 fabbroossidiana2 sputafuoco3 viadeicarri piramide ruggito3 granfinale2 condottiera titanogiochi'],
+  settimo: [
+    '',
+    'sacerdotevetro3 galatys bibliotecaria2 colossosepolto2 guardaspecchi duellantemarmo3 vampiracircuito servocoppe3 ladrosembianze necroartefice risvegliocitta2 lumicinotomba porta sipario gorgo sospensione picco2 ririparazione labirinto blocco',
+    'galatys mnemosyra bibliotecaria2 khepron sacerdotevetro3 scheraza sekhmira necroartefice3 duellantemarmo2 colossosepolto2 servocoppe2 risvegliocitta2 torre cittaperduta eclissitotale porta sipario picco labirinto botola buconero']
 };
 /* errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
 const LIVELLI = [
@@ -1421,7 +1519,7 @@ const LIVELLI = [
   { nome: 'Estremo', errore: -9, premio: 3, prima: 500, cosa: 'I mazzi migliori, pieni di carte epiche e leggendarie. Serve una grande collezione.' }
 ];
 const erroreRivale = (r, liv) => Math.max(0, r.errore + LIVELLI[liv].errore);
-// I rivali delle due espansioni più recenti danno anche bustine della loro serie, alla prima vittoria di ogni difficoltà
+// I rivali delle espansioni dalla 10 in poi danno anche bustine della loro serie, alla prima vittoria di ogni difficoltà
 const BUSTE_RIVALE = [1, 1, 2, 3], busteRivale = (r, l) => r.serie > 9 ? BUSTE_RIVALE[l] : 0;
 const MAZZI_RIVALI = {};
 const mazzoRivale = (r, liv = 1) => liv && MAZZI_LIVELLO[r.id]?.[liv - 1] ? leggi(MAZZI_LIVELLO[r.id][liv - 1]) : mazzoStoria(r, liv);
