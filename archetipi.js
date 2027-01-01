@@ -34,11 +34,14 @@ const ARCHETIPI = {
   glaciali: { nome: 'Glaciali', casa: 2, legame: 'La prima volta in ogni tuo turno in cui usi un potere della clessidra, la creatura nemica più forte perde 20 Forza.', potere: [['buff', 'eStrong', -20, 0]], stile: 'Rallentamento' },
   norreni: { nome: 'Norreni', casa: 1, legame: 'All’inizio del tuo turno ricevi 1 sabbia in più.', inizio: [['sabbia', 1]], stile: 'Clessidra' },
   sognatori: { nome: 'Sognatori', casa: 0, legame: 'Quando una tua creatura si risveglia, recuperi 30 punti Vita.', risveglio: [['heal', 30]], stile: 'Viaggio' },
-  incubi: { nome: 'Incubi', casa: 3, legame: 'Alla fine del tuo turno infliggi 20 danni al rivale.', fine: [['dmg', 20]], stile: 'Logoramento' }
+  incubi: { nome: 'Incubi', casa: 3, legame: 'Alla fine del tuo turno infliggi 20 danni al rivale.', fine: [['dmg', 20]], stile: 'Logoramento' },
+  // Archetipi dell'espansione 12
+  sauriani: { nome: 'Sauriani', casa: 1, legame: 'Quando un tuo Sauriano distrugge un difensore attaccandolo, recuperi 40 punti Vita.', preda: [['heal', 40]], stile: 'Predazione' },
+  simulacri: { nome: 'Simulacri', casa: 2, legame: 'Quando un tuo Simulacro viene distrutto, ricevi 1 sabbia e le tue creature in viaggio perdono un rintocco.', morte: [['sabbia', 1], ['tick', 1]], stile: 'Ricostruzione' }
 };
 for (const [k, a] of Object.entries(ARCHETIPI)) { a.id = k; a.carte = a.di ? a.di.split(' ') : []; for (const id of a.carte) DB[id].arc = k; a.carte.push(...CARTE.filter(c => c.arc === k && !a.carte.includes(c.id)).map(c => c.id)) }
 // "una creatura della Legione", "due Ladri": come si nomina chi appartiene a un archetipo
-const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma', maschere: 'dei Mascherati', saltimbanchi: 'dei Saltimbanchi', astrali: 'degli Astrali', meteore: 'delle Meteore', silvani: 'dei Silvani', fatati: 'dei Fatati', miraggi: 'dei Miraggi', dinastia: 'della Dinastia', glaciali: 'dei Glaciali', norreni: 'dei Norreni', sognatori: 'dei Sognatori', incubi: 'degli Incubi' };
+const DEGLI = { custodi: 'dei Custodi', stormo: 'dello Stormo', legione: 'della Legione', braci: 'delle Braci', compagnia: 'della Compagnia', ladri: 'dei Ladri', branco: 'del Branco', defunti: 'dei Defunti', automi: 'degli Automi', ciurma: 'della Ciurma', maschere: 'dei Mascherati', saltimbanchi: 'dei Saltimbanchi', astrali: 'degli Astrali', meteore: 'delle Meteore', silvani: 'dei Silvani', fatati: 'dei Fatati', miraggi: 'dei Miraggi', dinastia: 'della Dinastia', glaciali: 'dei Glaciali', norreni: 'dei Norreni', sognatori: 'dei Sognatori', incubi: 'degli Incubi', sauriani: 'dei Sauriani', simulacri: 'dei Simulacri' };
 const K = (id, arc, casa, rar, el, nome, unione, f, t, storia, x = {}) => ({ id, arc, casa, rar, el, nome, tipo: 'creatura', stella: true, unione: unione.split(' '), r: 0, f, t, storia, ...x });
 const COSTELLAZIONI = [
   K('bastione', 'custodi', 0, 4, 'terra', 'Bastione Errante', 'custode @custodi', 190, 330, 'Due guardiani, una sola porta. E ora la porta cammina.', { kw: 'guardia', open: [['shield', 'self']] }),
@@ -87,6 +90,11 @@ const COSTELLAZIONI = [
   K('alcione', 'sognatori', 0, 5, 'luce', 'Alcione, Custode dei Sogni', '@sognatori @sognatori @sognatori', 340, 380, 'Cova i sogni finché non sono pronti a volare.', { open: [['heal', 60], ['draw', 1], ['tick', 1]] }),
   K('buiocorridoio', 'incubi', 3, 4, 'ombra', 'Il Buio in Fondo al Corridoio', 'ombraletto @incubi', 270, 230, 'L’interruttore era proprio lì.', { open: [['dmg', 40], ['hit', 'eWeak', 120]] }),
   K('zaurak', 'incubi', 3, 5, 'ombra', 'Zaurak, Barca degli Incubi', '@incubi @incubi @incubi', 390, 350, 'Passa a prendere chi si gira nel letto.', { kw: 'vampira', open: [['hit', 'eStrong', 300]] }),
+  // Archetipi dell'espansione 12
+  K('scheletrostelle', 'sauriani', 1, 4, 'terra', 'Scheletro di Stelle', 'artigliorosso @sauriani', 290, 220, 'Gli manca un osso. Brilla in un’altra galassia.', { open: [['dmg', 40], ['hit', 'eWeak', 120]] }),
+  K('etamin', 'sauriani', 1, 5, 'fuoco', 'Etamin, Occhio del Drago Antico', '@sauriani @sauriani @sauriani', 410, 320, 'L’ultima cosa che videro i Sauriani. La prima che vedrai tu.', { kw: 'furia', open: [['reperto'], ['dmg', 40]] }),
+  K('statuacielo', 'simulacri', 2, 4, 'luce', 'Statua del Cielo Spezzato', 'danzatricegiada @simulacri', 240, 240, 'Tra una crepa e l’altra si vede la notte.', { open: [['buff', 'eStrong', -40, -40], ['draw', 1]] }),
+  K('mirfak', 'simulacri', 3, 5, 'ombra', 'Mirfak, Gigante Riacceso', '@simulacri @simulacri @simulacri', 380, 380, 'Spento per un’era. Ripartito con un sospiro.', { kw: 'guardia', open: [['revive', 2], ['reperto']] }),
   // Mitiche: quattro creature di due archetipi
   K('vega', 'custodi', 0, 6, 'luce', 'Vega, Corona dell’Alba', '@custodi @custodi @stormo @stormo', 420, 520, 'Quando si accese, la notte chiese scusa e se ne andò.', { kw: 'guardia', open: [['heal', 150], ['shield', 'aAll']], start: [['heal', 50]] }),
   K('betelgeuse', 'legione', 1, 6, 'fuoco', 'Betelgeuse, Gigante Rossa', '@legione @legione @braci @braci', 540, 420, 'Sta per esplodere da mille anni. Oggi le sembra un buon giorno.', { kw: 'furia', open: [['dmg', 100]] }),
@@ -96,7 +104,7 @@ const COSTELLAZIONI = [
 const nomeUnione = m => m[0] === '@' ? `una creatura ${DEGLI[m.slice(1)]}` : DB[m].nome;
 const testoUnione = c => { const v = []; for (const m of c.unione) { const u = v.find(x => x[0] === m); u ? u[1]++ : v.push([m, 1]) } return v.map(([m, n]) => m[0] === '@' ? n > 1 ? `${['', '', 'due', 'tre'][n]} creature ${DEGLI[m.slice(1)]}` : nomeUnione(m).replace('una creatura', c.unione.length > 1 ? 'un’altra creatura' : 'una creatura') : n > 1 ? `${['', '', 'due', 'tre'][n]} ${DB[m].nome}` : DB[m].nome).join(' + ') };
 // Le Costellazioni si trovano nelle bustine: ognuna sta in un'espansione che contiene il suo archetipo, o in una successiva
-const CIELO_SERIE = ['bastione stendardo bifronte duelune polaris', 'alagemella chimera ombratetti retopo algol achernar', 'polena altair canopo vega', 'caldaione mira rigel deneb spica', 'arturo antares sirio betelgeuse', 'piramideumana millevolti castore mirach', 'planetario sciame alphecca aldebaran', 'boscocammina lucciole capella alhena', 'carovana sfingedoppia fomalhaut thuban', 'slittaalbe dracoprua kochab mizar', 'greggeluna buiocorridoio alcione zaurak'].map(t => t.split(' '));
+const CIELO_SERIE = ['bastione stendardo bifronte duelune polaris', 'alagemella chimera ombratetti retopo algol achernar', 'polena altair canopo vega', 'caldaione mira rigel deneb spica', 'arturo antares sirio betelgeuse', 'piramideumana millevolti castore mirach', 'planetario sciame alphecca aldebaran', 'boscocammina lucciole capella alhena', 'carovana sfingedoppia fomalhaut thuban', 'slittaalbe dracoprua kochab mizar', 'greggeluna buiocorridoio alcione zaurak', 'scheletrostelle statuacielo etamin mirfak'].map(t => t.split(' '));
 COSTELLAZIONI.forEach((c, i) => { c.testo = descrivi(c); c.materiali = testoUnione(c); c.indice = i + 1; c.serie = CIELO_SERIE.findIndex(l => l.includes(c.id)) + 1; c.numero = CARTE.filter(x => x.serie === c.serie).length + CIELO_SERIE[c.serie - 1].indexOf(c.id) + 1; DB[c.id] = c });
 const RACCOLTA = [...CARTE, ...COSTELLAZIONI]; // tutto ciò che si può collezionare
 TRAGUARDI.find(t => t[0] === 'carte' && t[1] === CARTE.length)[1] = RACCOLTA.length;

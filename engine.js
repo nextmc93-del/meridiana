@@ -75,6 +75,7 @@ class Duello {
     this.emit('turno', { i });
     this.sogni(i);
     this.rintocca(i, this.sigillate(i), c => (DB[c.id].casa === G.ora ? 2 : 1) + (G.arena && DB[G.arena.id].tutti.rintocco || 0));
+    this.reperto(i);
     this.pesca(i, 1);
     if (this.mia(i)) this.attiva(i, 'dom', 'Dominio');
     this.attiva(i, 'start', 'Carica');
@@ -196,6 +197,8 @@ class Duello {
   // Disgelo: il primo potere della clessidra usato nel turno, dopo il suo effetto
   disgelo(i) { this.attiva(i, 'des', 'Disgelo') }
   potereUsato(i) { const p = this.G.p[i]; if (p.usato.disgelo || this.G.vince !== null) return; p.usato.disgelo = true; this.disgelo(i); this.legami(i, 'potere') }
+  // Reperto: agisce dal cimitero, solo l'ultima creatura che ci è finita
+  reperto(i) { const o = this.G.p[i].cimitero[this.ultimaCaduta(i)]; if (!o || !DB[o.id].rep || this.G.vince !== null) return; this.emit('richiamo', { u: o.u, i, id: o.id, nome: 'Reperto' }); this.fx(DB[o.id].rep, i, { self: { u: o.u, id: o.id } }) }
   // Congiunzione: vale per le creature unite e per quelle già risvegliate in campo, non per la Costellazione appena formata
   congiunzione(i, usate, nuova) {
     for (const c of [...usate, ...this.aperte(i).filter(c => c.u !== nuova)]) if (DB[c.id].cong && this.G.vince === null && (usate.includes(c) || this.dove(c.u))) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Congiunzione' }); this.fx(DB[c.id].cong, i, { self: c }) }
@@ -250,6 +253,7 @@ class Duello {
       else if (op === 'radici') this.radici(i, true);
       else if (op === 'disgelo') this.disgelo(i);
       else if (op === 'sogni') this.sogni(i);
+      else if (op === 'reperto') this.reperto(i);
       else if (op === 'extra') G.p[i].usato.extra = true;
       else if (op === 'dmg') this.danno(1 - i, a);
       else if (op === 'self') this.danno(i, a);
@@ -459,7 +463,7 @@ const coperta = (G, i, k) => { const c = G.p[i].campo[k]; return !!c && k > 0 &&
 function valuta(d, i) {
   const G = d.G; if (G.vince !== null) return G.vince === i ? 1e5 : -1e5;
   const lato = k => {
-    const p = G.p[k]; let v = p.vita / 10 + p.mano.length * 6 + p.insidie.length * 8 + (G.arena?.i === k ? 7 : 0) + (p.sabbia || 0) * 2.5 + Math.min(REGOLE.oreMeridiana, oreAccese(G, k)) * 5;
+    const p = G.p[k]; let v = p.vita / 10 + p.mano.length * 6 + p.insidie.length * 8 + (G.arena?.i === k ? 7 : 0) + (p.sabbia || 0) * 2.5 + (DB[p.cimitero[d.ultimaCaduta(k)]?.id]?.rep ? 4 : 0) + Math.min(REGOLE.oreMeridiana, oreAccese(G, k)) * 5;
     p.campo.forEach((c, n) => {
       if (!c) return;
       const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom || b.des ? 5 : 0) + (b.sog && c.sig ? 4 + 4 * c.sig : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
