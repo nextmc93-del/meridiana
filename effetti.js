@@ -42,7 +42,8 @@ const anello = (x, y, c, s = 90, v = .5) => { if (!ridotto()) particella({ x, y,
 const posto = x => { if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, l: r.left, t: r.top } };
 const muta = (x, k, ms, o = {}) => !x ? Promise.resolve() : x.animate(k, { duration: Math.max(1, ridotto() ? 1 : ritmo(ms)), easing: 'ease-out', ...o }).finished.catch(() => { });
 function copia(x, r = posto(x)) { const c = x.cloneNode(true); for (const k of ['data-u', 'data-mano', 'id']) c.removeAttribute(k); c.classList.remove('punta', 'pronta', 'bers', 'sel'); c.inert = true; c.style.cssText = `position:fixed;left:${r.l}px;top:${r.t}px;width:${r.w}px;height:${r.h}px;margin:0;transform:none;visibility:visible`; strato.append(c); return c }
-const scuoti = (forza = 6) => { const t = $('.tavolo'); if (t && !ridotto()) t.animate([0, 1, -.8, .55, -.3, 0].map((k, i) => ({ transform: `translate(${k * forza * .5}px,${(i % 2 ? .3 : -.25) * k * forza}px)` })), { duration: 280 }) };
+// Il tavolo non trema mentre c'è una carta ingrandita: si muoverebbe anche lei, e gli effetti le passerebbero davanti
+const scuoti = (forza = 6) => { const t = $('.tavolo'); if (t && !ridotto() && !$('.grande', t)) t.animate([0, 1, -.8, .55, -.3, 0].map((k, i) => ({ transform: `translate(${k * forza * .5}px,${(i % 2 ? .3 : -.25) * k * forza}px)` })), { duration: 280 }) };
 function lampo(col, o = .3) { if (ridotto()) return; const d = document.createElement('i'); d.className = 'lampo'; d.style.background = col; strato.append(d); d.animate([{ opacity: o }, { opacity: 0 }], { duration: 380 }).onfinish = () => d.remove() }
 // La carta si spacca in schegge irregolari
 function frantuma(x, casa) {
