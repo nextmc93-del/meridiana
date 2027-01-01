@@ -86,7 +86,10 @@ dialog .crea{display:flex;margin:10px auto 0}.conta .creaV{width:100%;font-size:
 @media(max-width:760px){.titolo .tasti{justify-content:center}}
 @media(max-width:560px){.previsione{font-size:13px;padding:3px 5px}}
 /* Effetti */
-#fx,#tela{position:fixed;inset:0;pointer-events:none;z-index:25}#tela{width:100%;height:100%}#fx{overflow:hidden}.lampo{position:absolute;inset:0;opacity:0}.fendente{position:fixed;translate:-50% -50%}.fendente svg{width:100%;height:100%;display:block}
+#fx,#tela{position:fixed;inset:0;pointer-events:none;z-index:25}
+/* In duello gli effetti stanno sopra il campo ma dietro la carta ingrandita: annuncio 15, foglio a tutto schermo 16, colonna laterale 15 */
+body[data-vista=duello] :is(#fx,#tela,.fluttua){z-index:14}body[data-vista=duello] aside{position:relative;z-index:15}
+#tela{width:100%;height:100%}#fx{overflow:hidden}.lampo{position:absolute;inset:0;opacity:0}.fendente{position:fixed;translate:-50% -50%}.fendente svg{width:100%;height:100%;display:block}
 .annuncio{z-index:15}.annuncio>div{position:relative;animation:none}.annuncio .grande{position:relative;margin:auto}.annuncio p{position:relative;margin:10px auto 0}.raggi{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;animation:gira 14s linear infinite;pointer-events:none}
 .annuncio .leggenda p{font:700 34px/1.05 var(--tit);max-width:320px;background:none;text-shadow:0 2px 8px #000}.annuncio:has(.leggenda){background:#1a0812a6}
 .nuovaOra b{position:relative;font:700 clamp(84px,20vw,170px)/1 var(--tit);text-shadow:0 6px 0 var(--k2),0 0 40px #0008;display:block;animation:rintocca .5s cubic-bezier(.2,1.6,.5,1)}@keyframes rintocca{from{transform:scale(2.4);opacity:0}}
