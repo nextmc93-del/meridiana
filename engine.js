@@ -199,6 +199,8 @@ class Duello {
   potereUsato(i) { const p = this.G.p[i]; if (p.usato.disgelo || this.G.vince !== null) return; p.usato.disgelo = true; this.disgelo(i); this.legami(i, 'potere') }
   // Reperto: agisce dal cimitero, solo l'ultima creatura che ci è finita
   reperto(i) { const o = this.G.p[i].cimitero[this.ultimaCaduta(i)]; if (!o || !DB[o.id].rep || this.G.vince !== null) return; this.emit('richiamo', { u: o.u, i, id: o.id, nome: 'Reperto' }); this.fx(DB[o.id].rep, i, { self: { u: o.u, id: o.id } }) }
+  // Primo Colpo: il primo attacco dopo il risveglio. c.sferrato si azzera con rinfodera, tornando in viaggio o lasciando il campo
+  primoColpo(c, i) { if (!DB[c.id].pri || c.sferrato || this.G.vince !== null) return; c.sferrato = true; this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Primo Colpo' }); this.fx(DB[c.id].pri, i, { self: c }) }
   // Congiunzione: vale per le creature unite e per quelle già risvegliate in campo, non per la Costellazione appena formata
   congiunzione(i, usate, nuova) {
     for (const c of [...usate, ...this.aperte(i).filter(c => c.u !== nuova)]) if (DB[c.id].cong && this.G.vince === null && (usate.includes(c) || this.dove(c.u))) { this.emit('richiamo', { u: c.u, i, id: c.id, nome: 'Congiunzione' }); this.fx(DB[c.id].cong, i, { self: c }) }
@@ -254,6 +256,7 @@ class Duello {
       else if (op === 'disgelo') this.disgelo(i);
       else if (op === 'sogni') this.sogni(i);
       else if (op === 'reperto') this.reperto(i);
+      else if (op === 'rinfodera') { for (const c of this.aperte(i)) if (c.sferrato) { c.sferrato = false; this.emit('potenzia', { u: c.u, su: true }) } }
       else if (op === 'extra') G.p[i].usato.extra = true;
       else if (op === 'dmg') this.danno(1 - i, a);
       else if (op === 'self') this.danno(i, a);
@@ -278,7 +281,7 @@ class Duello {
         else if (op === 'kill') this.distruggi(s);
         else if (op === 'hit') { if (this.vigore(s) <= b) this.distruggi(s) }
         else if (op === 'bounce') this.rimanda(s);
-        else if (op === 'reseal') { if (!this.arretra(s)) continue; s.sig = b; s.bf = s.bt = s.tf = 0; s.scudo = false; this.emit('ritardo', { u: s.u }) }
+        else if (op === 'reseal') { if (!this.arretra(s)) continue; s.sig = b; s.bf = s.bt = s.tf = 0; s.scudo = s.sferrato = false; this.emit('ritardo', { u: s.u }) }
       }
     }
   }
@@ -315,7 +318,8 @@ class Duello {
     if (c.stanca && c.ancora) c.stanca = c.ancora = false; // attacco in più concesso da una carta
     this.emit('attacco', { u, tg, i });
     if (this.legge(1)) { this.emit('legge', { i, ora: 1, u }); this.danno(1 - i, REGOLE.zenit); if (this.G.vince !== null) return }
-    if (DB[c.id].atk) { this.emit('richiamo', { u, i, id: c.id, nome: 'Quando attacca' }); this.fx(DB[c.id].atk, i, { self: c }) }
+    this.primoColpo(c, i);
+    if (DB[c.id].atk && this.dove(u) && this.G.vince === null) { this.emit('richiamo', { u, i, id: c.id, nome: 'Quando attacca' }); this.fx(DB[c.id].atk, i, { self: c }) }
     const arc = DB[c.id].arc; this.legame(i, arc, 'attacco', { self: c }); if (this.dove(u)) this.poteri(i, 'attacco', { self: c });
     const bers = tg !== 'rivale' && this.dove(tg) && difesa.find(e => e?.u === tg); if (bers) this.legame(1 - i, DB[bers.id].arc, 'difesa', { self: bers, ctx: c });
     if (this.G.vince !== null) return;
@@ -466,7 +470,7 @@ function valuta(d, i) {
     const p = G.p[k]; let v = p.vita / 10 + p.mano.length * 6 + p.insidie.length * 8 + (G.arena?.i === k ? 7 : 0) + (p.sabbia || 0) * 2.5 + (DB[p.cimitero[d.ultimaCaduta(k)]?.id]?.rep ? 4 : 0) + Math.min(REGOLE.oreMeridiana, oreAccese(G, k)) * 5;
     p.campo.forEach((c, n) => {
       if (!c) return;
-      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom || b.des ? 5 : 0) + (b.sog && c.sig ? 4 + 4 * c.sig : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
+      const b = DB[c.id], base = (b.f + b.t + c.bf + c.bt + (bonus(G, c, 'f') + bonus(G, c, 't')) * .3) / 10 + (b.kw === 'furia' ? 7 : b.kw ? 4 : 0) + (c.scudo ? 5 : 0) + (b.start || b.hora || b.ombra || b.dom || b.des ? 5 : 0) + (b.sog && c.sig ? 4 + 4 * c.sig : 0) + (b.rad ? c.colpito ? 4 : 8 : 0) + (b.pri && !c.sferrato ? 5 : 0) + (b.cong || b.mir ? 2 : 0) + (b.masc && !c.vista && n ? 5 : 0);
       v += c.sig ? base * (1 - .11 * c.sig) : base + (n ? 0 : c.stanca || c.nuova ? 3 : 3 + c.tf / 20) + (c.ancora ? 10 : 0);
     });
     return v;

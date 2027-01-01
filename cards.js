@@ -54,7 +54,7 @@ const MERIDIANA = [
   { nome: 'Mezzanotte', fx: [['revive', 3], ['draw', 1]], testo: 'Richiami dal tuo cimitero la creatura più forte con viaggio fino a 3. Peschi una carta.' }
 ];
 /* Creatura: r = rintocchi di viaggio, f = Forza, t = Vigore.
-   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta), des (Disgelo: la prima volta in un tuo turno in cui usi un potere della clessidra), sog (Sogno: inizio del tuo turno, mentre è ancora in viaggio), rep (Reperto: inizio del tuo turno, se è l'ultima creatura finita nel tuo cimitero).
+   Effetti: open (Risveglio), death (quando è distrutta), start (Carica: inizio del tuo turno), atk (quando attacca), hora (Richiamo: arriva la sua ora), ombra (Marea: l'ora cambia), dom (Dominio: inizio turno, se possiedi l'arena), masc (Maschera: quando da coperta viene scoperta), cong (Congiunzione: quando formi una Costellazione), rad (Radici: fine del tuo turno, se non ha attaccato), mir (Miraggio: quando torna in mano o viene offerta), des (Disgelo: la prima volta in un tuo turno in cui usi un potere della clessidra), sog (Sogno: inizio del tuo turno, mentre è ancora in viaggio), rep (Reperto: inizio del tuo turno, se è l'ultima creatura finita nel tuo cimitero), pri (Primo Colpo: il primo attacco dopo il risveglio).
    Strategia: fx + need (bersaglio), oppure scelte = [{ fx, need }] fra cui sceglierne una; no = cosa non si può fare nello stesso turno (insidie, attacco, evoca). Insidia: when (attack, direct, open, death) + fx; si può attivare dal turno successivo a quello in cui è preparata.
    Arena: tutti (bonus per entrambi: el = elementi, fronte = solo combattenti, rintocco = rintocchi in più) + fx, il bonus del possessore, una volta per turno. */
 const C = (id, casa, rar, el, nome, r, f, t, x = {}) => ({ id, casa, rar, el, nome, tipo: 'creatura', r, f, t, ...x });
@@ -1120,6 +1120,92 @@ const CARTE = [
   I('bracciospettro', 3, 1, 'Presa dal Sottosuolo', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Voleva solo una mano ad alzarsi.' }),
   I('autodistruzione', 3, 3, 'Ultimo Battito', 'death', [['hit', 'eStrong', 170], ['dmg', 30]], { storia: 'Il conto alla rovescia era in una lingua morta.' }),
   A('necropolibronzo', 3, 2, 'Mausoleo di Bronzo', { el: ['ombra', 'terra'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'Ingresso libero. L’uscita è in fase di studio.' })
+]),
+  ...serie(13, [
+  // Alba: Samurai
+  C('allievadojo', 0, 1, 'luce', 'Novizia del Dojo', 0, 60, 80, { arc: 'samurai', pri: [['heal', 30]], storia: 'Oggi ha spazzato il pavimento. Il pavimento ha perso.' }),
+  C('maestrate', 0, 1, 'acqua', 'Maestra del Tè', 0, 70, 80, { arc: 'samurai', open: [['heal', 20]], storia: 'Serve il tè in silenzio. Il silenzio è la parte forte.' }),
+  C('guardiacancello', 0, 1, 'terra', 'Guardia del Cancello Rosso', 1, 90, 170, { arc: 'samurai', kw: 'guardia', storia: 'Chiede la parola d’ordine. Non c’è nessuna parola d’ordine.' }),
+  C('staffettagru', 0, 1, 'aria', 'Staffetta delle Gru', 1, 130, 130, { arc: 'samurai', open: [['tick', 1]], storia: 'Le gru partono prima. Lei arriva prima.' }),
+  C('arcieraraggio', 0, 1, 'luce', 'Arciera del Primo Raggio', 1, 120, 140, { arc: 'samurai', pri: [['heal', 40]], storia: 'Mira al sole e chiede scusa al bersaglio.' }),
+  C('giardinosabbia', 0, 2, 'terra', 'Custode del Giardino di Sabbia', 1, 120, 170, { arc: 'samurai', pri: [['shield', 'self']], storia: 'Chi calpesta le righe, le ridisegna. Tutte.' }),
+  C('veteranaponte', 0, 2, 'acqua', 'Veterana del Ponte', 2, 170, 260, { arc: 'samurai', kw: 'guardia', death: [['heal', 60]], storia: 'Il ponte è crollato due volte. Lei no.' }),
+  C('suonatricekoto', 0, 2, 'aria', 'Suonatrice di Koto', 1, 140, 150, { arc: 'samurai', open: [['buff', 'aAll', 10, 10]], storia: 'Tredici corde. L’ultima è affilata.' }),
+  C('medicaloto', 0, 3, 'acqua', 'Medica del Loto', 1, 150, 190, { arc: 'samurai', open: [['heal', 30]], pri: [['heal', 50]], storia: 'Prima ferisce, poi cura. Sempre in quest’ordine, sempre lei.' }),
+  C('maestrapennello', 0, 3, 'aria', 'Maestra del Pennello', 1, 160, 170, { arc: 'samurai', open: [['draw', 1]], pri: [['buff', 'self', 10, 10]], storia: 'Un solo tratto, senza correzioni. Vale anche per la spada.' }),
+  C('lancieraciliegi', 0, 3, 'terra', 'Lanciera dei Ciliegi', 2, 220, 260, { arc: 'samurai', pri: [['shield', 'self'], ['heal', 40]], storia: 'I petali cadono. Gli avversari, poco dopo.' }),
+  C('generaleairone', 0, 4, 'aria', 'Generalessa dell’Airone', 2, 250, 290, { arc: 'samurai', open: [['heal', 50]], pri: [['buff', 'aAll', 10, 10], ['shield', 'self']], storia: 'Comanda con un ventaglio. Nessuno ha mai chiesto cosa succede se lo chiude.' }),
+  C('shiomira', 0, 5, 'luce', 'Shiomira, Maestra dei Mille Ciliegi', 2, 290, 340, { arc: 'samurai', open: [['shield', 'aAll']], pri: [['heal', 70], ['buff', 'self', 20, 20]], storia: 'Ogni ciliegio è un’allieva che l’ha superata. Il bosco è piccolo.' }),
+  C('asahira', 0, 6, 'luce', 'Asahira, Prima Luce sulla Lama', 3, 360, 440, { arc: 'samurai', kw: 'guardia', open: [['heal', 100]], pri: [['heal', 80], ['shield', 'aAll']], storia: 'Ogni mattina sfodera la spada, e il mondo la chiama alba.' }),
+  R('inchino', 0, 1, 'Inchino Prima del Duello', [['heal', 40], ['buff', 'aWeak', 10, 10]], { storia: 'È educazione. È anche un buon modo per guardarti i piedi.' }),
+  R('pietraaffilare', 0, 2, 'Pietra per Affilare', [['rinfodera'], ['heal', 50]], { storia: 'Mille passate. La milleunesima è per il piacere.' }),
+  R('fiorituraimprovvisa', 0, 4, 'Fioritura Improvvisa', [['buff', 'aAll', 20, 20], ['rinfodera'], ['heal', 40]], { no: ['evoca'], storia: 'Dura tre giorni. Basta uno.' }),
+  I('carpaspecchio', 0, 1, 'Carpa nello Stagno', 'attack', [['buff', 'ctx', -30, 0], ['heal', 30]], { storia: 'Ha colpito il riflesso. La carpa non ha gradito.' }),
+  I('paravento', 0, 3, 'Paravento Dipinto', 'attack', [['stop'], ['shield', 'aWeak']], { storia: 'La tigre era dipinta. Il ruggito, pare di no.' }),
+  A('dojoalba', 0, 2, 'Dojo dell’Alba', { el: ['luce', 'aria'], f: 10, t: 30 }, [['heal', 40]], { storia: 'Le scarpe si lasciano fuori. Le scuse anche.' }),
+  // Zenit: Samurai
+  C('corrieraisaie', 1, 1, 'aria', 'Corriera delle Risaie', 0, 100, 50, { arc: 'samurai', storia: 'La battaglia è di là. Anche lei, ormai.' }),
+  C('attizzatrice', 1, 1, 'fuoco', 'Attizzatrice della Forgia', 0, 90, 60, { arc: 'samurai', pri: [['dmg', 30]], storia: 'Soffia sul fuoco. Anche nelle discussioni.' }),
+  C('spadaccinaerrante', 1, 1, 'fuoco', 'Spadaccina Errante', 1, 160, 120, { arc: 'samurai', storia: 'Cerca una degna avversaria. Nel frattempo, cerca il pranzo.' }),
+  C('lancierasole', 1, 1, 'terra', 'Lanciera del Sole Alto', 1, 150, 130, { arc: 'samurai', storia: 'A mezzogiorno non ha ombra. Dice che l’ha vinta ai dadi.' }),
+  C('tamburinaguerra', 1, 1, 'terra', 'Tamburina di Guerra', 1, 130, 130, { arc: 'samurai', atk: [['dmg', 20]], storia: 'Un colpo per avanzare. Per fermarsi non ha un ritmo.' }),
+  C('roninpolvere', 1, 2, 'terra', 'Ronin della Polvere', 1, 170, 130, { arc: 'samurai', pri: [['dmg', 40]], storia: 'Non ha padrone. Ha avuto tre offerte e tre funerali.' }),
+  C('mazzaferrata', 1, 2, 'terra', 'Campionessa della Mazza Ferrata', 2, 250, 190, { arc: 'samurai', open: [['hit', 'eWeak', 120]], storia: 'La spada è un’arte. Questa è un’opinione.' }),
+  C('fabbrakatana', 1, 2, 'fuoco', 'Fabbra delle Mille Pieghe', 1, 150, 150, { arc: 'samurai', open: [['temp', 'aAll', 20]], pri: [['dmg', 30]], storia: 'Alla millesima piega l’acciaio smette di discutere.' }),
+  C('capitanastendardi', 1, 3, 'aria', 'Capitana degli Stendardi', 1, 200, 150, { arc: 'samurai', pri: [['temp', 'aAll', 20], ['dmg', 30]], storia: 'Dove pianta la bandiera, comincia il suo regno. Ne ha piantate molte.' }),
+  C('duelame', 1, 3, 'fuoco', 'Danzatrice delle Due Lame', 2, 240, 210, { arc: 'samurai', kw: 'furia', pri: [['dmg', 30]], storia: 'Una lama fa la domanda. L’altra non aspetta la risposta.' }),
+  C('cavalieravento', 1, 4, 'aria', 'Cavaliera del Vento Rosso', 2, 310, 230, { arc: 'samurai', pri: [['hit', 'eWeak', 200]], storia: 'Il cavallo conosce la strada. Lei conosce la fine.' }),
+  C('kaenra', 1, 5, 'fuoco', 'Kaenra, Signora dell’Acciaio Rosso', 2, 360, 260, { arc: 'samurai', open: [['dmg', 50]], pri: [['temp', 'self', 40], ['dmg', 50]], storia: 'La sua spada non si è mai raffreddata. Nemmeno lei.' }),
+  C('hiokami', 1, 6, 'fuoco', 'Hiokami, il Sole Sguainato', 3, 450, 330, { arc: 'samurai', pri: [['hit', 'eStrong', 260], ['dmg', 60]], storia: 'Sfodera una volta sola. Di solito è sufficiente per tutti.' }),
+  C('raigara', 1, 6, 'aria', 'Raigara, Colei che Tagliò il Tuono', 3, 400, 360, { arc: 'samurai', kw: 'furia', open: [['hit', 'eAll', 180]], pri: [['temp', 'self', 50]], storia: 'Il tuono arriva sempre dopo. Adesso sapete perché.' }),
+  R('gridobattaglia', 1, 1, 'Grido di Battaglia', [['temp', 'aAll', 30], ['dmg', 30]], { storia: 'Si è sentito fino al villaggio. Il villaggio ha risposto.' }),
+  R('rinfodera', 1, 2, 'Rinfodera e Ricomincia', [['rinfodera'], ['temp', 'aAll', 30]], { storia: 'Il suono più pericoloso è quello della spada che rientra.' }),
+  R('duellomezzogiorno', 1, 4, 'Duello di Mezzogiorno', [['hit', 'eStrong', 300], ['dmg', 50]], { no: ['evoca'], storia: 'Due ombre, poi una. Poi nemmeno quella.' }),
+  I('frecciafischio', 1, 1, 'Freccia che Fischia', 'attack', [['buff', 'ctx', -40, -20]], { storia: 'Se la senti, è per qualcun altro. Di solito.' }),
+  I('paratarisposta', 1, 3, 'Parata e Risposta', 'attack', [['hit', 'ctx', 190], ['dmg', 20]], { storia: 'La parata era la risposta. La domanda era sbagliata.' }),
+  A('campoduelli', 1, 2, 'Campo dei Mille Duelli', { el: ['fuoco', 'aria'], f: 20, t: 10 }, [['dmg', 20]], { storia: 'Ogni spada piantata è una discussione finita.' }),
+  // Vespro: Ninja
+  C('funambolatetti', 2, 1, 'aria', 'Ninja dei Tetti', 0, 60, 80, { arc: 'ninja', pri: [['buff', 'eWeak', -20, 0]], storia: 'Conosce ogni tegola per nome. Una sola la tradisce.' }),
+  C('ascoltatrice', 2, 1, 'ombra', 'Ascoltatrice dei Paraventi', 0, 70, 70, { arc: 'ninja', open: [['svela']], storia: 'Sa già cosa stai per dire. È deludente.' }),
+  C('danzaventagli', 2, 1, 'aria', 'Danzatrice dei Ventagli', 1, 130, 140, { arc: 'ninja', storia: 'Applaudite pure. Le mani occupate le fanno comodo.' }),
+  C('viandante', 2, 1, 'terra', 'Viandante Travestita', 1, 120, 150, { arc: 'ninja', masc: [['buff', 'eStrong', -20, -10]], storia: 'Vendeva cavoli. I cavoli non erano cavoli.' }),
+  C('ninjaaquilone', 2, 1, 'aria', 'Ninja dell’Aquilone', 1, 120, 150, { arc: 'ninja', pri: [['delay', 1]], storia: 'L’entrata è spettacolare. Per l’uscita si attende il vento.' }),
+  C('lanciatricestelle', 2, 2, 'aria', 'Lanciatrice di Stelle', 1, 140, 150, { arc: 'ninja', pri: [['buff', 'eWeak', -30, -30]], storia: 'Esprimi un desiderio. In fretta.' }),
+  C('ladrapergamene', 2, 2, 'ombra', 'Ladra di Pergamene', 2, 210, 190, { arc: 'ninja', kw: 'elusiva', pri: [['draw', 1]], storia: 'Le legge prima di consegnarle. Corregge anche gli errori.' }),
+  C('maestrafumo', 2, 2, 'ombra', 'Maestra del Fumo', 1, 130, 160, { arc: 'ninja', open: [['copri']], pri: [['buff', 'eStrong', -20, -10]], storia: 'Dove c’è fumo, c’è lei. Il fuoco è da un’altra parte.' }),
+  C('mascheravolpe', 2, 3, 'ombra', 'Ingannatrice dalla Maschera di Volpe', 1, 160, 160, { arc: 'ninja', masc: [['buff', 'eStrong', -20, -20]], pri: [['reseal', 'eWeak', 1]], storia: 'Sotto la maschera c’è un volto. Sotto il volto, chissà.' }),
+  C('catenafalce', 2, 3, 'terra', 'Signora della Catena', 1, 180, 150, { arc: 'ninja', pri: [['buff', 'eStrong', -30, -20]], storia: 'Con la falce colpisce. Con la catena ti trattiene a cena.' }),
+  C('passivuoti', 2, 4, 'aria', 'Maestra dei Passi Vuoti', 2, 240, 250, { arc: 'ninja', kw: 'elusiva', open: [['draw', 1]], pri: [['bounce', 'eWeak']], storia: 'Cammina sulle foglie mentre cadono. Scende dall’ultima.' }),
+  C('yugarei', 2, 5, 'ombra', 'Yugarei, Volto di Nessuno', 2, 300, 300, { arc: 'ninja', open: [['copri'], ['draw', 1]], pri: [['bounce', 'eStrong']], storia: 'L’hai incontrata tre volte oggi. Una ti ha anche salutato.' }),
+  C('kirivana', 2, 6, 'acqua', 'Kirivana, Nebbia che Cammina', 3, 370, 390, { arc: 'ninja', kw: 'elusiva', pri: [['reseal', 'eAll', 1], ['draw', 1]], storia: 'La valle si riempì di nebbia. Poi la nebbia si voltò.' }),
+  C('tsubarei', 2, 6, 'aria', 'Tsubarei, Mille Ali di Carta', 3, 360, 410, { arc: 'ninja', open: [['bounce', 'eStrong']], pri: [['buff', 'eAll', -30, -20]], storia: 'Piegò mille gru per un desiderio. Ora obbediscono tutte.' }),
+  R('passosilenzioso', 2, 1, 'Passo Silenzioso', [['copri'], ['draw', 1]], { storia: 'Il pavimento scricchiola per tutti. Per lei trattiene il fiato.' }),
+  R('nubefumo', 2, 2, 'Nube di Fumo', [['rinfodera'], ['buff', 'eStrong', -30, -20]], { storia: 'Quando si dirada, mancano sempre due cose: lei e qualcos’altro.' }),
+  R('centolanterne', 2, 4, 'Notte delle Cento Lanterne', [['reseal', 'eAll', 1], ['rinfodera'], ['draw', 1]], { no: ['evoca'], storia: 'Novantanove illuminano la festa. Una dà il segnale.' }),
+  I('mantellovuoto', 2, 1, 'Mantello Vuoto', 'attack', [['buff', 'ctx', -40, -10]], { storia: 'Un colpo perfetto. A un attaccapanni.' }),
+  I('portascorrevole', 2, 3, 'Porta Scorrevole', 'open', [['reseal', 'ctx', 2]], { storia: 'Era l’ingresso. Adesso è un corridoio. Lungo.' }),
+  A('quartierelanterne', 2, 2, 'Quartiere delle Lanterne', { el: ['aria', 'ombra'], f: 20, t: 20 }, [['buff', 'T', -20, -10]], { need: 'enemy', storia: 'Di giorno si vendono spezie. Di sera, segreti.' }),
+  // Notte: Ninja
+  C('lanternaspenta', 3, 1, 'fuoco', 'Ninja della Lanterna Spenta', 0, 70, 70, { arc: 'ninja', pri: [['dmg', 30]], storia: 'Se la lanterna è spenta, è già entrata.' }),
+  C('lamacanneto', 3, 1, 'acqua', 'Lama tra le Canne', 0, 90, 50, { arc: 'ninja', death: [['dmg', 30]], storia: 'Il vento muove le canne. Quasi tutte.' }),
+  C('vedettaluna', 3, 1, 'aria', 'Vedetta della Luna', 1, 140, 150, { arc: 'ninja', storia: 'La luna la copre. In cambio, lei non fa domande.' }),
+  C('ninjafossato', 3, 1, 'acqua', 'Ninja del Fossato', 1, 120, 160, { arc: 'ninja', kw: 'guardia', storia: 'Respira da una canna. Da tre giorni. Per principio.' }),
+  C('ninjabotola', 3, 1, 'terra', 'Ninja della Botola', 1, 150, 120, { arc: 'ninja', masc: [['dmg', 30]], storia: 'Bussa dal basso. È comunque educato.' }),
+  C('erboristaveleni', 3, 2, 'terra', 'Erborista dei Veleni', 1, 130, 160, { arc: 'ninja', pri: [['dmg', 30], ['heal', 30]], storia: 'Cura e veleno sono la stessa erba. Cambia il conto.' }),
+  C('cerbottana', 3, 2, 'aria', 'Tiratrice di Cerbottana', 1, 160, 120, { arc: 'ninja', pri: [['hit', 'eWeak', 130]], storia: 'Un soffio. Il resto è burocrazia.' }),
+  C('sicariapioggia', 3, 2, 'acqua', 'Sicaria della Pioggia', 2, 260, 180, { arc: 'ninja', pri: [['discard', 1]], storia: 'Aspetta sempre la pioggia. È per l’atmosfera.' }),
+  C('signoracorvi', 3, 3, 'aria', 'Signora dei Corvi', 1, 160, 160, { arc: 'ninja', open: [['discard', 1]], pri: [['dmg', 30]], storia: 'I corvi riferiscono tutto. Esagerano un po’.' }),
+  C('lamaassetata', 3, 3, 'ombra', 'Lama Assetata', 1, 180, 150, { arc: 'ninja', kw: 'vampira', pri: [['temp', 'self', 30]], storia: 'La spada ha sete. Lei si limita ad accompagnarla.' }),
+  C('evocatriceantenate', 3, 3, 'ombra', 'Evocatrice delle Antenate', 2, 230, 230, { arc: 'ninja', open: [['revive', 1]], storia: 'Chiama la nonna. La nonna porta rinforzi.' }),
+  C('capoclan', 3, 4, 'ombra', 'Capoclan della Mezzaluna', 2, 290, 260, { arc: 'ninja', pri: [['hit', 'eWeak', 200], ['dmg', 30]], storia: 'Il clan conta cento ninja. Ne hai viste zero: funziona.' }),
+  C('kuromei', 3, 5, 'ombra', 'Kuromei, Vedova della Luna', 2, 320, 310, { arc: 'ninja', open: [['revive', 1]], pri: [['dmg', 50], ['heal', 50]], storia: 'Sposò la luna. Da allora ogni mese c’è una notte buia.' }),
+  C('yamirei', 3, 6, 'ombra', 'Yamirei, l’Ultima Ombra', 3, 420, 370, { arc: 'ninja', open: [['discard', 1]], pri: [['kill', 'eStrong']], storia: 'Quando spegni la luce, non resti solo. Resti con lei.' }),
+  R('messaggiocifrato', 3, 1, 'Messaggio Cifrato', [['dmg', 30], ['discard', 1]], { storia: 'Diceva: «Alle tue spalle». Ci ha messo un’ora a tradurlo.' }),
+  R('ombraalleata', 3, 2, 'La Tua Ombra Ti Tradisce', [['rinfodera'], ['dmg', 40]], { storia: 'Ti seguiva da anni. Aspettava il momento.' }),
+  R('mezzanottesenzastelle', 3, 4, 'Mezzanotte Senza Stelle', [['kill', 'eStrong'], ['rinfodera'], ['self', 50]], { no: ['evoca'], storia: 'Le stelle non si sono spente. Si sono voltate.' }),
+  I('chiodiquattropunte', 3, 1, 'Chiodi a Quattro Punte', 'attack', [['buff', 'ctx', -30, -30]], { storia: 'Cadono sempre nel verso giusto. Tu no.' }),
+  I('ultimatecnica', 3, 3, 'Ultima Tecnica Segreta', 'death', [['hit', 'eStrong', 170], ['dmg', 30]], { storia: 'Si insegna una volta sola. Per ovvi motivi.' }),
+  A('villaggiosenzanome', 3, 2, 'Villaggio Senza Nome', { el: ['ombra', 'acqua'], f: 20, t: 20 }, [['dmg', 20]], { storia: 'Non è sulle mappe. Le mappe sono sparite.' })
 ])
 ];
 const STORIE = {
@@ -1288,7 +1374,7 @@ const CLAUSOLE = {
   discard: n => `il rivale scarta ${n1(n, 'carta', 'carte')} a caso`, tick: n => `le tue creature in viaggio perdono ${n1(n, 'rintocco', 'rintocchi')}`, delay: n => `le creature nemiche in viaggio ottengono ${n1(n, 'rintocco', 'rintocchi')}`,
   sfratta: () => 'l’arena attiva viene distrutta', conquista: () => 'prendi il controllo dell’arena attiva', ancora: () => 'la tua combattente può attaccare un’altra volta in questo turno',
   svela: () => 'le tue creature coperte vengono scoperte', copri: a => a === 'self' ? 'questa creatura, se è nella retrovia, torna coperta' : 'le tue creature risvegliate nella retrovia tornano coperte',
-  radici: () => 'attivi le Radici delle tue creature risvegliate', disgelo: () => 'attivi il Disgelo delle tue creature risvegliate', sogni: () => 'attivi i Sogni delle tue creature in viaggio', reperto: () => 'attivi il Reperto in cima al tuo cimitero',
+  radici: () => 'attivi le Radici delle tue creature risvegliate', disgelo: () => 'attivi il Disgelo delle tue creature risvegliate', sogni: () => 'attivi i Sogni delle tue creature in viaggio', reperto: () => 'attivi il Reperto in cima al tuo cimitero', rinfodera: () => 'le tue creature risvegliate possono ripetere il Primo Colpo',
   sabbia: n => `ricevi ${n} sabbia`,
   extra: () => 'puoi evocare un’altra creatura in questo turno',
   hour: h => `la meridiana si sposta su ${CASE[h].nome}`, push: n => `la meridiana avanza di ${n1(n, 'ora', 'ore')}`, stop: () => 'annulli l’attacco', selfhand: () => 'questa creatura torna nella tua mano',
@@ -1301,6 +1387,7 @@ const SCATTI = {
   start: ['Carica', () => 'all’inizio del tuo turno'], dom: ['Dominio', () => 'all’inizio del tuo turno, se l’arena è tua'], masc: ['Maschera', () => 'quando era coperta e viene scoperta'],
   cong: ['Congiunzione', () => 'quando formi una Costellazione'], rad: ['Radici', () => 'alla fine del tuo turno, se non ha attaccato'], mir: ['Miraggio', () => 'quando torna in mano o viene offerta'],
   des: ['Disgelo', () => 'al primo potere della clessidra di ogni tuo turno'], sog: ['Sogno', () => 'all’inizio del tuo turno, mentre è in viaggio'], rep: ['Reperto', () => 'all’inizio del tuo turno, se è l’ultima creatura finita nel tuo cimitero'],
+  pri: ['Primo Colpo', () => 'al primo attacco dopo il risveglio, prima dello scontro'],
   atk: ['Quando attacca', () => 'prima dello scontro'], death: ['Quando viene distrutta']
 };
 function descrivi(c) {
@@ -1342,7 +1429,7 @@ function descrivi(c) {
 }
 for (const c of CARTE) { c.testo = descrivi(c); c.storia ??= STORIE[c.id] }
 // Numero di collezione: per Casa, poi tipo, poi rarità
-for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
+for (const s of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) CARTE.filter(c => c.serie === s).sort((a, b) => a.casa - b.casa || ['creatura', 'strategia', 'insidia', 'arena'].indexOf(a.tipo) - ['creatura', 'strategia', 'insidia', 'arena'].indexOf(b.tipo) || a.rar - b.rar).forEach((c, i) => c.numero = i + 1);
 const DB = Object.fromEntries(CARTE.map(c => [c.id, c]));
 // Le mitiche non si creano: si trovano soltanto nelle bustine
 const COSTO_CREA = [0, 30, 60, 150, 350, 800, 0], RIMBORSO = [0, 10, 15, 40, 90, 200, 1000];
@@ -1364,7 +1451,9 @@ const RIVALI = [
   { id: 'bambinaia', nome: 'La Bambinaia', titolo: 'Voce dal Buio', casa: 3, serie: 11, liv: 9, errore: 0, frase: 'Chiudi gli occhi. Al resto penso io.', mazzo: 'pavoria spettroarmadio3 uomonero3 gufooscuro3 cavallonero2 dentista3 fondale2 falenaincubo ombraletto2 casaincubi2 appello2 proibito2 incuborisveglio2 vendetta patto' },
   { id: 'ninnolo', fuoco: 24, nome: 'Professor Ninnolo', titolo: 'Inventore di Sogni', casa: 2, serie: 11, liv: 9.5, errore: 0, frase: 'Questo duello l’ho già sognato. Bello il finale.', mazzo: 'morfeon acchiappasogni3 coniglioorologio3 burattinaiosogni3 picco2 spadaccina2 arlecchino2 funambolo corvo2 croupier labirinto2 sonnoimprovviso2 manta maschere2 minuti2 dormiveglia' },
   { id: 'zannaria', nome: 'Zannaria', titolo: 'Campionessa dei Sauriani', casa: 1, serie: 12, liv: 8, errore: 0, frase: 'Il mio popolo si è estinto una volta. Ci è bastata.', mazzo: 'rhaxor artigliorosso3 capobranco3 fabbroossidiana3 spezzamontagne3 sputafuoco3 corazzamuschio cacciatricecorna scattante caldera2 arrembaggio2 ruggito3 campionessa mammut controfiamma polvere' },
-  { id: 'settimo', nome: 'Settimo', titolo: 'Ultimo Simulacro di Corte', casa: 2, serie: 12, liv: 9.2, errore: 0, frase: 'Attendo istruzioni da tremila anni. Nell’attesa, gioco.', mazzo: 'galatys danzatricegiada3 sacerdotevetro3 duellantemarmo3 ladrosembianze3 generaleterracotta2 occhiodrone2 servocoppe2 picco2 maschere2 minuti2 labirinto2 blocco2 doppiogioco' }
+  { id: 'settimo', nome: 'Settimo', titolo: 'Ultimo Simulacro di Corte', casa: 2, serie: 12, liv: 9.2, errore: 0, frase: 'Attendo istruzioni da tremila anni. Nell’attesa, gioco.', mazzo: 'galatys danzatricegiada3 sacerdotevetro3 duellantemarmo3 ladrosembianze3 generaleterracotta2 occhiodrone2 servocoppe2 picco2 maschere2 minuti2 labirinto2 blocco2 doppiogioco' },
+  { id: 'akemira', nome: 'Akemira', titolo: 'Spada senza Padrone', casa: 1, serie: 13, liv: 8.2, errore: 0, frase: 'Ho rifiutato sette signori. Tu duri un minuto?', mazzo: 'kaenra spadaccinaerrante3 capitanastendardi3 duelame3 fabbrakatana3 attizzatrice3 mazzaferrata roninpolvere corrieraisaie rinfodera3 caldera2 arrembaggio2 campionessa mammut controfiamma polvere' },
+  { id: 'mirazuki', nome: 'Mirazuki', titolo: 'Mano Invisibile del Vespro', casa: 2, serie: 13, liv: 9.4, errore: 0, frase: 'Il duello è iniziato da un’ora. Te ne accorgi adesso?', mazzo: 'yugarei danzaventagli3 mascheravolpe3 catenafalce3 ladrapergamene3 evocatriceantenate2 ascoltatrice2 funambolatetti2 picco2 maschere2 minuti2 labirinto2 portascorrevole2 doppiogioco' }
 ];
 const dellaCasa = (h, rar, serie = 1) => CARTE.filter(c => c.casa === h && c.rar === rar && (c.serie || 1) === serie).map(c => c.id);
 const ESPANSIONI = [
@@ -1379,7 +1468,8 @@ const ESPANSIONI = [
   { serie: 9, nome: 'Sabbie del Miraggio', motto: 'Ciò che svanisce ritorna più forte', mec: 'Miraggio', copertina: 'nefer' },
   { serie: 10, nome: 'Inverno Senza Fine', motto: 'Ogni granello di sabbia scioglie il ghiaccio', mec: 'Disgelo', copertina: 'nevara' },
   { serie: 11, nome: 'Terre del Sogno', motto: 'Agiscono prima ancora di svegliarsi', mec: 'Sogno', copertina: 'hypnia' },
-  { serie: 12, nome: 'Ere Perdute', motto: 'Ciò che è sepolto non ha finito di combattere', mec: 'Reperto', copertina: 'vulkarion' }
+  { serie: 12, nome: 'Ere Perdute', motto: 'Ciò che è sepolto non ha finito di combattere', mec: 'Reperto', copertina: 'vulkarion' },
+  { serie: 13, nome: 'Seta e Acciaio', motto: 'La lama più pericolosa è ancora nel fodero', mec: 'Primo Colpo', copertina: 'hiokami' }
 ];
 // Mitiche: probabilità per bustina, in percentuale, e bustine della stessa espansione dopo le quali è garantita
 const MITICA = { sorte: .25, garanzia: 200 };
@@ -1398,6 +1488,7 @@ const MECCANICHE = {
   Disgelo: 'Si attiva quando usi un potere della clessidra, se la creatura è risvegliata. Vale solo per il primo potere usato in ogni tuo turno. Versare una carta non conta.',
   Sogno: 'Si attiva all’inizio di ogni tuo turno mentre la creatura è in viaggio, prima che perda i rintocchi. La creatura viene scoperta. Dopo il risveglio non si attiva più.',
   Reperto: 'Si attiva all’inizio di ogni tuo turno se la creatura è l’ultima finita nel tuo cimitero. Strategie, insidie, arene e Costellazioni non contano. Quando un’altra creatura raggiunge il cimitero, prende il suo posto.',
+  'Primo Colpo': 'Si attiva una volta sola, al primo attacco della creatura dopo il risveglio e prima dello scontro. Alcune carte permettono di ripeterlo. Se la creatura torna in viaggio o lascia il campo, al prossimo risveglio è di nuovo pronto.',
   'Quando attacca': 'Si attiva appena dichiari l’attacco: prima delle insidie e del confronto tra Forza e Vigore.',
   'Quando viene distrutta': 'Si attiva solo se la creatura è risvegliata. Offrirla o unirla in una Costellazione non conta come distruzione.'
 };
@@ -1415,25 +1506,25 @@ const TERMINI = [
 ];
 // Traguardi: chiave in S.stat, soglia, premio in granelli, testo. I salvataggi li ricordano come «chiave-soglia», quindi l'ordine è libero
 const TRAGUARDI = [
-  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi 13 rivali'], ['rivali', 15, 900, 'Sconfiggi tutti i 15 rivali'],
+  ['tutorial', 1, 200, 'Completa il tutorial'], ['vittorie', 1, 50, 'Vinci un duello'], ['vittorie', 10, 200, 'Vinci 10 duelli'], ['rivali', 9, 500, 'Sconfiggi 9 rivali'], ['rivali', 13, 700, 'Sconfiggi 13 rivali'], ['rivali', 15, 900, 'Sconfiggi 15 rivali'], ['rivali', 17, 1100, 'Sconfiggi tutti i 17 rivali'],
   ['aperte', 25, 100, 'Risveglia 25 creature'], ['insidie', 10, 100, 'Attiva 10 insidie'], ['ombre', 8, 80, 'Sposta l’ora 8 volte'], ['strappo', 150, 120, 'Infliggi 150 danni in un colpo'],
   ['richiami', 15, 120, 'Attiva 15 Richiami'], ['carte', 40, 150, 'Colleziona 40 carte diverse'], ['carte', CARTE.length, 1000, 'Completa la collezione'], ['leggende', 5, 300, 'Ottieni 5 carte leggendarie'],
   ['carte', 100, 300, 'Colleziona 100 carte diverse'], ['carte', 200, 500, 'Colleziona 200 carte diverse'], ['mitiche', 1, 500, 'Trova una carta mitica'],
   ['storia', 3, 100, 'Completa il primo capitolo della storia'], ['storia', 15, 600, 'Completa la prima parte della storia'],
-  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi 9 rivali a Difficile'], ['difficile', 13, 1200, 'Sconfiggi 13 rivali a Difficile'], ['difficile', 15, 1400, 'Sconfiggi tutti i 15 rivali a Difficile'],
-  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi 9 rivali a Estremo'], ['estremo', 13, 2400, 'Sconfiggi 13 rivali a Estremo'], ['estremo', 15, 2800, 'Sconfiggi tutti i 15 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
+  ['vittorie', 50, 500, 'Vinci 50 duelli'], ['vittorie', 150, 1000, 'Vinci 150 duelli'], ['difficile', 3, 300, 'Sconfiggi 3 rivali a Difficile'], ['difficile', 9, 1000, 'Sconfiggi 9 rivali a Difficile'], ['difficile', 13, 1200, 'Sconfiggi 13 rivali a Difficile'], ['difficile', 15, 1400, 'Sconfiggi 15 rivali a Difficile'], ['difficile', 17, 1600, 'Sconfiggi tutti i 17 rivali a Difficile'],
+  ['estremo', 1, 300, 'Sconfiggi un rivale a Estremo'], ['estremo', 9, 2000, 'Sconfiggi 9 rivali a Estremo'], ['estremo', 13, 2400, 'Sconfiggi 13 rivali a Estremo'], ['estremo', 15, 2800, 'Sconfiggi 15 rivali a Estremo'], ['estremo', 17, 3100, 'Sconfiggi tutti i 17 rivali a Estremo'], ['strappo', 300, 250, 'Infliggi 300 danni in un colpo'], ['strappo', 500, 500, 'Infliggi 500 danni in un colpo'],
   ['aperte', 150, 250, 'Risveglia 150 creature'], ['aperte', 600, 600, 'Risveglia 600 creature'], ['insidie', 50, 250, 'Attiva 50 insidie'], ['insidie', 200, 600, 'Attiva 200 insidie'],
   ['ombre', 40, 250, 'Sposta l’ora 40 volte'], ['richiami', 75, 300, 'Attiva 75 Richiami'], ['carte', 400, 800, 'Colleziona 400 carte diverse'], ['leggende', 20, 600, 'Ottieni 20 carte leggendarie'],
-  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova 48 Costellazioni'], ['stelle', 52, 2000, 'Trova tutte le 52 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
+  ['mitiche', 5, 1000, 'Trova 5 carte mitiche'], ['stelle', 3, 200, 'Trova 3 Costellazioni'], ['stelle', 15, 500, 'Trova 15 Costellazioni'], ['stelle', 40, 1500, 'Trova 40 Costellazioni'], ['stelle', 48, 1800, 'Trova 48 Costellazioni'], ['stelle', 52, 2000, 'Trova 52 Costellazioni'], ['stelle', 56, 2200, 'Trova tutte le 56 Costellazioni'], ['storia', 9, 300, 'Completa tre capitoli della storia'],
   ['storia', 24, 800, 'Completa otto capitoli della storia'], ['storia', 30, 1200, 'Completa tutta la storia'],
   ['carte', 600, 1000, 'Colleziona 600 carte diverse'], ['carte', 800, 1500, 'Colleziona 800 carte diverse'], ['leggende', 40, 1200, 'Ottieni 40 carte leggendarie'], ['mitiche', 15, 2000, 'Trova 15 carte mitiche'],
-  ['boss', 1, 300, 'Sconfiggi un boss'], ['boss', 4, 800, 'Sconfiggi 4 boss'], ['boss', 8, 2000, 'Sconfiggi 8 boss'], ['boss', 9, 2200, 'Sconfiggi tutti i 9 boss'],
-  ['disgeli', 10, 120, 'Attiva 10 effetti Disgelo'], ['disgeli', 60, 400, 'Attiva 60 effetti Disgelo'], ['sogni', 10, 120, 'Attiva 10 effetti Sogno'], ['sogni', 60, 400, 'Attiva 60 effetti Sogno'], ['reperti', 10, 120, 'Attiva 10 effetti Reperto'], ['reperti', 60, 400, 'Attiva 60 effetti Reperto']
+  ['boss', 1, 300, 'Sconfiggi un boss'], ['boss', 4, 800, 'Sconfiggi 4 boss'], ['boss', 8, 2000, 'Sconfiggi 8 boss'], ['boss', 9, 2200, 'Sconfiggi 9 boss'], ['boss', 10, 2400, 'Sconfiggi tutti i 10 boss'],
+  ['disgeli', 10, 120, 'Attiva 10 effetti Disgelo'], ['disgeli', 60, 400, 'Attiva 60 effetti Disgelo'], ['sogni', 10, 120, 'Attiva 10 effetti Sogno'], ['sogni', 60, 400, 'Attiva 60 effetti Sogno'], ['reperti', 10, 120, 'Attiva 10 effetti Reperto'], ['reperti', 60, 400, 'Attiva 60 effetti Reperto'], ['primi', 10, 120, 'Attiva 10 effetti Primo Colpo'], ['primi', 60, 400, 'Attiva 60 effetti Primo Colpo']
 ];
 // Come si presentano nella scheda: sezioni e famiglie
 const SEZIONI_TRAGUARDI = [
   ['Duelli', { vittorie: 'Vittorie', rivali: 'Rivali sconfitti', difficile: 'Sfide difficili', estremo: 'Sfide estreme', boss: 'Boss sconfitti', strappo: 'Colpo più forte' }],
-  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami', disgeli: 'Disgelo', sogni: 'Sogno', reperti: 'Reperto' }],
+  ['Sul campo', { aperte: 'Risvegli', insidie: 'Insidie', ombre: 'Cambi d’ora', richiami: 'Richiami', disgeli: 'Disgelo', sogni: 'Sogno', reperti: 'Reperto', primi: 'Primo Colpo' }],
   ['Collezione', { carte: 'Carte diverse', leggende: 'Leggendarie', mitiche: 'Mitiche', stelle: 'Costellazioni' }],
   ['Percorso', { tutorial: 'Tutorial', storia: 'Storia' }]
 ];
@@ -1509,7 +1600,15 @@ const MAZZI_LIVELLO = {
   settimo: [
     '',
     'sacerdotevetro3 galatys bibliotecaria2 colossosepolto2 guardaspecchi duellantemarmo3 vampiracircuito servocoppe3 ladrosembianze necroartefice risvegliocitta2 lumicinotomba porta sipario gorgo sospensione picco2 ririparazione labirinto blocco',
-    'galatys mnemosyra bibliotecaria2 khepron sacerdotevetro3 scheraza sekhmira necroartefice3 duellantemarmo2 colossosepolto2 servocoppe2 risvegliocitta2 torre cittaperduta eclissitotale porta sipario picco labirinto botola buconero']
+    'galatys mnemosyra bibliotecaria2 khepron sacerdotevetro3 scheraza sekhmira necroartefice3 duellantemarmo2 colossosepolto2 servocoppe2 risvegliocitta2 torre cittaperduta eclissitotale porta sipario picco labirinto botola buconero'],
+  akemira: [
+    '',
+    'capitanastendardi3 duelame3 kaenra condottiera2 fabbrakatana3 roninpolvere3 attizzatrice3 cavalieravento rinfodera3 fiorituraimprovvisa2 minotauro tamburinaguerra corrieraisaie2 campoduelli2',
+    'kaenra raigara duelame3 sekhmira capitanastendardi3 regolo regineamazzoni2 bragadoro fabbrakatana2 capobranco2 vulcana attizzatrice3 parcogiochi viadeicarri rinfodera3 granfinale2 titanogiochi scattosveglia'],
+  mirazuki: [
+    '',
+    'mascheravolpe3 yugarei passivuoti2 capoclan2 maestrafumo3 catenafalce3 ladrapergamene2 ascoltatrice3 centolanterne2 porta sipario gorgo sospensione quartierelanterne2 nubefumo labirinto portascorrevole',
+    'yugarei kirivana passivuoti2 kuromei mascheravolpe3 larvata scheraza catenafalce3 signoracorvi3 capoclan2 centolanterne2 funambolatetti torre ponteastri ballomascherato eclissitotale cittaperduta porta labirinto botola buconero']
 };
 /* errore = quanto sbaglia le valutazioni. premio = moltiplicatore dei granelli. prima = granelli per la prima vittoria */
 const LIVELLI = [

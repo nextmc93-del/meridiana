@@ -59,7 +59,9 @@ const POTERI = {
   bVeglia: { nome: 'Nessuno dorme', liv: 0, testo: 'Alla fine del turno del boss subisci 20 danni.', fine: [['dmg', 20]] },
   bIncubo: { nome: 'Incubo ricorrente', liv: 0, testo: 'La prima volta in ogni turno in cui una creatura del boss si risveglia, la tua creatura più forte perde 20 Vigore.', risveglio: [['buff', 'eStrong', 0, -20]], volte: 1 },
   bScavo: { nome: 'Ciò che è sepolto', liv: 0, testo: 'Alla fine del turno del boss si attiva il Reperto in cima al suo cimitero.', fine: [['reperto']] },
-  bComando: { nome: 'Ultimo comando', liv: 0, testo: 'La prima volta in ogni turno in cui una creatura del boss viene distrutta, subisci 30 danni.', morte: [['dmg', 30]], volte: 1 }
+  bComando: { nome: 'Ultimo comando', liv: 0, testo: 'La prima volta in ogni turno in cui una creatura del boss viene distrutta, subisci 30 danni.', morte: [['dmg', 30]], volte: 1 },
+  bFodero: { nome: 'Lama sempre pronta', liv: 0, testo: 'Alla fine del turno del boss le sue creature possono ripetere il Primo Colpo.', fine: [['rinfodera']] },
+  bBuio: { nome: 'Passi nel buio', liv: 0, testo: 'La prima volta in ogni turno in cui una creatura del boss attacca, scarti una carta a caso.', attacco: [['discard', 1]], volte: 1 }
 };
 /* Boss: la prima fase vale dall'inizio; le altre scattano quando la Vita scende alla soglia. campo = creature che entrano, fissa = ora che non cambia, fx = effetto immediato */
 const BOSS = {
@@ -80,7 +82,9 @@ const BOSS = {
   insomnia: { nome: 'Insomnia, l’Occhio Aperto', volto: 'insomnia', serie: 11, casa: 3, atto: 2, vita: 780, arena: 'casaincubi', frase: 'Chiudi pure gli occhi. Io ti guardo lo stesso.', mazzo: 'insomnia pavoria mostroarmadio2 segugioinsonne3 bambolarotta2 gufooscuro3 dentista3 uomonero2 gufo paralisi falenaincubo2 abisso2 cavallonero2 contareombre ombraletto2 spettroarmadio',
     fasi: [{ nome: 'Luci spente', poteri: ['bVeglia'] }, { nome: 'Le tre di notte', soglia: .66, poteri: ['bIncubo'], fissa: 3 }, { nome: 'L’occhio si apre', soglia: .33, poteri: ['bVeglia', 'bIncubo'], campo: ['uomonero'] }] },
   omegaron: { nome: 'Omegar, l’Ultimo Comando', volto: 'omegaron', serie: 12, casa: 3, atto: 2, vita: 560, arena: 'necropolibronzo', frase: 'Tutti sono usciti. Resti solo tu.', mazzo: 'omegaron khepron colossosepolto2 galatys bibliotecaria2 vampiracircuito necroartefice3 sacerdotevetro2 lumicinotomba3 fanteterracotta3 estinzione abisso2 vegliantemorti risvegliocitta2 servocoppe3 ririparazione',
-    fasi: [{ nome: 'Riaccensione', poteri: ['bScavo'] }, { nome: 'Protocollo sepolto', soglia: .66, poteri: ['bScavo'], campo: ['fanteterracotta'] }, { nome: 'Spegnere la luce', soglia: .33, poteri: ['bScavo', 'bComando'], fissa: 3 }] }
+    fasi: [{ nome: 'Riaccensione', poteri: ['bScavo'] }, { nome: 'Protocollo sepolto', soglia: .66, poteri: ['bScavo'], campo: ['fanteterracotta'] }, { nome: 'Spegnere la luce', soglia: .33, poteri: ['bScavo', 'bComando'], fissa: 3 }] },
+  yamirei: { nome: 'Yamirei, l’Ultima Ombra', volto: 'yamirei', serie: 13, casa: 3, atto: 2, vita: 560, arena: 'villaggiosenzanome', frase: 'Non voltarti. Non serve più.', mazzo: 'yamirei kuromei yugarei passivuoti2 capoclan2 signoracorvi3 lamaassetata3 mascheravolpe3 sicariapioggia2 lanternaspenta3 mezzanottesenzastelle2 centolanterne2 abisso2 ombraalleata fondale lamacanneto',
+    fasi: [{ nome: 'La lama nel fodero', poteri: ['bFodero'] }, { nome: 'Luci che si spengono', soglia: .66, poteri: ['bFodero'], campo: ['vedettaluna'] }, { nome: 'L’ultima ombra', soglia: .33, poteri: ['bFodero', 'bBuio'], fissa: 3 }] }
 };
 // Bonus dei poteri, sommato in bonus() del motore. Vale per entrambi i lati, ciascuno con i propri
 function bonusPoteri(G, c, k) {
@@ -123,9 +127,9 @@ function treCarte(mazzo, sorti, stessa) {
 
 /* ---- Spedizione ---- */
 const ATTI = [
-  { nome: 'Le strade di Quadrante', sfondo: 'bazar', sorti: [36, 40, 19, 5], vita: [300, 360], liv: 0, rivali: ['branco', 'brina', 'latta', 'compagnia', 'rocco', 'traghettatore', 'piumino', 'sognantica', 'paleontologa'] },
-  { nome: 'Le terre contese', sfondo: 'colosseo', sorti: [18, 36, 32, 12, 2], vita: [420, 500], liv: 1, rivali: ['calante', 'campanaro', 'salmastra', 'carceriere', 'nino', 'medicopeste', 'contrabbandiera', 'halla', 'cacciatorebianco', 'mastrabrina', 'custodemausoleo'] },
-  { nome: 'La Torre dell’Orologio', sfondo: 'torre', sorti: [4, 26, 40, 23, 7], vita: [560, 650], liv: 1, rivali: ['duccio', 'rotella', 'custodessa', 'orazero', 'sfingebianca', 'robin', 'babamorta', 'scheraza', 'torgrim', 'ninnolo', 'bambinaia', 'zannaria', 'settimo'] }
+  { nome: 'Le strade di Quadrante', sfondo: 'bazar', sorti: [36, 40, 19, 5], vita: [300, 360], liv: 0, rivali: ['branco', 'brina', 'latta', 'compagnia', 'rocco', 'traghettatore', 'piumino', 'sognantica', 'paleontologa', 'ostessa'] },
+  { nome: 'Le terre contese', sfondo: 'colosseo', sorti: [18, 36, 32, 12, 2], vita: [420, 500], liv: 1, rivali: ['calante', 'campanaro', 'salmastra', 'carceriere', 'nino', 'medicopeste', 'contrabbandiera', 'halla', 'cacciatorebianco', 'mastrabrina', 'custodemausoleo', 'madrecorvina'] },
+  { nome: 'La Torre dell’Orologio', sfondo: 'torre', sorti: [4, 26, 40, 23, 7], vita: [560, 650], liv: 1, rivali: ['duccio', 'rotella', 'custodessa', 'orazero', 'sfingebianca', 'robin', 'babamorta', 'scheraza', 'torgrim', 'ninnolo', 'bambinaia', 'zannaria', 'settimo', 'akemira', 'mirazuki'] }
 ];
 // Chi parte: un mazzo piccolo e un potere della propria Casa
 const VIANDANTI = [
@@ -234,7 +238,7 @@ function sfidaSettimana(s, mazzo, cielo) {
 }
 /* ---- Boss, con il proprio mazzo ---- */
 const ORDINE_BOSS = Object.keys(BOSS), PREMI_BOSS = [250, 400, 600];
-const sfidaBoss = (id, mazzo, cielo) => { const b = BOSS[id], m = leggi(b.mazzo), v = { tauron: 650, calipsa: 850, obliton: 1000, insomnia: 1000, omegaron: 560 }[id] || [700, 1000, 1200][b.atto]; return { io: { mazzo, cielo }, lui: { mazzo: m, cielo: cieloDi(m, 3), boss: id, vita: v, max: v, arena: b.arena } } };
+const sfidaBoss = (id, mazzo, cielo) => { const b = BOSS[id], m = leggi(b.mazzo), v = { tauron: 650, calipsa: 850, obliton: 1000, insomnia: 1000, omegaron: 560, yamirei: 560 }[id] || [700, 1000, 1200][b.atto]; return { io: { mazzo, cielo }, lui: { mazzo: m, cielo: cieloDi(m, 3), boss: id, vita: v, max: v, arena: b.arena } } };
 
 /* ---- Enigmi: vinci in questo turno. Mazzi vuoti e nessuna insidia, quindi nulla è lasciato al caso ----
    io e lui = creature in campo, la prima in prima linea ('' = posto vuoto, 'id:2' = in viaggio con 2 rintocchi); mossa = la prima di una soluzione, per l'aiuto */
