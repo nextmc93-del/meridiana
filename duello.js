@@ -155,6 +155,7 @@ function prossimiEffetti(c) {
     masc: () => c.vista ? 'non si attiva, è già scoperta' : 'pronta, è ancora coperta',
     des: () => mio && V.p[i].usato.disgelo ? 'già attivato in questo turno' : 'al primo potere della clessidra che ' + (i ? 'usa' : 'usi') + (i ? ' nel suo turno' : ' nel tuo turno'),
     sog: () => c.sig ? `all’inizio del prossimo turno ${suo}, prima dei rintocchi` : 'non si attiva più, è risvegliata',
+    pri: () => c.sferrato ? 'già usato' : 'pronto, al prossimo attacco',
     rep: () => 'solo quando sarà l’ultima creatura finita nel cimitero',
     rad: () => mio ? c.colpito ? 'questo turno no, ha attaccato' : 'alla fine di questo turno, se non attacca' : `alla fine del prossimo turno ${suo}, se non attacca`
   };
@@ -455,6 +456,7 @@ function contaEvento(e, prima) {
   if (e.t === 'richiamo' && !e.i && e.nome === 'Disgelo') st.disgeli++;
   if (e.t === 'richiamo' && !e.i && e.nome === 'Sogno') st.sogni++;
   if (e.t === 'richiamo' && !e.i && e.nome === 'Reperto') st.reperti++;
+  if (e.t === 'richiamo' && !e.i && e.nome === 'Primo Colpo') st.primi++;
   if (e.t === 'ora' && e.spinta && !e.i) st.ombre++;
   if (e.t === 'danno' && e.i && prima.attivo === 0) st.strappo = Math.max(st.strappo, e.n);
 }

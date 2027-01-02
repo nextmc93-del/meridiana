@@ -28,7 +28,9 @@ const FIGURE = {
   piumino: { nome: 'Re Piumino', casa: 1, mazzo: 'titanogiochi aviatrice3 leonecarta3 campionessa2 eroinafiaba3 domatricedraghi3 leone2 parcogiochi2 locomotiva domatrice arrembaggio2 fuoco2 tamburi controfiamma2 polvere sabotaggio' },
   sognantica: { nome: 'Nonna Trapunta', casa: 0, mazzo: 'gigantebuono ninnananna3 balenanuvola3 unicornosogno3 orsettoveglia3 germoglio2 pecorella3 elefantino camerabimbi2 egida2 eraunsogno2 onda2 semina2 faro' },
   paleontologa: { nome: 'Dottoressa Stratia', casa: 0, mazzo: 'sciamanadellealbe medicapiume3 corazzamuschio3 guardianovalle3 levatrice3 tessitriceambra3 uovodorato3 germoglio2 valledeinidi2 schiusa3 egida2 onda2' },
-  custodemausoleo: { nome: 'Il Dissepolto', casa: 3, mazzo: 'colossosepolto generaleterracotta3 boiaossidiana3 necroartefice3 vampiracircuito3 vegliantemorti2 manocammina3 lumicinotomba necropolibronzo2 appello2 proibito2 fondale2 ancora2 cuorericambio' }
+  custodemausoleo: { nome: 'Il Dissepolto', casa: 3, mazzo: 'colossosepolto generaleterracotta3 boiaossidiana3 necroartefice3 vampiracircuito3 vegliantemorti2 manocammina3 lumicinotomba necropolibronzo2 appello2 proibito2 fondale2 ancora2 cuorericambio' },
+  ostessa: { nome: 'Ostessa Fumika', casa: 0, mazzo: 'generaleairone medicaloto3 lancieraciliegi3 veteranaponte3 maestrapennello3 capitanastendardi3 germoglio2 allievadojo3 pietraaffilare3 semina2 egida2 giardinosabbia guscio' },
+  madrecorvina: { nome: 'Madre Corvina', casa: 3, mazzo: 'capoclan signoracorvi3 sicariapioggia3 lamaassetata3 evocatriceantenate3 mascheravolpe2 cerbottana lanternaspenta2 fondale2 lamacanneto ombraalleata3 scogliera2 necrologio appello ultimatecnica vendetta' }
 };
 // Chi può salire con te sulla Torre, e la creatura che apre in prima linea al tuo fianco
 const ALLEATI = { brina: ['monaca', 'Resiste a lungo'], rocco: ['gladiatore', 'Colpisce forte'], calante: ['spadaccina', 'Equilibrio e inganno'], campanaro: ['lince', 'Rapida e letale'] };

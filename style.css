@@ -466,15 +466,15 @@ nav a[aria-current],.linguette [aria-pressed=true],.scelteM [aria-pressed=true],
 #avviso,.passo{box-shadow:var(--filetto),0 10px 26px #000a}
 @media(max-width:560px){.ora{column-gap:5px}.ora .casata{width:28px;height:28px}.blasone{width:78px;height:78px}}
 /* Bustine: disegno unico per espansione (strumenti/bustine.js), con riflesso che passa sulla stagnola */
-.bustina,.bustina:is(.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12){width:min(236px,64vw);aspect-ratio:5/8;overflow:visible;background:none;clip-path:none;filter:drop-shadow(0 10px 14px #000a);transition:transform .25s,filter .25s}
+.bustina,.bustina:is(.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12,.s13){width:min(236px,64vw);aspect-ratio:5/8;overflow:visible;background:none;clip-path:none;filter:drop-shadow(0 10px 14px #000a);transition:transform .25s,filter .25s}
 .bustina .busta{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bustina::after{inset:0;background:linear-gradient(105deg,#fff0 42%,#ffffff70 50%,#fff0 58%) 130% 0/260% 100% no-repeat;mask:var(--b) 0 0/100% 100%;mix-blend-mode:screen;animation:stagnola 6s ease-in-out infinite;pointer-events:none}
-.s1{--b:url(grafica/busta-1.webp)}.s2{--b:url(grafica/busta-2.webp)}.s3{--b:url(grafica/busta-3.webp)}.s4{--b:url(grafica/busta-4.webp)}.s5{--b:url(grafica/busta-5.webp)}.s6{--b:url(grafica/busta-6.webp)}.s7{--b:url(grafica/busta-7.webp)}.s8{--b:url(grafica/busta-8.webp)}.s9{--b:url(grafica/busta-9.webp)}.s10{--b:url(grafica/busta-10.webp)}.s11{--b:url(grafica/busta-11.webp)}.s12{--b:url(grafica/busta-12.webp)}.espansione:nth-child(2n) .bustina::after{animation-delay:-2.4s}.espansione:nth-child(3n) .bustina::after{animation-delay:-4s}
+.s1{--b:url(grafica/busta-1.webp)}.s2{--b:url(grafica/busta-2.webp)}.s3{--b:url(grafica/busta-3.webp)}.s4{--b:url(grafica/busta-4.webp)}.s5{--b:url(grafica/busta-5.webp)}.s6{--b:url(grafica/busta-6.webp)}.s7{--b:url(grafica/busta-7.webp)}.s8{--b:url(grafica/busta-8.webp)}.s9{--b:url(grafica/busta-9.webp)}.s10{--b:url(grafica/busta-10.webp)}.s11{--b:url(grafica/busta-11.webp)}.s12{--b:url(grafica/busta-12.webp)}.s13{--b:url(grafica/busta-13.webp)}.espansione:nth-child(2n) .bustina::after{animation-delay:-2.4s}.espansione:nth-child(3n) .bustina::after{animation-delay:-4s}
 @keyframes stagnola{0%,55%{background-position:130% 0}85%,100%{background-position:-40% 0}}
 .bustina:not(:disabled):is(:hover,:focus-visible){transform:translateY(-8px) rotate(-1.2deg);filter:drop-shadow(0 16px 18px #000c) drop-shadow(0 0 12px #ffd98a80)}
 .bustina:disabled{opacity:1;filter:saturate(.45) brightness(.7)}.bustina:disabled::after,body.fermo .bustina::after{display:none}
 
-@media(min-width:1100px){.bustina,.bustina:is(.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12){width:min(100%,220px)}}
+@media(min-width:1100px){.bustina,.bustina:is(.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12,.s13){width:min(100%,220px)}}
 .bustina.inApertura:disabled{filter:drop-shadow(0 10px 14px #000a) drop-shadow(0 0 16px #ffd98a90)}
 
 /* Bustine: acquisto, apertura a tutto schermo e riepilogo */
@@ -610,7 +610,7 @@ main>.portaStoria{margin-inline:auto;width:min(1168px,100% - 32px)}
 /* Invito a installare l'app, solo nel browser */
 .striscia{display:flex;align-items:center;gap:12px;width:min(1168px,100% - 32px);margin:14px auto 0;padding:10px 14px;text-align:left;border-radius:12px;background:#2a0d22e6;box-shadow:var(--filetto)}.striscia img{border-radius:10px;flex:none}.striscia b{display:block;font:700 16.5px/1.15 var(--tit);color:#ffe7b3}.striscia small{font-size:13.7px;line-height:1.2;display:block}
 /* Bustine su telefono: due per riga */
-@media(max-width:560px){.bustine .banco:not(:has(.pescata)){grid-template-columns:1fr 1fr;gap:24px 12px}.espansione{min-width:0}.banco .bustina:is(.s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12){width:100%}.espansione>p{font-size:14.6px}.espansione .mec{font-size:13.8px;line-height:1.25}.espansione .barretta{width:100%}.espansione .acquisti{gap:5px}.espansione .acquisti .tasto{padding:7px 2px;font-size:13.7px}.espansione .garanzia{text-align:left}}
+@media(max-width:560px){.bustine .banco:not(:has(.pescata)){grid-template-columns:1fr 1fr;gap:24px 12px}.espansione{min-width:0}.banco .bustina:is(.s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s9,.s10,.s11,.s12,.s13){width:100%}.espansione>p{font-size:14.6px}.espansione .mec{font-size:13.8px;line-height:1.25}.espansione .barretta{width:100%}.espansione .acquisti{gap:5px}.espansione .acquisti .tasto{padding:7px 2px;font-size:13.7px}.espansione .garanzia{text-align:left}}
 /* Finestre: entrano e se ne vanno con un movimento breve */
 dialog{opacity:0;transform:translateY(14px) scale(.95);pointer-events:none;transition:opacity .2s,transform .2s,overlay .2s allow-discrete,display .2s allow-discrete}dialog[open]{opacity:1;transform:none;pointer-events:auto;transition:opacity .22s,transform .34s cubic-bezier(.2,1.5,.4,1),overlay .3s allow-discrete,display .3s allow-discrete}@starting-style{dialog[open]{opacity:0;transform:translateY(26px) scale(.9)}}
 dialog.solo{transform:none!important}dialog::backdrop{opacity:0;transition:opacity .25s,overlay .25s allow-discrete,display .25s allow-discrete}dialog[open]::backdrop{opacity:1}@starting-style{dialog[open]::backdrop{opacity:0}}

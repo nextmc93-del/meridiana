@@ -1,5 +1,5 @@
 // Creazione automatica di un mazzo attorno a una carta. Ogni tema lega le carte che lo sfruttano (usa) a quelle che lo attivano (da)
-const effetti = c => ['fx', 'open', 'hora', 'ombra', 'start', 'dom', 'masc', 'cong', 'rad', 'mir', 'des', 'sog', 'rep', 'atk', 'death'].flatMap(k => c[k] || []).concat((c.scelte || []).flatMap(s => s.fx || []));
+const effetti = c => ['fx', 'open', 'hora', 'ombra', 'start', 'dom', 'masc', 'cong', 'rad', 'mir', 'des', 'sog', 'rep', 'pri', 'atk', 'death'].flatMap(k => c[k] || []).concat((c.scelte || []).flatMap(s => s.fx || []));
 const ha = (c, ...tipi) => effetti(c).some(e => tipi.includes(e[0]));
 const potenzia = (c, chi) => effetti(c).some(e => (e[0] === 'buff' || e[0] === 'temp') && e[1] === chi && (e[2] > 0 || e[3] > 0));
 const indebolisce = c => effetti(c).some(e => e[0] === 'buff' && (e[2] < 0 || e[3] < 0));
@@ -18,6 +18,7 @@ const TEMI = [
   { nome: 'Disgelo', peso: 1.2, gruppo: .35, usa: c => c.des ? 1 : 0, da: c => ha(c, 'disgelo') ? 1 : ha(c, 'sabbia') ? .9 : c.arc === 'norreni' ? .4 : 0, frase: 'La sabbia e i poteri della clessidra fanno scattare il Disgelo a ogni turno.' },
   { nome: 'Sogno', peso: 1.2, gruppo: .35, usa: c => c.sog ? c.r / 2 : 0, da: c => ha(c, 'sogni') ? 1 : c.kw === 'guardia' && c.r < 2 ? .6 : ha(c, 'stop') ? .5 : 0, frase: 'Guardie e insidie proteggono i tuoi punti Vita mentre le creature sognano in viaggio.' },
   { nome: 'Reperto', peso: 1.1, gruppo: .35, usa: c => c.rep ? 1 : 0, da: c => ha(c, 'reperto') ? 1 : c.rep && c.r < 1 ? .4 : 0, frase: 'Le creature cadute continuano ad agire dal cimitero, una alla volta.' },
+  { nome: 'Primo Colpo', peso: 1.1, gruppo: .3, usa: c => c.pri ? 1 : 0, da: c => ha(c, 'rinfodera') ? 1 : c.pri && c.kw === 'furia' ? .4 : ha(c, 'tick') ? .4 : 0, frase: 'Attacca presto con ogni creatura, poi rinfodera per ripetere i Primi Colpi.' },
   { nome: 'Rinascita', peso: 1.2, gruppo: 0, usa: c => ha(c, 'revive') ? 1 : 0, da: c => creatura(c) && c.r <= 2 ? (c.death ? .7 : 0) + (c.f + c.t > 380 && c.rar < 6 ? .5 : 0) : 0, frase: 'Le creature che cadono tornano in campo dal cimitero.' },
   { nome: 'Schiera', peso: .8, gruppo: 0, usa: c => potenzia(c, 'aAll') ? 1 : 0, da: c => creatura(c) && c.r < 2 ? .8 : 0, frase: 'Le creature rapide riempiono il campo e ricevono insieme i potenziamenti.' },
   { nome: 'Risveglio rapido', peso: .9, gruppo: 0, usa: c => creatura(c) && c.r > 1 ? (c.r - 1) / 2 : 0, da: c => ha(c, 'tick') ? 1 : creatura(c) && c.r === 0 ? .35 : 0, frase: 'Le creature potenti arrivano prima, togliendo rintocchi o con un’offerta.' },

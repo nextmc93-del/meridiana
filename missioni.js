@@ -20,6 +20,7 @@ const MISSIONI = {
   disgeli: { segno: 'disgeli', g: 3, s: 15, t: n => `Attiva ${n} effetti Disgelo`, se: () => possedute(c => c.des) >= 4 },
   sogni: { segno: 'sogni', g: 3, s: 15, t: n => `Attiva ${n} effetti Sogno`, se: () => possedute(c => c.sog) >= 4 },
   reperti: { segno: 'reperti', g: 3, s: 15, t: n => `Attiva ${n} effetti Reperto`, se: () => possedute(c => c.rep) >= 4 },
+  primi: { segno: 'primi', g: 3, s: 15, t: n => `Attiva ${n} effetti Primo Colpo`, se: () => possedute(c => c.pri) >= 4 },
   boss: { segno: 'boss', s: 2, t: n => `Sconfiggi ${n} boss`, se: () => S.stat.vittorie >= 15 },
   colpo: { segno: 'strappo', s: 1, t: () => 'Infliggi 200 danni in un colpo' }
 };
@@ -81,6 +82,7 @@ function missioneEvento(e, prima) {
   if (e.t === 'richiamo' && e.nome === 'Disgelo') segna('disgeli');
   if (e.t === 'richiamo' && e.nome === 'Sogno') segna('sogni');
   if (e.t === 'richiamo' && e.nome === 'Reperto') segna('reperti');
+  if (e.t === 'richiamo' && e.nome === 'Primo Colpo') segna('primi');
   if (e.t === 'prova') segna('ore');
   if (e.t === 'unione') segna('unioni');
   if (['evoca', 'strategia', 'insidia', 'arena'].includes(e.t) && !e.presa && DB[e.id]) segna('casa', 1, DB[e.id].casa);
